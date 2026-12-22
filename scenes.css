@@ -1,0 +1,49 @@
+.fxBand{--accent:#ffdc96;position:fixed;z-index:9999;inset:50% 0 auto;transform:translateY(-50%);height:clamp(222px,34vh,300px);width:100%;overflow:hidden;pointer-events:auto;cursor:pointer;isolation:isolate;background:linear-gradient(90deg,#06131ed6,#06121dfd 32%,#06121dfd 68%,#06131ed6);box-shadow:0 0 65px 25px #020b13ad;animation:fxFade 1.63s both;color:#fff4d9;text-shadow:0 2px 6px #02070b;text-align:center;font:600 18px var(--ui);display:grid;place-items:center}
+.fxBand *{pointer-events:none}
+.fxBand:before,.fxBand:after{content:'';position:absolute;inset:5px 0 auto;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent)}
+.fxBand:after{top:auto;bottom:5px}
+.fxDemo{position:absolute;top:12px;right:14px;font-size:13px;color:var(--dim)}
+.fxBand.fx-defend,.fxBand.fx-strike{animation-duration:2.04s}
+.fxSky{position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 110%,#3f677974,transparent 65%),repeating-linear-gradient(113deg,transparent 0 28px,#bfcfe309 29px,transparent 30px 59px)}
+.fx-travel .fxSky,.fx-explore .fxSky,.fx-quest .fxSky,.fx-refresh .fxSky,.fx-win .fxSky{background:linear-gradient(90deg,#05161cb5,#08162177,#05161cb5),var(--scene) center 46% / cover;animation:fxRoam 1.75s ease-out both}
+.fxBody{width:min(720px,98%);display:flex;flex-direction:column;align-items:center;gap:10px}
+.fxBody small{color:var(--accent);font:600 clamp(14px,2.3vh,21px) var(--cap);letter-spacing:.16em}
+.fxBody strong{font:700 clamp(21px,3.9vh,36px)/1.1 var(--serif);text-wrap:balance}
+.fxDuel{display:grid;width:100%;grid-template-columns:1fr 14% 1fr;align-items:center}
+.fxTeam>div{display:flex;justify-content:center}
+.fxSeal{display:grid;place-items:center;width:clamp(52px,min(11vh,15vw),100px);aspect-ratio:1;border-radius:50%;background:var(--pic,radial-gradient(#583329,#210e12)) 50% var(--fy,19%)/160% auto;border:2px solid var(--accent);box-shadow:inset 0 0 10px #020811,0 0 0 3px #121920,0 0 0 4px #dbb97780,0 8px 18px #01090d}
+.fxSeal+.fxSeal{margin-left:-13%}
+.fxSeal .ico{color:#ffb895;width:63%;height:63%}
+.fxTeam strong{display:block;margin-top:9px;font-size:clamp(16px,2.8vh,24px);line-height:1.05;max-height:2.1em;overflow:hidden}
+.fxFrom{animation:fxLunge .63s both}
+.fxHit,.fxMark{color:var(--accent);position:relative}
+.fxHit .ico,.fxMark .ico{width:clamp(38px,7vh,62px);height:clamp(38px,7vh,62px);filter:drop-shadow(0 0 10px currentColor);animation:fxRise .55s both}
+.fxHit i{position:absolute;inset:50% auto auto 50%;height:3px;width:32vw;border-radius:100%;background:#fff;box-shadow:0 0 11px 3px #ffcd71;animation:fxSlash .37s .16s both}
+.fx-defend,.fx-guard{--accent:#a5e6ff}
+.fx-defend .fxHit i{width:85px;height:85px;border:3px solid #befcff;background:transparent;box-shadow:0 0 22px #79dfff,inset 0 0 16px #79dfff;animation:fxBlock .6s .27s both}
+.fxWound .fxTo{animation:fxShake .45s .38s both}
+.fxMath{display:flex;align-items:center;justify-content:center;gap:.35em;font:700 clamp(19px,3vh,28px) var(--serif);animation:fxRise .28s .38s both}
+.fxMath .ico{width:1em;height:1em;color:var(--accent)}
+.fxMath b{color:var(--accent)}
+.fxWound .fxMath b,.fx-hurt,.fx-loss,.fx-shadow,.fx-engage{--accent:#ff977c;color:#ffb49a}
+.fx-heal,.fx-explore,.fx-win{--accent:#a4f1bd}
+.fxRoad{width:min(75%,350px);height:32px;fill:var(--accent);filter:drop-shadow(0 0 5px var(--accent))}
+.fxRoad path{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:100;animation:fxTrace 1s .08s both}
+.fxSparks{position:absolute;top:47%;left:50%}
+.fxSparks i{position:absolute;height:2px;width:9px;box-shadow:0 0 5px var(--accent);background:var(--accent);animation:fxEmber .59s .33s both}
+.fxStill,.fxStill *{animation:none!important}
+.fxStill .fxSparks,.fxStill .fxHit i{display:none}
+@keyframes fxFade{0%,100%{opacity:0}9%,84%{opacity:1}}
+@keyframes fxEmber{from{transform:rotate(var(--dir)) translateX(12px)}to{transform:rotate(var(--dir)) translateX(var(--far)) scale(.2);opacity:0}}
+@keyframes fxRoam{from{transform:scale(1.27) translateX(-7%)}to{transform:scale(1.08) translateX(3%)}}
+@keyframes fxTrace{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes fxLunge{0%{transform:translateX(-22%)}50%{transform:translateX(19%) scale(1.09)}100%{transform:none}}
+@keyframes fxRise{from{transform:translateY(12px) scale(.78);opacity:0}to{transform:none;opacity:1}}
+@keyframes fxShake{0%,45%{transform:translateX(7%);filter:drop-shadow(0 0 12px #ff3616)}22%,60%{transform:translateX(-3%)}100%{transform:none}}
+@keyframes fxSlash{0%{transform:rotate(-34deg) translate(-120%) scaleX(.05);opacity:0}45%{transform:translateX(-50%) rotate(-34deg);opacity:1}100%{transform:translateX(5%) rotate(-34deg) scaleX(.1);opacity:0}}
+@keyframes fxBlock{from{transform:translate(-50%,-50%) scale(.35);opacity:1}to{transform:translate(-50%,-50%) scale(2.3);opacity:0}}
+@media(max-width:550px){.fxTeam strong{font-size:16px}.fxBody{gap:8px}.fxDemo{font-size:10px}.fxSeal+.fxSeal{margin-left:-20%}}
+
+.fxBow .fxHit i{animation:fxArrow .4s .06s both;width:min(26vw,250px);height:2px}
+.fxBow .fxHit i:after{content:'';position:absolute;right:0;top:-6px;width:11px;height:11px;border:solid var(--accent);border-width:3px 3px 0 0;transform:rotate(45deg)}
+@keyframes fxArrow{0%{transform:translateX(-140%);opacity:0}40%,80%{opacity:1}100%{transform:translateX(45%);opacity:0}}

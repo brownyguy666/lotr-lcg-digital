@@ -1,0 +1,1 @@
+const fs=require('node:fs');new Function('data','assert',fs.readFileSync('engine.js','utf8')+'\n'+fs.readFileSync('test.js','utf8')+'\n'+fs.readFileSync('group-tests.js','utf8'))(require('./cards.json'),require('node:assert/strict'));
