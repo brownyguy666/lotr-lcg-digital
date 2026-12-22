@@ -1,10 +1,14 @@
-# The Lord of the Rings · The Card Game · v0.8.1
+# The Lord of the Rings · The Card Game · v0.9
 
 Prototipe privat berbahasa Indonesia untuk 1–4 pemain di satu perangkat. Tersedia mode solo, kooperatif bergantian, tiga skenario, kampanye, penyusun dek, dan latihan satu ronde.
 
 ## Mulai
 
-Unduh [HTML siap main](dist/LOTR-v0.8.1.html) dan buka di browser. Gambar, font, logika, dan efek audio sudah disematkan. Gunakan **Pengaturan → Uji efek** untuk pratinjau, atau ikuti [panduan latihan](PANDUAN.md). Data permainan tersimpan di browser pada alamat yang dipakai. Mengganti port atau membuka berkas HTML lain dapat membuat simpanan lama tidak terlihat.
+Unduh [HTML siap main](dist/LOTR-v0.9.html) dan buka di browser. Gambar, font, logika, dan efek audio sudah disematkan. Gunakan **Pengaturan → Uji efek** untuk pratinjau, atau ikuti [panduan latihan](PANDUAN.md). Data permainan tersimpan di browser pada alamat yang dipakai. Mengganti port atau membuka berkas HTML lain dapat membuat simpanan lama tidak terlihat.
+
+## Uji rilis v0.9
+
+Dialog menang dan kalah ditampilkan sebelum penataan baris kartu solo. Bilah hasil tetap terlihat saat dialog ditutup. Navigasi keyboard, label statistik, penanda perubahan dan pemisahan slot latihan ada di `release.js` dan `release.css`. Lihat [panduan](PANDUAN.md) untuk pintasan dan cara membuka simpanan v0.8.1.
 
 ## Pengembangan
 
@@ -27,6 +31,7 @@ Buka [server lokal](http://127.0.0.1:5197/). Jalankan kembali perintah build set
 ```sh
 node check.cjs
 node test8.cjs
+node test9.cjs
 node test-scenes.cjs
 node test-ui.cjs 2
 node test-ui.cjs 3

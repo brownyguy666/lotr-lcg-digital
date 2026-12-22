@@ -1,0 +1,50 @@
+.result9,.verdict9{--tone:#ffb999;display:flex;align-items:center;gap:12px;background:linear-gradient(108deg,#572425,#29181e 65%,#1c131b);border-block:1px solid #935f46;color:#fff2e2;padding:5px 3%;text-align:left}
+.result9.won9,.verdict9.won9{--tone:#acffe0;background:linear-gradient(108deg,#165049,#082626);border-color:#639786}
+.result9 strong,.result9 b,.result9>.ico,.verdict9>.ico,.verdict9 h3{color:var(--tone)}
+.result9 strong{font:700 19px var(--serif)}.result9 b{display:flex;align-items:center;gap:5px;margin-left:auto}
+.result9 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.verdict9{padding:16px;border-radius:8px;margin:0 0 16px}.verdict9>.ico{width:44px;height:44px;flex:none}
+.verdict9 h3,.verdict9 p{margin:0}.ending9 h2{color:var(--gold)}
+.group9{font:600 16px var(--cap);margin:22px 0 8px;color:var(--gold)}
+.keys9 p{display:flex;align-items:center;gap:12px}.keys9 kbd{color:var(--gold);font:600 14px var(--ui);border:1px solid #bc9e6880;padding:5px;border-radius:5px;min-width:88px;text-align:center}
+.tools8{flex-wrap:wrap;gap:6px}
+.card.face8 .stats span{position:relative}
+.stats sup{font:700 .82em var(--ui);line-height:1}
+.card.face8 .stats sup{position:absolute;right:-.18em;bottom:88%;padding:1px 3px;background:#061219;border-radius:5px}
+.card.face8.lit:not(.picked):after{content:'◆';position:absolute;z-index:4;top:2px;right:2px;color:#baffec;font:700 13px/20px var(--ui);width:20px;height:20px;border-radius:50%;background:#072e2e;border:1px solid currentColor}
+.card.face8 .cname{overflow-wrap:anywhere;text-wrap:balance}
+.card.face8:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ffecaa;outline-offset:2px;box-shadow:0 0 0 5px #041019;z-index:10}
+.card.face8:focus-visible{outline-offset:-4px}
+.arrows button[hidden]{display:none}
+.slot8>div,.read8,.decision,.choice span{min-width:0;overflow-wrap:anywhere}
+button{scroll-margin:10px}
+@media(max-width:840px){
+ .card.face8 .stats{font-size:14px;min-height:24px}
+ .card.face8 .stats .ico{width:12px;height:12px}
+ .card.face8 .cname{font-size:14px;line-height:1.04}
+ .card.face8{min-width:124px;padding-inline:3px}
+ .dRail .card.face8{min-width:125px}
+ .utils{gap:5px}
+ .coHeader .miniTools{flex-wrap:wrap}
+ .slot8{gap:8px}.slot8 h3{font-size:18px}
+ .inspect8 .body{overflow-wrap:anywhere}
+}
+@media(max-width:610px){
+ body:not(.settingUp):not(.title8) header{grid-template-columns:minmax(0,1fr) auto}
+ header .brand{font-size:11px;min-width:0;line-height:1.08}
+ header .utils{padding-right:6px;gap:4px}
+ .utils .util{width:31px;height:31px}
+ .result9{gap:6px;font-size:14px}.result9 span{white-space:normal;line-height:1.1}.result9 b{flex:none}
+ body:not(.settingUp):not(.title8) #app{--h:154px;--hand:162px;--w:124px}
+ body:not(.settingUp):not(.title8) main{grid-template-rows:212px 2px 212px}
+ .rail{padding-block:13px}.hand .card.face8{--w:128px}
+ .command,.command.lesson{padding:12px;min-height:145px}
+ .command p,.lesson p{font-size:15px}
+ .command .cmds{flex-wrap:wrap}.command .cmds button{min-height:40px;flex:1 1 105px}
+ .handtop{flex-wrap:wrap}.handtop .coachbtn,.handtop .undobtn{font-size:13px}
+ .read8 p,.read8 .subtle{font-size:16px}
+ .card.face8 .kind{font-size:10px}
+ .tools8 button{flex:1 1 42%;min-height:38px}
+ .effectBar .effectLine{text-align:left}
+ .slot8 .cap{font-size:11px}
+}

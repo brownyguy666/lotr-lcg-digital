@@ -2,7 +2,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),data=require('./card
 let mem=new Map,localStorage={getItem:k=>mem.get(k)||null,setItem:(k,v)=>mem.set(k,v),removeItem:k=>mem.delete(k),key:i=>[...mem.keys()][i],get length(){return mem.size}};
 let stub=()=>({value:'',style:{setProperty(){}},setAttribute(){},classList:{add(){},remove(){},toggle(){}},addEventListener(){},close(){this.open=false},showModal(){this.open=true},toDataURL(){return ''},querySelectorAll(){return []},querySelector(){return stub()}});
 let nodes={},document={body:stub(),documentElement:stub(),querySelector:k=>nodes[k]??=stub(),createElement:stub,querySelectorAll(){return []},addEventListener(){}},window={scrollTo(){},addEventListener(){}},addEventListener=()=>{};
-let file=fs.readFileSync('dist/LOTR-v0.8.1.html','utf8'),script=file.split('<script>')[1].split('</script>')[0];
+let file=fs.readFileSync('dist/LOTR-v0.9.html','utf8'),script=file.split('<script>')[1].split('</script>')[0];
 new Function('assert','routes','localStorage','document','window',script.replace("landscape($('#world'))","void 0").replace("landscape(mini,true)","void 0")+`
 function go(a){action('co-'+a);assert(!modal.open||!modal.innerHTML.includes('Periksa permainan'),modal.innerHTML)}
 assert(app.innerHTML.includes('Mulai Permainan'));action('v8-play');action('v8-party-3');action('v8-home');action('v8-prefs');action('v8-set-contrast');assert(prefs.contrast);action('v8-reset');assert(!prefs.contrast);

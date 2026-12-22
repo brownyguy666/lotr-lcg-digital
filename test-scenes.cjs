@@ -1,5 +1,5 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),routes=require('./route.cjs');
-const source=fs.readFileSync('dist/LOTR-v0.8.1.html','utf8').split('<script>')[1].split('</script>')[0];
+const source=fs.readFileSync('dist/LOTR-v0.9.html','utf8').split('<script>')[1].split('</script>')[0];
 const stub=()=>({toDataURL(){return ''},style:{setProperty(){}},addEventListener(){},setAttribute(){},remove(){},classList:{add(){},remove(){},toggle(){}}});
 const document={addEventListener(){},querySelector:stub,createElement:stub,body:stub(),documentElement:stub()};
 const window={addEventListener(){}};

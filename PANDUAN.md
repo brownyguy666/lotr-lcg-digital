@@ -1,4 +1,35 @@
-# The Lord of the Rings · v0.8.1
+# The Lord of the Rings · v0.9
+## Yang berubah di v0.9
+
+### Menang dan kalah
+
+Dialog hasil menampilkan alasan, ronde, ancaman dan pilihan berikutnya. Setelah menutup dialog solo, tekan **Lihat hasil** di bawah atau bilah hasil di atas untuk membukanya lagi. Dari riwayat tekan **Kembali ke hasil permainan**. Dalam mode solo, kehilangan pahlawan terakhir mengakhiri permainan sekalipun masih ada sekutu di meja atau ancaman belum mencapai 50. Dalam mode kooperatif, pemain lain yang belum tereliminasi bisa melanjutkan misi.
+
+### Menemukan simpanan
+
+Buka **Simpan / Muat** pada browser dan alamat yang dipakai sebelumnya. Server pengembangan memakai port 5197 seperti v0.8.1. Berkas offline, port lain dan profil browser lain dapat memakai penyimpanan yang berbeda. Simpanan lama berisi urutan pilihan yang dimainkan ulang untuk memulihkan keadaan. Riwayat teks yang disalin dari layar saja tidak memuat seluruh pilihan dan susunan dek.
+
+Slot latihan 1, 3 dan 4 pemain terpisah dari permainan biasa. Latihan yang diteruskan dalam mode bebas tetap di slot latihan. Memulai latihan baru dengan jumlah pemain yang sama menggantikan latihan sebelumnya. Gunakan **Simpan salinan** untuk mempertahankan beberapa titik kembali. Layar pergantian pemain kembali terkunci saat permainan kooperatif dimuat.
+
+### Kartu dan keyboard
+
+Tanda ◆ menandai kartu yang bisa dipilih. Centang menandai pilihan aktif. Panah ↑ dan ↓ menunjukkan perubahan dari nilai cetak. Geser barisan kartu di layar kecil atau gunakan tombol panah di tepinya. Tekan **Pengaturan → Keyboard** untuk daftar pintasan.
+
+| Tombol | Fungsi |
+|---|---|
+| Tab dan Shift + Tab | Berpindah antar kontrol |
+| Enter atau Spasi | Mengaktifkan pilihan |
+| H | Menuju kartu pertama di tangan |
+| ← atau → | Berpindah kartu dalam satu baris |
+| Home atau End | Menuju awal atau akhir baris |
+| I | Membaca kartu yang disorot tanpa memainkannya |
+| A | Menuju pilihan aksi giliran |
+| R atau M | Membuka riwayat atau menu permainan |
+| Esc | Melewati efek aktif atau menutup dialog |
+| ? | Membuka bantuan keyboard |
+
+Untuk bermain sendiri, pilih **Latihan satu ronde → Latihan solo**. Tekan **A** lalu **Enter** untuk mengikuti petunjuk. Setelah 25 langkah kamu memasuki ronde 2 dengan ancaman 30, kemajuan 2/8 dan Old Forest Road aktif.
+
 ## Latihan kooperatif satu ronde di Mirkwood
 
 Di menu utama, pilih **Latihan satu ronde** lalu **Latihan 3 pemain** atau **Latihan 4 pemain**. Untuk pertama kali, coba bertiga. Ikuti tombol emas bertuliskan **Ikuti**. Bila memilih aksi berbeda, kamu bisa kembali ke petunjuk atau meninggalkan panduan untuk bermain bebas. Latihan memakai urutan kartu yang tetap di mode Mudah. Permainan biasa memakai kocokan baru.
@@ -48,7 +79,7 @@ Klik panel untuk melewatinya. Gunakan ikon panah melingkar **Putar ulang efek te
 
 ### Bingkai kartu
 
-Koin di kiri atas hero menunjukkan bekal saat bermain. Di tampilan pemilihan hero, ikon mata pada detail menunjukkan ancaman awal. Bintang berarti tekad, pedang berarti serangan, perisai berarti pertahanan dan hati berarti sisa nyawa. Hijau menandai kenaikan dari nilai cetak. Merah menandai penurunan. Potret redup dengan label Lelah menunjukkan karakter belum siap. Bingkai bercahaya menandai pilihan yang tersedia, dan warna emas menuntunmu selama latihan. Buka detail kartu untuk memeriksa teks efek dan perubahan angka. Di tengah pemilihan sasaran, klik kanan pada kartu untuk membaca tanpa memilih.
+Koin di kiri atas hero menunjukkan bekal saat bermain. Di tampilan pemilihan hero, ikon mata pada detail menunjukkan ancaman awal. Bintang berarti tekad, pedang berarti serangan, perisai berarti pertahanan dan hati berarti sisa nyawa. Panah hijau ke atas menandai kenaikan dari nilai cetak. Panah merah ke bawah menandai penurunan. Potret redup dengan label Lelah menunjukkan karakter belum siap. Bingkai bercahaya menandai pilihan yang tersedia, dan warna emas menuntunmu selama latihan. Buka detail kartu untuk memeriksa teks efek dan perubahan angka. Di tengah pemilihan sasaran, klik kanan pada kartu untuk membaca tanpa memilih.
 
 ### Menu dan penyimpanan
 

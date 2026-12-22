@@ -10,7 +10,7 @@ function duoList(){
 function duoSave(prep=null){
  const reward=!!(S.end?.win&&S.campaign&&S.sc===2&&(S.team.some(by(131))||S.mendor));
  try{
- localStorage.setItem(duoKey+coConfig.id,JSON.stringify({config:coConfig,hist:coHist,reward,time:Date.now(),round:S.round,prep,win:S.end?.win??null}));
+ localStorage.setItem(coopSlot(coConfig),JSON.stringify({config:coConfig,hist:coHist,reward,time:Date.now(),round:S.round,prep,win:S.end?.win??null}));
  localStorage.setItem(marker,coConfig.id);coSaved=true
  }catch{coSaved=false}
 }
@@ -97,7 +97,7 @@ function renderLobby(){
  const count=b.seats.length;
  const names=['Dua','Tiga','Empat'];
  const seatTabs=b.seats.map((s,p)=>`<button class="seatTab d${p}" data-act="co-focus-${p}" aria-pressed="${p===b.focus}"><b>${icon(seatIcons[p])} Pemain ${p+1} ${b.first===p?icon('flag'):''}</b><span>${s.ids.map(i=>C[i]?.name||'Ganti hero').join(' · ')}</span><small>${s.ids.includes(null)?'Ganti hero gugur':!deckStatus(s.ids,s.list).ready?'Periksa dek':s.list.length+' kartu · '+(squadThreat(s.ids)+penalty2()+(b.camp?.personal?.[p]||0))+' ancaman'}</small></button>`).join('');
- app.innerHTML=`<div class="setupbar duoNav"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>KOOPERATIF · V0.8.1</small></div></div>
+ app.innerHTML=`<div class="setupbar duoNav"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>KOOPERATIF · V0.9</small></div></div>
  <div class="miniTools">${util('v8-home','home8','Menu utama')+dBtn('solo',icon('undo')+'Solo')+dBtn('archive',icon('book')+'Simpanan'+(duoList().length?' · '+duoList().length:''))+btn('v8-train',icon('flag')+'Latihan','quiet')+dBtn('help',icon('info')+'Cara bermain')}</div></div>
  <div class="dSetup">${setupHeading(prep?'Siapkan bab '+(b.sc+1) :names[count-2]+' pemain, satu misi',prep?'Ganti hero gugur lebih dulu. Tiap pemain boleh menukar satu hero lain. Setiap pergantian menambah 1 ancaman awal untuk semua pemain.':'Pilih jumlah pemain, lalu tekan nama pemain untuk mengatur tiga hero dan deknya.')}
  ${prep?'':'<div class="playersBar">'+seg('co-size-',['2 pemain','3 pemain','4 pemain'],count-2)+'</div>'}
@@ -128,14 +128,14 @@ function duoArchive(){
 }
 function duoLoad(f){
  if(!f)throw Error('Simpanan tidak ditemukan.');
- if(f.prep){coConfig=f.config;coHist=f.hist;coIt=coop.game(coConfig);coIt.next();for(let k of coHist)coIt.next(k);lobby=structuredClone(f.prep);renderLobby()}
+ if(f.prep){coConfig=f.config;coHist=f.hist;coIt=coop.game(coConfig);replayChoices(coIt,coIt.next().value,coHist);lobby=structuredClone(f.prep);renderLobby()}
  else startDuo(f.config,f.hist)
 }
 function startDuo(config,history=[]){forgetScenes();
  resetView();selecting=false;cfg=null;it=null;hist=[];duoPlaying=true;coConfig=config;coHist=[...history];seenBy=null;coPrev.clear();
  document.body.classList.remove('dlobby','editing','camping');document.body.classList.add('settingUp','dplaying');
  coIt=coop.game(config);P=coIt.next().value;
- for(let k of coHist)P=coIt.next(k).value;
+ P=replayChoices(coIt,P,coHist);
  duoSave();showDuo()
 }
 function face2(c,hand=false){
@@ -145,7 +145,7 @@ function row2(a,empty='',hand=false){
  return `<div class="dRail ${hand?'dHand':''}">${a.length?a.map(c=>face2(c,hand)).join(''):`<small>${empty}</small>`}</div>`
 }
 function coHeader(p){
- return `<div class="coHeader"><div class="brand">${icon('tree')}<div>Ronde ${S.round}<small>KOOPERATIF · 0.8.1</small></div></div><div class="coSteps">${phases.map((t,i)=>`<span class="${!S.setting&&i===S.phase?'on':''}">${icon(phaseIcons[i])}${t}</span>`).join('')}</div>
+ return `<div class="coHeader"><div class="brand">${icon('tree')}<div>Ronde ${S.round}<small>KOOPERATIF · 0.9</small></div></div><div class="coSteps">${phases.map((t,i)=>`<span class="${!S.setting&&i===S.phase?'on':''}">${icon(phaseIcons[i])}${t}</span>`).join('')}</div>
  <div class="miniTools">${sceneButton()+util('co-log','log','Riwayat dan efek')+util('co-help','info','Cara bermain')+util('co-lock','eye','Tutup tangan')+util('co-menu','menu','Menu kooperatif')}</div></div>`
 }
 function lockDuo(){
@@ -183,11 +183,11 @@ function showDuo(){
  if(S.end){
  seenBy=null;let c=S.end.win&&S.cfg.camp?coop.summary():null;
  app.innerHTML=`<div class="passScreen d0"><div class="passIcon">${icon(S.end.win?'star':'shield')}</div><div class="cap">Ronde ${S.round} · ${scenarios[S.sc]}</div>
- <h1>${S.end.win?'Misi berhasil':'Misi gagal'}</h1><p>${S.end.msg}</p>
+ <h1>${S.end.win?'Menang · Misi berhasil':'Kalah · Permainan berakhir'}</h1><p>${S.end.msg}</p>
  <p>${S.players.map((s,p)=>'P'+(p+1)+' · '+s.threat+' ancaman'+(s.out?' · Tereliminasi':'')).join(' &nbsp; / &nbsp; ')}</p>
  ${c&&S.sc===2?'<p>Kampanye selesai · Tiga bab dimenangkan. '+(c.reward?'Mendor bertahan.':'Mendor meninggalkan permainan.')+'</p>':''}
  ${c&&S.sc<2?dBtn('next','Siapkan bab berikutnya','primary'):dBtn('retry','Ulangi skenario','primary')}
- ${(c?dBtn('journal','Jurnal kampanye'):'')+dBtn('log','Riwayat dan efek')+dBtn('home','Kembali ke rombongan')}</div>`;return
+ ${(c?dBtn('journal','Jurnal kampanye'):'')+dBtn('log','Riwayat dan efek')+dBtn('home','Kembali ke rombongan')+btn('v8-home','Menu utama','choice')}</div>`;return
  }
  if(P.p!==seenBy)return lockDuo();
  const p=P.p,s=coop.seat(p),q=C[S.q],last=S.log.at(-1);
@@ -233,7 +233,8 @@ function duoAction(a){
  resetView();duoPlaying=false;document.body.classList.remove('dplaying','dlobby');document.body.classList.add('settingUp');selecting=true;
  try{
  localStorage.removeItem(marker);
- let file=JSON.parse(localStorage.getItem(saveKey));
+ const active=localStorage.getItem('lotr09-current-campaign');
+ let file=(active&&read8(journeyPrefix+active))||read8(saveKey);
  if(file&&!cfg){resumeStory(file.active?JSON.parse(localStorage.getItem(journeyPrefix+file.active)):file);return}
  }catch{}
  return configPage()

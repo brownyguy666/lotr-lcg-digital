@@ -9,7 +9,7 @@ function clearScene(){
 function forgetScenes(){clearScene();lastScenes=[]}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearScene()});
 document.addEventListener('pointerdown',clearScene,true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Enter'||e.key===' ')clearScene()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sceneLayer){e.preventDefault();clearScene()}else if(e.key==='Enter'||e.key===' ')clearScene()},true);
 function resolveWithScenes(run){
  const events=[];
  sceneListener=e=>events.push(e);
