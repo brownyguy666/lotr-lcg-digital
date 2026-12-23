@@ -1,0 +1,309 @@
+/* Three.js 3D Tabletop & Atmospheric Stage */
+body.webgl3d #world {
+  position: fixed;
+  inset: 0;
+  top: 0;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 0;
+  pointer-events: none;
+  display: block;
+}
+
+body.webgl3d.board3d #world {
+  pointer-events: auto;
+  cursor: grab;
+}
+body.webgl3d.board3d #world.hovering3d {
+  cursor: pointer;
+}
+body.webgl3d.board3d #world.dragging3d {
+  cursor: grabbing;
+}
+
+/* Let live 3D diorama shine through title, setup, lobby, and pass-and-play screens */
+body.webgl3d.title8 .titleScene {
+  background: linear-gradient(95deg, #040d14eb 0%, #06131cc4 42%, #05111945 76%, #040d1478 100%);
+}
+body.webgl3d.title8 .titleScene:before {
+  opacity: 0.08;
+}
+body.webgl3d.settingUp {
+  background: #040d14;
+}
+body.webgl3d.settingUp:not(.dplaying) #app {
+  background: linear-gradient(180deg, #04101899 0%, #06141db8 55%, #051018d9 100%);
+}
+body.webgl3d.dlobby #app {
+  background: linear-gradient(180deg, #0410188c 0%, #06151fc2 60%, #041018e0 100%);
+}
+body.webgl3d .passScreen {
+  position: relative;
+  z-index: 2;
+  background: radial-gradient(ellipse at center, #081c2894 0%, #030c14d6 78%);
+  backdrop-filter: blur(3px);
+}
+
+/* Solo 3D Interactive Tabletop HUD */
+body.webgl3d.board3d:not(.dplaying) #app {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+  background: transparent;
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+  grid-template-rows: var(--head) var(--strip) 1fr auto;
+}
+
+body.webgl3d.board3d:not(.dplaying) header,
+body.webgl3d.board3d:not(.dplaying) .effectBar,
+body.webgl3d.board3d:not(.dplaying) .result9 {
+  pointer-events: auto;
+  backdrop-filter: blur(10px);
+}
+body.webgl3d.board3d:not(.dplaying) header {
+  background: linear-gradient(180deg, #0d2026eb, #07141ad9 96%);
+}
+body.webgl3d.board3d:not(.dplaying) .effectBar {
+  background: linear-gradient(100deg, #0c282cd9, #091d24cf 58%, #0d232bd9);
+}
+
+/* Keep Solo 2D rails in DOM for keyboard & screen-reader accessibility without occluding 3D stage */
+body.webgl3d.board3d:not(.dplaying) main {
+  opacity: 0;
+  pointer-events: none;
+  background: none;
+  overflow: hidden;
+  max-height: 1px;
+}
+
+body.webgl3d.board3d:not(.dplaying) footer {
+  position: fixed;
+  inset: auto 0 0 0;
+  background: none;
+  border-top: 0;
+  box-shadow: none;
+  padding: 0 18px 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+  z-index: 4;
+}
+
+body.webgl3d.board3d:not(.dplaying) footer .grip {
+  pointer-events: auto;
+  align-self: flex-end;
+  background: linear-gradient(145deg, #10252ceb, #08151cf0);
+  border: 1px solid #b5965c99;
+  border-radius: 10px;
+  padding: 5px 12px;
+  box-shadow: 0 8px 26px #000a;
+  backdrop-filter: blur(10px);
+  max-width: min(54vw, 600px);
+  font-size: 13px;
+}
+body.webgl3d.board3d:not(.dplaying) footer .grip .hand,
+body.webgl3d.board3d:not(.dplaying) footer .grip .empty,
+body.webgl3d.board3d:not(.dplaying) footer .grip .arrows {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+body.webgl3d.board3d:not(.dplaying) footer .handtop {
+  padding: 0;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+body.webgl3d.board3d:not(.dplaying) footer .command {
+  pointer-events: auto;
+  width: clamp(305px, 26vw, 415px);
+  height: auto;
+  max-height: min(46dvh, 360px);
+  padding: 14px 18px;
+  background: linear-gradient(150deg, #142c32eb, #09171ff0 72%);
+  border: 1px solid #d4b372bf;
+  border-radius: 12px;
+  box-shadow: 0 12px 38px #000c, inset 0 0 26px #18271f66;
+  backdrop-filter: blur(12px);
+}
+
+/* Cooperative 2–4 Player 3D Interactive Tabletop HUD */
+body.webgl3d.board3d.dplaying #app {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+  background: transparent;
+  min-height: 100dvh;
+}
+body.webgl3d.board3d.dplaying .passScreen,
+body.webgl3d.board3d.dplaying .coHeader,
+body.webgl3d.board3d.dplaying .coRight {
+  pointer-events: auto;
+}
+body.webgl3d.board3d.dplaying .coHeader {
+  background: linear-gradient(180deg, #0b1d26eb, #07141bd9);
+  backdrop-filter: blur(10px);
+}
+body.webgl3d.board3d.dplaying .dBoard {
+  max-width: none;
+  padding: 12px 16px;
+  grid-template-columns: minmax(0, 1fr) clamp(268px, 23vw, 356px);
+  min-height: calc(100dvh - 64px);
+}
+body.webgl3d.board3d.dplaying .coMain {
+  opacity: 0;
+  pointer-events: none;
+  max-height: 1px;
+  overflow: hidden;
+}
+body.webgl3d.board3d.dplaying .coRight {
+  grid-column: 2;
+  justify-self: end;
+  width: clamp(268px, 23vw, 356px);
+}
+body.webgl3d.board3d.dplaying .decision,
+body.webgl3d.board3d.dplaying .coLast {
+  background: linear-gradient(145deg, #132c36eb, #081721f0);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 34px #000b;
+}
+
+/* Floating 3D Camera & Mode Quick-Bar (docked cleanly in header strip for Solo & upper-left sky for Coop) */
+.hud3dBar {
+  position: fixed;
+  top: calc(var(--head) + 4px);
+  right: 172px;
+  left: auto;
+  bottom: auto;
+  z-index: 5;
+  display: none;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: linear-gradient(145deg, #0e2229eb, #07131af2);
+  border: 1px solid #b5965c88;
+  box-shadow: 0 4px 16px #0009;
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+  font-size: 12.5px;
+  color: #ebd5a7;
+}
+body.webgl3d.board3d .hud3dBar {
+  display: inline-flex;
+}
+body.webgl3d.board3d.dplaying .hud3dBar {
+  top: 70px;
+  left: 16px;
+  right: auto;
+  bottom: auto;
+  padding: 5px 9px;
+}
+@media (max-width: 960px) {
+  .hud3dHint { display: none; }
+  .hud3dBar { right: 12px; top: calc(var(--head) + 44px); }
+}
+.hud3dBar button {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-weight: 600;
+  color: #d8e4e1;
+  border: 1px solid transparent;
+}
+.hud3dBar button[aria-pressed="true"] {
+  background: #dfc084;
+  color: #24190a;
+}
+.hud3dBar button:hover {
+  border-color: #e2bd7899;
+}
+.hud3dHint {
+  color: #b5c8c6;
+  padding: 0 6px;
+  font-size: 12px;
+  border-left: 1px solid #8aa39f40;
+}
+.hud3dArena {
+  color: #f6dc9c;
+  padding: 0 8px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  border-right: 1px solid #c9a76a55;
+  white-space: nowrap;
+}
+.hud3dArena small {
+  color: #9be8d4;
+  font-weight: 500;
+  margin-left: 4px;
+}
+
+/* Subtle painted arena backdrop in 2D Classic mode as well */
+body:not(.board3d).arenaTex0 main,
+body:not(.board3d).arenaTex1 main,
+body:not(.board3d).arenaTex2 main {
+  background-image: linear-gradient(180deg, #041016b8, #051118a8 50%, #040d14c4), var(--arena);
+  background-size: cover;
+  background-position: center;
+}
+
+/* Header 3D Active Toggle Pill */
+.util.on3d {
+  border-color: #f3d28e;
+  color: #ffe8b3;
+  box-shadow: 0 0 12px #ebb95747;
+  background: radial-gradient(#3f3320, #13232a);
+}
+
+/* Non-occluding Top Cinematic Banner when 3D Combat Choreography Plays */
+body.webgl3d.board3d .fxBand {
+  inset: calc(var(--head) + 46px) auto auto 50%;
+  transform: translateX(-50%);
+  width: min(640px, 92vw);
+  height: auto;
+  padding: 12px 22px;
+  border-radius: 14px;
+  border: 1px solid var(--accent);
+  background: linear-gradient(135deg, #071622e3, #0b202ee8 52%, #071520e3);
+  box-shadow: 0 10px 36px #000c, 0 0 24px #0006;
+  backdrop-filter: blur(8px);
+}
+body.webgl3d.board3d .fxBand:before,
+body.webgl3d.board3d .fxBand:after {
+  display: none;
+}
+body.webgl3d.board3d .fxSeal {
+  width: 46px;
+}
+body.webgl3d.board3d .fxTeam strong {
+  font-size: 16px;
+  margin-top: 4px;
+}
+body.webgl3d.board3d .fxBody strong {
+  font-size: 22px;
+}
+body.webgl3d.board3d .fxMath {
+  font-size: 19px;
+}
+
+@media (max-width: 720px) {
+  .hud3dHint { display: none; }
+  body.webgl3d.board3d:not(.dplaying) footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 0 8px 8px;
+  }
+  body.webgl3d.board3d:not(.dplaying) footer .command {
+    width: 100%;
+    max-height: 36dvh;
+  }
+  body.webgl3d.board3d:not(.dplaying) footer .grip {
+    max-width: 100%;
+  }
+}

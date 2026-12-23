@@ -47,6 +47,9 @@ body.title8 #app{display:block;min-height:100dvh;padding:0}
 @media(max-height:660px) and (min-width:801px){.titleScene{padding-block:26px 48px}.splash8 h1{font-size:48px;margin-top:4px}.sigil8 .ico{height:36px}.subtitle8{margin-bottom:16px}.practice8{margin-top:6px}}
 /* Artwork forms a single replaceable layer. All numerical values remain text. */
 .artNo0{--fy:13%}.artNo1{--fy:12%}.artNo2{--fy:15%}.artNo3{--fy:15%}.artNo4{--fy:21%}.artNo5{--fy:19%}.artNo6{--fy:18%}.artNo7{--fy:15%}.artNo8{--fy:29%}.artNo9{--fy:16%}.artNo10{--fy:18%}.artNo11{--fy:23%}
+.artNo12{--fy:22%}.artNo13{--fy:20%}.artNo14{--fy:28%}.artNo15{--fy:30%}.artNo16{--fy:32%}.artNo17{--fy:30%}.artNo18{--fy:30%}.artNo19{--fy:66%}.artNo20{--fy:48%}.artNo21{--fy:24%}.artNo22{--fy:44%}.artNo23{--fy:38%}.artNo24{--fy:45%}.artNo25{--fy:42%}.artNo26{--fy:48%}
+.artNo27{--fy:44%}.artNo28{--fy:46%}.artNo29{--fy:24%}.artNo30{--fy:36%}.artNo31{--fy:30%}.artNo32{--fy:36%}.artNo33{--fy:28%}.artNo34{--fy:68%}.artNo35{--fy:44%}.artNo36{--fy:42%}.artNo37{--fy:68%}.artNo38{--fy:32%}.artNo39{--fy:56%}.artNo40{--fy:46%}.artNo41{--fy:54%}.artNo42{--fy:26%}.artNo43{--fy:26%}.artNo44{--fy:30%}.artNo45{--fy:24%}.artNo46{--fy:38%}.artNo47{--fy:46%}.artNo48{--fy:40%}
+.typeLocation,.typeTreachery,.typeObjective{--fy:48%}.typeEnemy,.typeEvent{--fy:42%}.typeAlly,.typeAttachment{--fy:28%}.artNo72{--fy:22%}.artNo87{--fy:44%}.artNo90{--fy:52%}.artNo93{--fy:36%}.artNo109{--fy:36%}
 .crest{clip-path:polygon(50% 0,92% 6%,100% 16%,100% 76%,88% 88%,50% 100%,12% 88%,0 76%,0 16%,8% 6%);aspect-ratio:.85}
 .crest:before{background:var(--pic) 50% var(--fy,20%)/154% auto no-repeat}.crest:after,.crest .ico{display:none}
 .coHeroes .crest{width:58px}.coHeroes button{padding:8px}.coHeroes button:disabled{opacity:.55}
@@ -104,3 +107,12 @@ html:not(.optmotion) *,html:not(.optmotion) *:before,html:not(.optmotion) *:afte
 .coRight:has(.advice8) .decision h2{font-size:18px}
 .coRight:has(.advice8) .decision{padding:9px}
 }
+
+.modeList{display:grid;gap:12px;margin-bottom:18px}
+.modeChoice{display:grid;align-items:center;grid-template-columns:44px 1fr 18px;gap:14px;text-align:left;padding:18px 16px;border:1px solid #a58a566e;border-radius:7px;background:linear-gradient(110deg,#30484491,#0d202a)}
+.modeChoice:hover,.modeChoice:focus-visible{border-color:var(--gold);background:linear-gradient(110deg,#57492b,#17282a)}
+.modeChoice strong{font:700 23px/1.1 var(--serif);display:block;color:#fff0ce}
+.modeChoice small{font:400 16px/1.3 var(--ui);display:block;margin-top:6px;color:#cedcd9}
+.modeChoice>.ico{color:var(--gold);width:100%;height:auto}
+.modeChoice>.ico:first-child{padding:8px;border:1px solid #c5a97885;border-radius:50%}
+@media(max-width:450px){.modeChoice{grid-template-columns:32px 1fr 14px;gap:8px;padding:14px 10px}.modeChoice>.ico:first-child{padding:5px}.modeChoice strong{font-size:20px}.modeChoice small{font-size:15px}}

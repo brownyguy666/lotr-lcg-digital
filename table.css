@@ -109,3 +109,5 @@ body.dplaying #app{background:linear-gradient(135deg,#08161fcc,#0a2332aa 50%,#07
 .seatTab{padding:8px 12px}.playersBar{margin:7px auto 10px}
 .dSetup .setupTitle h1{font-size:24px}.duoNav{height:52px}
 }
+
+.prisonNotice{padding:12px;background:#382423;border:1px solid #995b42;border-radius:6px;color:#ffe1bf;margin-bottom:12px}

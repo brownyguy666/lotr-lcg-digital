@@ -2,12 +2,12 @@ const fs=require('fs'),assert=require('node:assert/strict'),data=require('./card
 let mem=new Map,localStorage={getItem:k=>mem.get(k)||null,setItem:(k,v)=>mem.set(k,v),removeItem:k=>mem.delete(k),key:i=>[...mem.keys()][i],get length(){return mem.size}};
 let stub=()=>({value:'',style:{setProperty(){}},setAttribute(){},classList:{add(){},remove(){},toggle(){}},addEventListener(){},close(){this.open=false},showModal(){this.open=true},toDataURL(){return ''},querySelectorAll(){return []},querySelector(){return stub()}});
 let nodes={},document={body:stub(),documentElement:stub(),querySelector:k=>nodes[k]??=stub(),createElement:stub,querySelectorAll(){return []},addEventListener(){}},window={scrollTo(){},addEventListener(){}},addEventListener=()=>{};
-let file=fs.readFileSync('dist/LOTR-v0.9.html','utf8'),script=file.split('<script>')[1].split('</script>')[0];
+let file=fs.readFileSync('dist/LOTR-v1.0.html','utf8'),script=file.split('<script>')[1].split('</script>')[0];
 new Function('assert','routes','localStorage','document','window',script.replace("landscape($('#world'))","void 0").replace("landscape(mini,true)","void 0")+`
 function go(a){action('co-'+a);assert(!modal.open||!modal.innerHTML.includes('Periksa permainan'),modal.innerHTML)}
 assert(app.innerHTML.includes('Mulai Permainan'));action('v8-play');action('v8-party-3');action('v8-home');action('v8-prefs');action('v8-set-contrast');assert(prefs.contrast);action('v8-reset');assert(!prefs.contrast);
 action('v8-party-1');assert(app.innerHTML.includes('Aragorn'));action('bio0');assert(modal.innerHTML.includes('artNo0'));action('close');action('v8-home');
-for(let n of [3,4]){
+for(let n of [2,3,4]){
  action('v8-train');action('v8-lesson-'+n);let step=0,passes=0;
  while(P.mode!=='graduated'&&step<60){
  if(seenBy===null){assert(!app.innerHTML.includes('data-u='));assert.equal(cache.size,0);go('open');passes++}
@@ -20,7 +20,7 @@ for(let n of [3,4]){
  go('do-'+a.k);step++;
  }
  if(seenBy===null)go('open');
- assert(app.innerHTML.includes('Bendera beralih'));assert.equal(S.first,1);assert.equal(S.progress,n===3?1:3);assert.equal(S.fight.length,0);assert.equal(S.team.find(by(0)).d,1);
+ assert(app.innerHTML.includes('Bendera beralih'));assert.equal(S.first,1);assert.equal(S.progress,n===4?3:1);assert.equal(S.fight.length,0);assert.equal(S.team.find(by(0)).d,1);
  go('do-0');assert.equal(S.round,2);assert(!nextLesson());action('v8-home');
  console.log({n,step,passes})
 }

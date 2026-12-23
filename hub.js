@@ -78,16 +78,74 @@ function clear8(){forgetScenes();
  inHub=false;resetView();document.body.classList.remove('title8','settingUp','dlobby','dplaying','editing','camping');selecting=true;duoPlaying=false;duoEdit=null;cfg=null;coConfig=null;seenBy=null;S=null;P=null;it=null;rest=null;editRest=false
 }
 function load8(i){
- let f=structuredClone(saveRows[i]);if(!f)return;
- clear8();if(f.copy){if(f.config){f.config.id=chronicleId();if(f.prep)f.prep.id=f.config.id}else if(f.cfg.camp)f.cfg.camp.id=chronicleId()}
- try{if(f.config)duoLoad(f);else resumeStory(f)}catch(e){main8();archive8('Sesi tidak bisa dimuat. '+attr(e.message))}
+ const file=structuredClone(saveRows[i]);
+ if(!file)return;
+ try{
+  if(!Array.isArray(file.hist))throw Error('Riwayat pilihan tidak lengkap.');
+  if(file.copy){
+   const id=chronicleId();
+   if(file.config){
+    file.config.id=id;
+    if(file.prep)file.prep.id=id;
+   }else if(file.cfg.camp){
+    file.cfg.camp.id=id;
+    if(file.rest)file.rest.camp.id=id;
+   }
+  }
+  clear8();
+  if(file.config)duoLoad(file);
+  else resumeStory(file)
+ }catch(e){
+  main8();
+  archive8('Sesi tidak bisa dimuat. '+attr(e.message))
+ }
 }
-function new8(){popup('Mulai permainan',`<div class="modes8"><div class="cap">Main di satu perangkat</div>
- ${['Solo','Dua pemain','Tiga pemain','Empat pemain'].map((t,i)=>btn('v8-party-'+(i+1),icon(['king','bow','shield','star'][i])+t+icon('next'),'choice')).join('')}
- <div class="cap">Baru bermain bersama?</div>
- ${btn('v8-train',icon('book')+' Latihan satu ronde '+icon('next'),'primary')}</div>`,'setup8')}
-function train8(){popup('Latihan satu ronde',`<div class="cap">Passage Through Mirkwood · Mudah</div><p>Ikuti petunjuk emas dari tangan awal hingga ronde kedua. Setiap jumlah pemain punya slot latihan sendiri. Susunan kartu tetap supaya latihan bisa diulang.</p><div class="trio8">${[11,0,4].map((i,j)=>'<div>'+badge(i)+'<b>'+C[i].name+'</b><small>'+['Beri 2 kartu','Bela rekan','Serang bersama'][j]+'</small></div>').join('')}</div>
- ${btn('v8-practice','Latihan solo','choice')+btn('v8-lesson-3','Latihan 3 pemain','primary')+btn('v8-lesson-4','Latihan 4 pemain','choice')}<p>Serahkan perangkat hanya saat layar berganti pemain. Tiap pemain membuka tangannya sendiri.</p>`,'setup8')}
+function new8(){
+ const modes=[
+  ['train','book','Latihan satu ronde','Pelajari tujuh fase dengan petunjuk langkah demi langkah.'],
+  ['single','flag','Permainan mandiri','Pilih satu dari tiga skenario dan siapkan dekmu.'],
+  ['story','mount','Kampanye','Tempuh tiga skenario berurutan. Atur kembali rombongan dan dek di antara bab.']
+ ];
+ const choices=modes.map(([action,mark,title,description])=>
+  btn('v8-'+action,icon(mark)+'<span><strong>'+title+'</strong><small>'+description+'</small></span>'+icon('next'),'modeChoice')
+ ).join('');
+ popup('Mulai permainan','<div class="modeList">'+choices+'</div>'+btn('v8-quick','Panduan singkat','textAction'),'setup8')
+}
+
+function partyList(campaign){
+ const names=['Solo','Dua pemain','Tiga pemain','Empat pemain'];
+ const prefix=campaign?'v8-camp-':'v8-party-';
+ const choices=names.map((name,i)=>btn(prefix+(i+1),icon(seatIcons[i])+name+icon('next'),'choice')).join('');
+ const description=campaign?'Mulai dari Passage Through Mirkwood. Gunakan Simpan / Muat untuk melanjutkan kampanye lama.':'Pilih jumlah pemain. Setiap pemain memakai tiga pahlawan dan satu dek.';
+ popup(campaign?'Kampanye':'Permainan mandiri','<div class="modes8"><p>'+description+'</p>'+choices+'</div>'+btn('v8-play','Kembali','textAction'),'setup8')
+}
+
+function openParty(count,campaign){
+ clear8();
+ if(count===1)return configPage(campaign);
+ duoHome(campaign);
+ resizeParty(count)
+}
+
+function quickGuide(){
+ const text=[
+  ['Awali di Mirkwood','Pilih Latihan satu ronde untuk bermain terpandu. Untuk bermain bebas, pilih Permainan mandiri, tiga pahlawan, Passage Through Mirkwood dan mode Mudah. Dek otomatis mengikuti pilihan pahlawanmu.'],
+  ['Siapkan tim','Setiap ronde, setiap pahlawan aktif mendapat 1 bekal dan setiap pemain menarik 1 kartu. Periksa kartu bertanda ◆ untuk menemukan pilihan yang tersedia.'],
+  ['Bagi tugas','Kirim karakter bertekad tinggi ke misi dan sisakan pembela. Kelebihan tekad menjadi kemajuan di lokasi aktif lalu di misi. Kekurangan tekad menaikkan ancaman.'],
+  ['Hadapi musuh','Pilih lokasi, lalu hadapi musuh. Saat bertahan, kurangi serangan musuh dengan pertahanan pembela. Serang balik bersama untuk mengatasi pertahanan musuh.'],
+  ['Bermain bersama','Serahkan perangkat saat layar berganti pemain. Buka tanganmu sendiri. Sentinel memungkinkanmu membela rekan, sedangkan Ranged memungkinkanmu menyerang musuh rekan.'],
+  ['Akhiri ronde','Karakter kembali siap dan ancaman naik 1. Selesaikan semua tahap misi sebelum seluruh pemain tereliminasi. Gunakan Simpan / Muat di browser yang sama untuk melanjutkan.']
+ ];
+ popup('Panduan singkat',text.map(([title,body])=>'<h3>'+title+'</h3><p>'+body+'</p>').join('')+btn('v8-play','Pilih mode','primary'),'setup8')
+}
+
+function train8(){
+ const options=['Latihan solo','Latihan 2 pemain','Latihan 3 pemain','Latihan 4 pemain'];
+ const choices=options.map((label,i)=>btn(i?'v8-lesson-'+(i+1):'v8-practice',label,i?'choice':'primary')).join('');
+ popup('Latihan satu ronde','<div class="cap">Passage Through Mirkwood · Mudah</div>'+
+  '<p>Ikuti tombol emas sampai ronde kedua. Setiap jumlah pemain memiliki slot latihan sendiri.</p>'+choices+
+  '<p>Dalam latihan bersama, serahkan perangkat saat nama pemain berikutnya muncul.</p>'+btn('v8-play','Kembali','textAction'),'setup8')
+}
 function lesson8(n){clear8();startDuo({...structuredClone(lessonData[n].config),id:chronicleId()})}
 function nextLesson(){
  if(!coConfig?.lesson8||coConfig.unguided||!P)return;
@@ -112,7 +170,7 @@ function highlight8(){
 function report8(){
  if(coConfig.unguided)return '<h2>Ronde pertama selesai</h2><p>Bendera berpindah ke Pemain '+(S.first+1)+'. Kemajuan misi '+S.progress+' / '+goal()+'.</p>'+btn('co-do-0','Lanjut ke ronde 2','primary')+btn('v8-home','Menu utama','choice');
  return `<div class="cap">Latihan selesai · 7 fase</div><h2>Bendera beralih ke P2</h2>
- <p>Beravor memberi P3 dua kartu. Aragorn memakai Sentinel, menahan 2 dari 3 serangan dan menerima 1 luka. Gimli dan Legolas mengalahkan Forest Spider bersama.</p>
+ <p>Beravor memberi ${coConfig.seats.length===2?"P1":"P3"} dua kartu. Aragorn memakai Sentinel, menahan 2 dari 3 serangan dan menerima 1 luka. Gimli dan Legolas mengalahkan Forest Spider bersama.</p>
  <p>Scout dan Legolas menyelesaikan Old Forest Road. Kemajuan misi kini ${S.progress} / 8. Semua karakter kembali siap. Ancaman tiap pemain naik 1.</p>
  ${btn('co-do-0','Lanjut ke ronde 2','primary')+btn('v8-train','Ulangi latihan','choice')+btn('v8-home','Menu utama','choice')}`
 }
@@ -121,7 +179,11 @@ function hubAction(op){
  switch(a){
  case 'home':return main8();
  case 'play':return new8();
- case 'party':clear8();if(+b===1)return configPage();duoHome();return resizeParty(+b);
+ case 'quick':return quickGuide();
+ case 'single':return partyList(false);
+ case 'story':return partyList(true);
+ case 'party':return openParty(+b,false);
+ case 'camp':return openParty(+b,true);
  case 'train':return train8();
  case 'practice':clear8();return start(training);
  case 'lesson':return lesson8(+b);
@@ -149,6 +211,6 @@ function main8(){
  <nav>${entries.map(([a,i,t])=>btn('v8-'+a,icon(i)+'<span>'+t+'</span>'+icon('next'),'mainItem8')).join('')}</nav>
  ${btn('v8-train',icon('book')+' Latihan satu ronde','practice8')}
  </section>
- <footer><span>Revised Core Set</span><span>V0.9 &nbsp; · &nbsp; 1–4 pemain</span></footer>
+ <footer><span>Revised Core Set</span><span>V1.0 &nbsp; · &nbsp; 1–4 pemain</span></footer>
  </main>`
 }

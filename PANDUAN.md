@@ -1,5 +1,5 @@
-# The Lord of the Rings · v0.9
-## Yang berubah di v0.9
+# The Lord of the Rings · v1.0
+## Yang berubah menuju v1.0
 
 ### Menang dan kalah
 
@@ -9,7 +9,16 @@ Dialog hasil menampilkan alasan, ronde, ancaman dan pilihan berikutnya. Setelah 
 
 Buka **Simpan / Muat** pada browser dan alamat yang dipakai sebelumnya. Server pengembangan memakai port 5197 seperti v0.8.1. Berkas offline, port lain dan profil browser lain dapat memakai penyimpanan yang berbeda. Simpanan lama berisi urutan pilihan yang dimainkan ulang untuk memulihkan keadaan. Riwayat teks yang disalin dari layar saja tidak memuat seluruh pilihan dan susunan dek.
 
-Slot latihan 1, 3 dan 4 pemain terpisah dari permainan biasa. Latihan yang diteruskan dalam mode bebas tetap di slot latihan. Memulai latihan baru dengan jumlah pemain yang sama menggantikan latihan sebelumnya. Gunakan **Simpan salinan** untuk mempertahankan beberapa titik kembali. Layar pergantian pemain kembali terkunci saat permainan kooperatif dimuat.
+Slot latihan 1, 2, 3 dan 4 pemain terpisah dari permainan biasa. Latihan yang diteruskan dalam mode bebas tetap di slot latihan. Memulai latihan baru dengan jumlah pemain yang sama menggantikan latihan sebelumnya. Gunakan **Simpan salinan** untuk mempertahankan beberapa titik kembali. Layar pergantian pemain kembali terkunci saat permainan kooperatif dimuat.
+
+### Meja 3D (Three.js) dan kamera
+
+Permainan kini menampilkan meja kayu 3D interaktif dengan pencahayaan khusus tiap skenario (*Mirkwood*, *Anduin*, dan *Dol Guldur*), koin bekal fisik, kristal luka, batu kemajuan, pemutar ancaman mekanis, serta kipas kartu tangan 3D.
+
+- **Sudut kamera**: Gunakan bilah kapsul di kiri atas meja untuk memilih sudut **Meja**, **Dekat**, atau **Atas**.
+- **Geser dan zoom**: Seret area kosong meja untuk menggeser pandangan, gulir roda tetikus untuk memperbesar/memperkecil, dan klik ganda area kosong meja untuk memulihkan posisi kamera.
+- **Interaksi kartu 3D**: Arahkan kursor ke kartu 3D untuk mengangkat kartu dan melihat ringkasan, klik kiri untuk memilih/memainkan kartu, atau klik kanan untuk membuka dialog inspeksi lengkap.
+- **Beralih 3D / 2D**: Tekan tombol ikon kubus di bilah atas (atau tombol **2D** pada bilah kamera, maupun opsi **Meja 3D (Three.js)** di **Pengaturan**) kapan saja untuk berpindah seketika antara meja 3D dan tampilan baris kartu 2D klasik. Pada mode kooperatif bergantian, kartu tangan tetap disembunyikan sepenuhnya saat layar terkunci.
 
 ### Kartu dan keyboard
 

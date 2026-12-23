@@ -1,5 +1,5 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),routes=require('./route.cjs');
-const source=fs.readFileSync('dist/LOTR-v0.9.html','utf8').split('<script>')[1].split('</script>')[0];
+const source=fs.readFileSync('dist/LOTR-v1.0.html','utf8').split('<script>')[1].split('</script>')[0];
 const stub=()=>({toDataURL(){return ''},style:{setProperty(){}},addEventListener(){},setAttribute(){},remove(){},classList:{add(){},remove(){},toggle(){}}});
 const document={addEventListener(){},querySelector:stub,createElement:stub,body:stub(),documentElement:stub()};
 const window={addEventListener(){}};
@@ -50,5 +50,5 @@ assert.match(shown.innerHTML,/Gimli \\+2 HP/);assert.match(shown.className,/fxSt
 resolveWithScenes(()=>clash([target],S.team[0],1,2,[S.team[0]]));
 assert.match(shown.innerHTML,/0 luka/);assert.doesNotMatch(shown.className,/fxWound/);
 assert.equal(sceneBus,null);forgetScenes();
-console.log('Lulus · adegan solo, latihan 3 dan 4 pemain, privasi, putar ulang, tanpa gerak dan suara')
+console.log('Lulus · adegan solo, latihan 2–4 pemain, privasi, putar ulang, tanpa gerak dan suara')
 `)({getItem:()=>null},document,window,routes,assert,()=>({matches:false}));

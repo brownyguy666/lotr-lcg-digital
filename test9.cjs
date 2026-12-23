@@ -1,5 +1,5 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
-const src=fs.readFileSync('dist/LOTR-v0.9.html','utf8').split('<script>')[1].split('</script>')[0]
+const src=fs.readFileSync('dist/LOTR-v1.0.html','utf8').split('<script>')[1].split('</script>')[0]
  .replace("landscape($('#world'))","void 0").replace('landscape(mini,true)','void 0');
 const store=new Map(),localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k),key:i=>[...store.keys()][i],get length(){return store.size}};
 function reload(test){

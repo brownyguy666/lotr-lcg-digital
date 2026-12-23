@@ -18,7 +18,7 @@ function practiceFile(f){return !!(f.cfg?.lesson||f.config?.lesson8)}
 function archiveRows(){
  const solo=read8(saveKey),rows=[...duoList(),...campaignCopies()];
  if(solo?.cfg&&!solo.cfg.camp)rows.push(solo);
- for(const n of [1,3,4]){
+ for(const n of [1,2,3,4]){
   const f=read8(practiceKey+n);
   if(!f||!practiceFile(f))continue;
   // Do not duplicate a legacy lesson that has been resumed in its new slot.
@@ -37,17 +37,41 @@ function archiveRows(){
  return rows.sort((a,b)=>b.time-a.time||Number(!!b.copy)-Number(!!a.copy))
 }
 function archiveGroup(lesson){
- let cards='';
- saveRows.forEach((f,i)=>{
-  if(practiceFile(f)!==lesson)return;
-  const c=f.config||f.cfg,mode=lesson?'Latihan':c.camp?'Kampanye':'Mandiri';
-  const state=f.prep?'Antar bab':f.win===true||f.outcome==='won'?'Menang':f.win===false||f.outcome==='lost'?'Kalah':'Ronde '+(f.round||1);
-  const title=scenarios[f.prep?.sc??c.sc],meta=mode+' · '+(c.seats?.length||1)+' pemain'+(f.copy?' · Salinan':'');
-  const when=new Date(f.time).toLocaleString('id-ID');
-  cards+='<article class="slot8"><div><div class="cap">'+meta+'</div><h3>'+title+'</h3><small>'+state+' · '+when+'</small></div>'+
-    btn('v8-load-'+i,'Muat','dbGold','Muat '+title+' · '+meta+' · '+state+' · '+when)+'</article>'
+ const cards=[];
+ saveRows.forEach((file,index)=>{
+  if(practiceFile(file)!==lesson)return;
+  const config=file.config||file.cfg;
+  const mode=lesson?'Latihan':config.camp?'Kampanye':'Mandiri';
+  const players=config.seats?.length||1;
+  const meta=mode+' · '+players+' pemain'+(file.copy?' · Salinan':'');
+  const between=file.prep||file.rest;
+  const chapter=between?.sc??config.sc;
+  const title=scenarios[chapter]||(chapter===3?'Kampanye selesai':'Sesi tidak dikenali');
+  let state='Ronde '+(file.round||1);
+  if(between)state=chapter===3?'Tamat':'Persiapan bab '+(chapter+1);
+  else if(file.win===true||file.outcome==='won')state='Menang';
+  else if(file.win===false||file.outcome==='lost')state='Kalah';
+  else if(phases[file.phase])state+=' · '+phases[file.phase];
+  const when=new Date(file.time).toLocaleString('id-ID');
+  const load=btn('v8-load-'+index,'Muat','dbGold','Muat '+title+' · '+meta+' · '+state+' · '+when);
+  cards.push('<article class="slot8"><div><div class="cap">'+meta+'</div><h3>'+title+
+    '</h3><small>'+state+' · '+when+'</small></div>'+load+'</article>');
  });
- return cards?'<h3 class="group9">'+(lesson?'Latihan':'Permainan')+'</h3>'+cards:''
+ if(!cards.length)return '';
+ return '<h3 class="group9">'+(lesson?'Latihan':'Permainan')+'</h3>'+cards.join('')
+}
+
+// Old slots may omit one or more checkpoints. Verify recorded values before writing anything back.
+function checkRestoredGame(file){
+ if(!file)return;
+ const drift=(file.round!=null&&file.round!==S.round)||
+  (file.phase!=null&&file.phase!==S.phase)||
+  ('win' in file&&file.win!==(S.end?.win??null));
+ if(drift)throw Error('Ronde, fase, atau hasil tidak cocok dengan riwayat pilihan. Simpanan asli tetap ada.');
+ const between=file.prep||file.rest;
+ if(between&&(!S.end?.win||between.sc!==S.sc+1)){
+  throw Error('Progres kampanye tidak cocok dengan bab yang dimenangkan.')
+ }
 }
 function replayChoices(iterator,prompt,history){
  if(!Array.isArray(history))throw Error('Riwayat pilihan tidak lengkap.');
