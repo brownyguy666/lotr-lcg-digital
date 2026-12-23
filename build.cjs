@@ -31,4 +31,4 @@ main8()
 </script><!--
 ${license.replaceAll('--','- -')}
 --></body></html>`;
-fs.writeFileSync('dist/LOTR-v1.0.html',html)
+fs.writeFileSync('dist/LOTR-v1.0.html',html);fs.writeFileSync('dist/index.html',html)
