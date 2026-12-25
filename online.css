@@ -1,0 +1,60 @@
+/* Online Cooperative Room & Real-Time Sync UI */
+.onBanner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:0 auto 14px;padding:12px 16px;border-radius:14px;background:linear-gradient(135deg,rgba(16,42,54,.92),rgba(10,24,33,.94));border:1px solid rgba(232,195,122,.48);box-shadow:0 12px 32px rgba(0,0,0,.38);max-width:1160px}
+.onCodeBox{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.onCodePill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:10px;background:rgba(4,12,18,.82);border:1px solid rgba(242,208,132,.6);font-family:'Cinzel',Georgia,serif;font-size:20px;font-weight:700;letter-spacing:.18em;color:#ffe49e}
+.onCodeLabel{display:flex;flex-direction:column;gap:2px}
+.onCodeLabel small{color:#9cc2c9;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+.onCodeLabel b{color:#eef7f5;font-size:14px}
+.onSeats{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.onSeatChip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:600;background:rgba(6,16,23,.78);border:1px solid rgba(255,255,255,.15);color:#dceceb}
+.onSeatChip.me{border-color:rgba(242,208,132,.75);background:rgba(42,35,18,.78);color:#ffebb3}
+.onSeatChip.empty{opacity:.65;border-style:dashed}
+.onSeatChip.acting{box-shadow:0 0 0 2px rgba(96,245,194,.65);border-color:#60f5c2}
+.onDot{width:8px;height:8px;border-radius:50%;background:#6b838a;display:inline-block;flex:0 0 auto}
+.onDot.live{background:#52f2a6;box-shadow:0 0 8px #52f2a6}
+.onActions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.onActions button{font-size:13px;padding:7px 12px}
+
+.onModalGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0}
+@media(max-width:680px){.onModalGrid{grid-template-columns:1fr}}
+.onCard{padding:14px;border-radius:12px;background:rgba(7,20,28,.75);border:1px solid rgba(226,189,120,.28);display:flex;flex-direction:column;gap:10px}
+.onCard h3{margin:0;font-family:'Cinzel',Georgia,serif;color:#f4d593;font-size:16px}
+.onCard p{margin:0;font-size:13px;color:#b8d1d4;line-height:1.45}
+.onField{display:flex;flex-direction:column;gap:4px}
+.onField label{font-size:12px;color:#9fc0c6;font-weight:600}
+.onField input,.onField select{padding:9px 11px;border-radius:8px;border:1px solid rgba(226,189,120,.38);background:rgba(4,12,18,.88);color:#f3f7f6;font-size:14px;font-family:inherit}
+.onField input.onCodeInput{font-family:'Cinzel',Georgia,serif;font-weight:700;letter-spacing:.16em;text-transform:uppercase;text-align:center;font-size:17px}
+.onErr{padding:9px 12px;border-radius:8px;background:rgba(128,24,24,.45);border:1px solid rgba(255,112,96,.55);color:#ffd0c9;font-size:13px;margin:6px 0}
+.onInfo{padding:9px 12px;border-radius:8px;background:rgba(20,56,64,.55);border:1px solid rgba(112,226,204,.4);color:#c7f7ee;font-size:13px;margin:6px 0}
+
+/* Active Tabletop Online Strip (docked cleanly at top of right panel so coHeader stays slim) */
+.onHeaderBar{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-radius:10px;background:rgba(7,20,29,.9);border:1px solid rgba(232,195,122,.42);font-size:12px;backdrop-filter:blur(10px)}
+.onHeaderTop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.onHeaderCode{font-family:'Cinzel',Georgia,serif;font-weight:700;letter-spacing:.12em;color:#ffe39a;padding:0 2px}
+.onTurnBadge{padding:3px 9px;border-radius:999px;font-weight:700;font-size:11px;letter-spacing:.03em}
+.onTurnBadge.mine{background:linear-gradient(135deg,#e6bc66,#b8832c);color:#09141a;box-shadow:0 0 14px rgba(242,202,116,.55)}
+.onTurnBadge.wait{background:rgba(24,52,64,.9);color:#b7dde4;border:1px solid rgba(130,196,214,.35)}
+
+.coRight.onMyTurn{box-shadow:0 0 0 1px rgba(245,208,124,.75),0 14px 36px rgba(0,0,0,.55)}
+.onWaitBox{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:10px;background:rgba(8,24,33,.78);border:1px solid rgba(132,200,214,.3)}
+.onWaitBox h3{margin:0;font-family:'Cinzel',Georgia,serif;color:#f1d392;font-size:16px}
+.onWaitBox p{margin:0;font-size:13px;color:#bdd5d9;line-height:1.4}
+.onPulse{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:#8be8cf;font-weight:600}
+.onPulse i{width:8px;height:8px;border-radius:50%;background:#6ef7c8;animation:onPulseAnim 1.4s infinite ease-in-out;display:inline-block}
+@keyframes onPulseAnim{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1.25)}}
+
+/* Tactical Chat inside Right Panel */
+.onChatBox{margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(5,14,21,.82);border:1px solid rgba(226,189,120,.24);display:flex;flex-direction:column;gap:6px}
+.onChatLog{max-height:108px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;font-size:12px;line-height:1.35}
+.onChatRow{color:#d9ecea}
+.onChatRow.sys{color:#8eb5bc;font-style:italic}
+.onChatRow b{color:#f4d38b}
+.onQuickRow{display:flex;flex-wrap:wrap;gap:4px}
+.onQuickRow button{font-size:11px;padding:4px 7px;border-radius:999px;background:rgba(16,42,54,.85);border:1px solid rgba(226,189,120,.3);color:#e7f2f0;cursor:pointer}
+.onQuickRow button:hover{border-color:#f0cc7c;background:rgba(36,64,74,.95)}
+.onChatForm{display:flex;gap:5px}
+.onChatForm input{flex:1;min-width:0;padding:5px 8px;border-radius:7px;border:1px solid rgba(226,189,120,.3);background:rgba(4,12,18,.9);color:#f3f7f6;font-size:12px}
+.onChatForm button{padding:5px 10px;font-size:12px}
+
+.onToast{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:85;padding:8px 16px;border-radius:999px;background:rgba(7,22,30,.94);border:1px solid rgba(242,208,132,.65);color:#fff2cc;font-size:13px;font-weight:600;box-shadow:0 10px 28px rgba(0,0,0,.5);pointer-events:none;transition:opacity .25s ease}
+.onBusy{opacity:.65;pointer-events:none}

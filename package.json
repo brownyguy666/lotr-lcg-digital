@@ -1,0 +1,11 @@
+{
+  "name": "lotr-lcg-digital",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node build.cjs"
+  },
+  "dependencies": {
+    "@vercel/functions": "^4.0.8"
+  }
+}

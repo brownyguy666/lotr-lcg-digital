@@ -4,7 +4,7 @@ let cfg,it,P,hist=[],sound=true,audioCtx,cache=new Map(),saved=true,saveKey='lot
 const label=c=>types[c.type]||c.type, total=()=>sum(heroes(),h=>h.r), attr=s=>(''+s).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;'),
 stage=()=>S.q-[118,122,125][S.sc]+1-(S.q===121?1:0),roman=()=>['I','II','III'][stage()-1],
 storeCard=c=>{cache.set(c.u,c);return c.u},
-optionFor=c=>P?.opts.findIndex(o=>o.c===c)??-1;
+optionFor=c=>(duoPlaying&&seenBy!==null&&P?.p!==seenBy)?-1:(P?.opts.findIndex(o=>o.c===c)??-1);
 function btn(act,txt,cls='',title=''){return `<button class="${cls}" data-act="${act}" ${title?'title="'+attr(title)+'" aria-label="'+attr(title)+'"':''}>${txt}</button>`}
 function util(a,i,t){return btn(a,icon(i),'util',t)}
 

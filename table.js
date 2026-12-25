@@ -198,8 +198,10 @@ function showDuo(){
  ${c&&S.sc<2?dBtn('next','Siapkan bab berikutnya','primary'):dBtn('retry','Ulangi skenario','primary')}
  ${(c?dBtn('journal','Jurnal kampanye'):'')+dBtn('log','Riwayat dan efek')+dBtn('home','Kembali ke rombongan')+btn('v8-home','Menu utama','choice')}</div>`;return
  }
- if(P.p!==seenBy)return lockDuo();
- const p=P.p,s=coop.seat(p),q=C[S.q],last=S.log.at(-1);
+ const onlineSeat=typeof OnlineCoop!=='undefined'&&OnlineCoop.active?OnlineCoop.seat:null;
+ if(onlineSeat!==null)seenBy=onlineSeat;
+ else if(P.p!==seenBy)return lockDuo();
+ const p=seenBy,s=coop.seat(p),q=C[S.q],last=S.log.at(-1);
  app.innerHTML=coHeader(p)+`<div class="dBoard ${S.players.length>2?'manySeats':''}">
  <div class="coMain"><div class="coStage">
  <button class="dQuest artNo${S.q} area${S.sc}" data-act="co-quest">${frame}<div class="vista"></div><small>${scenarios[S.sc]}</small><b>${q.name}</b><span>${goal()?S.progress+' / '+goal()+' kemajuan':S.q===120?'Kalahkan Ungoliant’s Spawn':'Kalahkan semua musuh'}</span><i><em style="width:${goal()?Math.min(100,100*S.progress/goal()):0}%"></em></i></button>

@@ -1,0 +1,351 @@
+import crypto from 'node:crypto';
+import { getCache } from '@vercel/functions';
+
+const ROOM_TTL_SECONDS = 6 * 60 * 60; // 6 hours
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const localMemoryStore = new Map();
+
+function getStore() {
+  if (process.env.VERCEL) {
+    const cache = getCache({ namespace: 'lotr-rooms' });
+    return {
+      async get(code) {
+        const val = await cache.get('room:' + code);
+        return val || null;
+      },
+      async set(code, room) {
+        await cache.set('room:' + code, room, {
+          ttl: ROOM_TTL_SECONDS,
+          tags: ['room:' + code],
+          name: 'lotr-room'
+        });
+      }
+    };
+  }
+  return {
+    async get(code) {
+      const entry = localMemoryStore.get(code);
+      if (!entry) return null;
+      if (Date.now() > entry.exp) {
+        localMemoryStore.delete(code);
+        return null;
+      }
+      return structuredClone(entry.data);
+    },
+    async set(code, room) {
+      localMemoryStore.set(code, {
+        data: structuredClone(room),
+        exp: Date.now() + ROOM_TTL_SECONDS * 1000
+      });
+    }
+  };
+}
+
+function randomCode(len = 6) {
+  const bytes = crypto.randomBytes(len);
+  let out = '';
+  for (let i = 0; i < len; i++) out += CODE_ALPHABET[bytes[i] % CODE_ALPHABET.length];
+  return out;
+}
+
+function randomToken() {
+  return crypto.randomBytes(18).toString('base64url');
+}
+
+function cleanCode(raw) {
+  return String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+}
+
+function cleanName(raw, fallback = 'Petualang') {
+  const s = String(raw || '').trim().replace(/\s+/g, ' ').slice(0, 22);
+  return s || fallback;
+}
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store, no-cache, must-revalidate'
+    }
+  });
+}
+
+function publicRoom(room) {
+  const now = Date.now();
+  return {
+    code: room.code,
+    ver: room.ver,
+    status: room.status,
+    count: room.count,
+    updatedAt: room.updatedAt,
+    players: room.players.map(p => ({
+      seat: p.seat,
+      name: p.name,
+      joined: !!p.joined,
+      online: !!p.joined && (now - (p.lastSeen || 0)) < 25000,
+      isHost: p.seat === 0
+    })),
+    lobby: room.lobby,
+    config: room.config,
+    hist: room.hist,
+    chat: room.chat || []
+  };
+}
+
+function ensureSeatSlots(room, count) {
+  const target = Math.max(2, Math.min(4, Number(count) || 2));
+  room.count = target;
+  while (room.players.length < target) {
+    room.players.push({ seat: room.players.length, name: '', token: '', joined: false, lastSeen: 0 });
+  }
+  if (room.players.length > target) room.players.length = target;
+}
+
+function findPlayerByToken(room, token) {
+  if (!token) return null;
+  return room.players.find(p => p.joined && p.token && p.token === token) || null;
+}
+
+export async function GET(request) {
+  try {
+    const url = new URL(request.url);
+    const code = cleanCode(url.searchParams.get('code'));
+    const clientVer = Number(url.searchParams.get('v') || 0);
+    const seatParam = url.searchParams.get('seat');
+    const token = url.searchParams.get('token') || '';
+    if (!code) return json({ ok: false, error: 'Kode room wajib diisi.' }, 400);
+
+    const store = getStore();
+    const room = await store.get(code);
+    if (!room) return json({ ok: false, error: 'Room tidak ditemukan atau sudah kedaluwarsa.' }, 404);
+
+    // Opportunistic lightweight presence heartbeat (at most once every 10s to keep cache writes minimal)
+    if (seatParam !== null && token) {
+      const seat = Number(seatParam);
+      const pl = room.players[seat];
+      if (pl && pl.joined && pl.token === token && (Date.now() - (pl.lastSeen || 0)) > 10000) {
+        pl.lastSeen = Date.now();
+        await store.set(code, room);
+      }
+    }
+
+    if (clientVer > 0 && room.ver === clientVer) {
+      return json({
+        ok: true,
+        unchanged: true,
+        ver: room.ver,
+        online: room.players.map(p => !!p.joined && (Date.now() - (p.lastSeen || 0)) < 25000)
+      });
+    }
+
+    return json({ ok: true, room: publicRoom(room) });
+  } catch (err) {
+    console.error('GET /api/room error:', err);
+    return json({ ok: false, error: 'Gagal memuat status room.' }, 500);
+  }
+}
+
+export async function POST(request) {
+  try {
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object') return json({ ok: false, error: 'Format permintaan tidak valid.' }, 400);
+    const op = String(body.op || '');
+    const store = getStore();
+    const now = Date.now();
+
+    if (op === 'create') {
+      const lobby = body.lobby;
+      if (!lobby || !Array.isArray(lobby.seats) || lobby.seats.length < 2 || lobby.seats.length > 4) {
+        return json({ ok: false, error: 'Konfigurasi rombongan 2–4 pemain tidak valid.' }, 400);
+      }
+      let code = randomCode(6);
+      for (let tries = 0; tries < 5; tries++) {
+        if (!(await store.get(code))) break;
+        code = randomCode(6);
+      }
+      const token = randomToken();
+      const hostName = cleanName(body.name, 'Pemain 1');
+      const count = lobby.seats.length;
+      const players = Array.from({ length: count }, (_, idx) => (
+        idx === 0
+          ? { seat: 0, name: hostName, token, joined: true, lastSeen: now }
+          : { seat: idx, name: '', token: '', joined: false, lastSeen: 0 }
+      ));
+      const room = {
+        code,
+        ver: 1,
+        status: 'lobby',
+        count,
+        createdAt: now,
+        updatedAt: now,
+        players,
+        lobby,
+        config: null,
+        hist: [],
+        chat: [{ seat: 0, name: hostName, text: 'Membuka room kooperatif online.', ts: now, sys: true }]
+      };
+      await store.set(code, room);
+      return json({ ok: true, code, seat: 0, token, room: publicRoom(room) });
+    }
+
+    const code = cleanCode(body.code);
+    if (!code) return json({ ok: false, error: 'Kode room wajib diisi.' }, 400);
+    const room = await store.get(code);
+    if (!room) return json({ ok: false, error: 'Room ' + code + ' tidak ditemukan atau sudah berakhir.' }, 404);
+
+    if (op === 'join') {
+      // Reconnect with existing token if matching
+      if (body.token) {
+        const existing = findPlayerByToken(room, body.token);
+        if (existing) {
+          existing.lastSeen = now;
+          if (body.name) existing.name = cleanName(body.name, existing.name);
+          room.updatedAt = now;
+          await store.set(code, room);
+          return json({ ok: true, code, seat: existing.seat, token: existing.token, room: publicRoom(room) });
+        }
+      }
+      if (room.status !== 'lobby') {
+        return json({ ok: false, error: 'Permainan sudah dimulai. Hanya pemain yang sudah terdaftar dapat menyambung ulang.' }, 409);
+      }
+      const desired = body.seat != null ? Number(body.seat) : -1;
+      let slot = null;
+      if (desired >= 0 && desired < room.players.length && !room.players[desired].joined) {
+        slot = room.players[desired];
+      } else {
+        slot = room.players.find(p => !p.joined) || null;
+      }
+      if (!slot) return json({ ok: false, error: 'Semua kursi di room ' + code + ' sudah penuh.' }, 409);
+
+      const token = randomToken();
+      const playerName = cleanName(body.name, 'Pemain ' + (slot.seat + 1));
+      slot.name = playerName;
+      slot.token = token;
+      slot.joined = true;
+      slot.lastSeen = now;
+      room.ver++;
+      room.updatedAt = now;
+      room.chat = [...(room.chat || []).slice(-13), { seat: slot.seat, name: playerName, text: 'Bergabung ke kursi P' + (slot.seat + 1) + '.', ts: now, sys: true }];
+      await store.set(code, room);
+      return json({ ok: true, code, seat: slot.seat, token, room: publicRoom(room) });
+    }
+
+    const actor = findPlayerByToken(room, body.token);
+    if (!actor) return json({ ok: false, error: 'Sesi pemain tidak valid untuk room ini.' }, 403);
+    actor.lastSeen = now;
+
+    if (op === 'update_lobby') {
+      if (room.status !== 'lobby') return json({ ok: false, error: 'Room sudah berjalan.' }, 409);
+      const nextLobby = body.lobby;
+      if (!nextLobby || !Array.isArray(nextLobby.seats) || nextLobby.seats.length < 2 || nextLobby.seats.length > 4) {
+        return json({ ok: false, error: 'Data lobby tidak valid.' }, 400);
+      }
+      if (actor.seat === 0) {
+        room.lobby = nextLobby;
+        ensureSeatSlots(room, nextLobby.seats.length);
+      } else {
+        // Guest may update their own seat (heroes/deck/support) without overwriting Host's scenario settings
+        if (!room.lobby || !room.lobby.seats || !room.lobby.seats[actor.seat]) {
+          return json({ ok: false, error: 'Kursi tidak ditemukan.' }, 400);
+        }
+        if (nextLobby.seats[actor.seat]) {
+          // If guest swapped a hero with another seat, sync full seats array safely when count matches
+          if (nextLobby.seats.length === room.lobby.seats.length) {
+            room.lobby.seats = nextLobby.seats;
+          }
+        }
+      }
+      room.ver++;
+      room.updatedAt = now;
+      await store.set(code, room);
+      return json({ ok: true, room: publicRoom(room) });
+    }
+
+    if (op === 'start') {
+      if (actor.seat !== 0) return json({ ok: false, error: 'Hanya Host (P1) yang dapat memulai permainan.' }, 403);
+      if (!body.config || !Array.isArray(body.config.seats)) {
+        return json({ ok: false, error: 'Konfigurasi permainan tidak lengkap.' }, 400);
+      }
+      room.status = 'playing';
+      room.config = body.config;
+      room.hist = [];
+      room.ver++;
+      room.updatedAt = now;
+      room.chat = [...(room.chat || []).slice(-13), { seat: 0, name: actor.name, text: 'Memulai permainan online!', ts: now, sys: true }];
+      await store.set(code, room);
+      return json({ ok: true, room: publicRoom(room) });
+    }
+
+    if (op === 'move') {
+      if (room.status !== 'playing') return json({ ok: false, error: 'Permainan belum dimulai.' }, 409);
+      const step = Number(body.step);
+      const act = Number(body.act);
+      if (!Number.isInteger(step) || !Number.isInteger(act) || act < 0) {
+        return json({ ok: false, error: 'Langkah tidak valid.' }, 400);
+      }
+      if (step !== room.hist.length) {
+        return json({ ok: true, stale: true, room: publicRoom(room) });
+      }
+      room.hist.push(act);
+      room.ver++;
+      room.updatedAt = now;
+      await store.set(code, room);
+      return json({ ok: true, room: publicRoom(room) });
+    }
+
+    if (op === 'chat') {
+      const text = String(body.text || '').trim().replace(/\s+/g, ' ').slice(0, 120);
+      if (!text) return json({ ok: false, error: 'Pesan kosong.' }, 400);
+      room.chat = [...(room.chat || []).slice(-13), { seat: actor.seat, name: actor.name, text, ts: now }];
+      room.ver++;
+      room.updatedAt = now;
+      await store.set(code, room);
+      return json({ ok: true, room: publicRoom(room) });
+    }
+
+    if (op === 'rematch') {
+      if (actor.seat !== 0) return json({ ok: false, error: 'Hanya Host (P1) yang dapat memulai ulang atau lanjut bab.' }, 403);
+      if (body.config) {
+        room.status = 'playing';
+        room.config = body.config;
+        room.hist = [];
+      } else if (body.lobby) {
+        room.status = 'lobby';
+        room.lobby = body.lobby;
+        room.config = null;
+        room.hist = [];
+        ensureSeatSlots(room, body.lobby.seats?.length || room.count);
+      } else {
+        return json({ ok: false, error: 'Data ulang/bab berikutnya tidak lengkap.' }, 400);
+      }
+      room.ver++;
+      room.updatedAt = now;
+      room.chat = [...(room.chat || []).slice(-13), { seat: 0, name: actor.name, text: body.config ? 'Memulai ulang skenario.' : 'Menyiapkan bab berikutnya di lobby.', ts: now, sys: true }];
+      await store.set(code, room);
+      return json({ ok: true, room: publicRoom(room) });
+    }
+
+    if (op === 'leave') {
+      if (room.status === 'lobby' && actor.seat !== 0) {
+        const leftName = actor.name;
+        actor.joined = false;
+        actor.name = '';
+        actor.token = '';
+        actor.lastSeen = 0;
+        room.chat = [...(room.chat || []).slice(-13), { seat: actor.seat, name: leftName, text: 'Keluar dari lobby.', ts: now, sys: true }];
+      } else {
+        actor.lastSeen = 0;
+      }
+      room.ver++;
+      room.updatedAt = now;
+      await store.set(code, room);
+      return json({ ok: true });
+    }
+
+    return json({ ok: false, error: 'Operasi tidak dikenal: ' + op }, 400);
+  } catch (err) {
+    console.error('POST /api/room error:', err);
+    return json({ ok: false, error: 'Terjadi kesalahan server room.' }, 500);
+  }
+}
