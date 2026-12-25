@@ -152,6 +152,13 @@ const OnlineCoop = (() => {
   }
 
   function applyRoomUpdate(nextRoom) {
+    if (!nextRoom) return;
+    // Never downgrade local state from an out-of-order older poll response
+    if (room && nextRoom.code === room.code) {
+      const samePlay = room.status === 'playing' && nextRoom.status === 'playing' && room.config?.id === nextRoom.config?.id;
+      if (samePlay && (nextRoom.hist?.length || 0) < Math.max(room.hist?.length || 0, coHist.length)) return;
+      if (samePlay && (nextRoom.hist?.length || 0) === (room.hist?.length || 0) && (nextRoom.ver || 0) < (room.ver || 0)) return;
+    }
     const prevRoom = room;
     room = nextRoom;
     checkNewChatToast(nextRoom);
@@ -353,16 +360,21 @@ const OnlineCoop = (() => {
   async function submitMove(act) {
     if (!active || !duoPlaying || inFlight || !P || P.p !== seat) return;
     inFlight = true;
+    stopPolling();
     document.querySelector('.coRight')?.classList.add('onBusy');
     try {
       const step = coHist.length;
-      const res = await apiPost({ op: 'move', code, token, seat, step, act });
+      const res = await apiPost({ op: 'move', code, token, seat, step, act, knownHist: [...coHist] });
       if (res.room) applyRoomUpdate(res.room);
+      if (res.stale && (res.room?.hist?.length || 0) <= step) {
+        showToast('Menyinkronkan langkah, silakan coba lagi...');
+      }
     } catch (err) {
       showToast('Gagal kirim langkah: ' + err.message);
     } finally {
       inFlight = false;
       document.querySelector('.coRight')?.classList.remove('onBusy');
+      schedulePoll();
     }
   }
 

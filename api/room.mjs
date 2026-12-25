@@ -4,21 +4,58 @@ import { getCache } from '@vercel/functions';
 const ROOM_TTL_SECONDS = 6 * 60 * 60; // 6 hours
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const localMemoryStore = new Map();
+const warmRooms = new Map(); // Fluid Compute in-process monotonic merge cache
+
+function pickNewerRoom(a, b) {
+  if (!a) return b || null;
+  if (!b) return a || null;
+  const ah = a.hist?.length || 0, bh = b.hist?.length || 0;
+  if (a.status === 'playing' && b.status === 'playing' && ah !== bh) return ah > bh ? a : b;
+  if ((a.ver || 0) !== (b.ver || 0)) return (a.ver || 0) > (b.ver || 0) ? a : b;
+  return (a.updatedAt || 0) >= (b.updatedAt || 0) ? a : b;
+}
 
 function getStore() {
   if (process.env.VERCEL) {
     const cache = getCache({ namespace: 'lotr-rooms' });
     return {
       async get(code) {
-        const val = await cache.get('room:' + code);
-        return val || null;
+        const cached = await cache.get('room:' + code);
+        const warm = warmRooms.get(code);
+        let room = pickNewerRoom(cached ? structuredClone(cached) : null, warm ? structuredClone(warm) : null);
+        if (!room) return null;
+        // Catch up any immutable step records written by another instance while main room key replicates
+        if (room.status === 'playing' && Array.isArray(room.hist) && room.matchId) {
+          let advanced = false;
+          for (let guard = 0; guard < 16; guard++) {
+            const stepRec = await cache.get('step:' + code + ':' + room.matchId + ':' + room.hist.length);
+            if (!stepRec || typeof stepRec.act !== 'number') break;
+            room.hist.push(stepRec.act);
+            room.ver = Math.max(room.ver + 1, stepRec.ver || room.ver + 1);
+            room.updatedAt = Math.max(room.updatedAt || 0, stepRec.ts || Date.now());
+            advanced = true;
+          }
+          if (advanced) warmRooms.set(code, structuredClone(room));
+        }
+        return room;
       },
-      async set(code, room) {
-        await cache.set('room:' + code, room, {
-          ttl: ROOM_TTL_SECONDS,
-          tags: ['room:' + code],
-          name: 'lotr-room'
-        });
+      async set(code, room, newStep = null) {
+        warmRooms.set(code, structuredClone(room));
+        const writes = [
+          cache.set('room:' + code, room, {
+            ttl: ROOM_TTL_SECONDS,
+            tags: ['room:' + code],
+            name: 'lotr-room'
+          })
+        ];
+        if (newStep && room.matchId) {
+          writes.push(cache.set('step:' + code + ':' + room.matchId + ':' + newStep.step, newStep, {
+            ttl: ROOM_TTL_SECONDS,
+            tags: ['room:' + code],
+            name: 'lotr-step'
+          }));
+        }
+        await Promise.all(writes);
       }
     };
   }
@@ -268,6 +305,7 @@ export async function POST(request) {
         return json({ ok: false, error: 'Konfigurasi permainan tidak lengkap.' }, 400);
       }
       room.status = 'playing';
+      room.matchId = randomToken().slice(0, 8);
       room.config = body.config;
       room.hist = [];
       room.ver++;
@@ -284,13 +322,21 @@ export async function POST(request) {
       if (!Number.isInteger(step) || !Number.isInteger(act) || act < 0) {
         return json({ ok: false, error: 'Langkah tidak valid.' }, 400);
       }
+      // Self-heal if distributed cache read lagged behind rapid consecutive turns (e.g. Mainkan -> Bayar otomatis)
+      if (step > room.hist.length && Array.isArray(body.knownHist) && body.knownHist.length === step) {
+        const validPrefix = room.hist.every((v, idx) => body.knownHist[idx] === v)
+          && body.knownHist.every(v => Number.isInteger(v) && v >= 0);
+        if (validPrefix) {
+          room.hist = [...body.knownHist];
+        }
+      }
       if (step !== room.hist.length) {
         return json({ ok: true, stale: true, room: publicRoom(room) });
       }
       room.hist.push(act);
       room.ver++;
       room.updatedAt = now;
-      await store.set(code, room);
+      await store.set(code, room, { step, act, seat: actor.seat, ver: room.ver, ts: now });
       return json({ ok: true, room: publicRoom(room) });
     }
 
@@ -308,10 +354,12 @@ export async function POST(request) {
       if (actor.seat !== 0) return json({ ok: false, error: 'Hanya Host (P1) yang dapat memulai ulang atau lanjut bab.' }, 403);
       if (body.config) {
         room.status = 'playing';
+        room.matchId = randomToken().slice(0, 8);
         room.config = body.config;
         room.hist = [];
       } else if (body.lobby) {
         room.status = 'lobby';
+        room.matchId = '';
         room.lobby = body.lobby;
         room.config = null;
         room.hist = [];
