@@ -86,6 +86,8 @@ const { ctx, modal, store } = makeEnv();
 const T = ctx.__test;
 
 assert(T.Stage3D && typeof T.Stage3D.stats === 'function', 'Stage3D API missing');
+assert.strictEqual(typeof T.Stage3D.previewCinematic, 'function', 'Stage3D.previewCinematic missing');
+assert('cineCount' in T.Stage3D.stats() && 'camCueActive' in T.Stage3D.stats(), 'Cinematic telemetry missing from Stage3D.stats()');
 assert.strictEqual(T.getDefaults().table3d, true, 'defaults8.table3d should default to true');
 assert.strictEqual(T.getPrefs().table3d, true, 'prefs.table3d should initialize to true');
 

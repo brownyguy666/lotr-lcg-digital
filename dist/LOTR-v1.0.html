@@ -9548,7 +9548,7 @@ const Stage3D = (() => {
   let ready = false, renderer, scene, camera, raycaster, pointer;
   let tableGroup, boardGroup, fxGroup, envGroup, waterMesh, prisonCage, tableTopMat;
   let scenarioProps = [], locFx = {}, brazierFlames = [], wispNodes = [], reedNodes = [];
-  let ambientLight, keyLight, rimLight, torchA, torchB, dawnLight, locLight;
+  let ambientLight, keyLight, rimLight, torchA, torchB, dawnLight, locLight, cineLight;
   let motes, moteData = [], moteDriftX = 0;
   let actors = new Map(); // key -> CardActor
   let zoneActors = new Map(); // key -> Mesh/Group (quest, dial, playerDeck, encDeck, etc.)
@@ -9558,13 +9558,30 @@ const Stage3D = (() => {
   let userZoom = 1, userPanX = 0, userPanZ = 0;
   let isDragging = false, dragMoved = false, dragStart = [0, 0], panStart = [0, 0];
   let mouseNDC = [0, 0], pointerClient = [0, 0];
-  let camPos = null, camLook = null, targetCamPos = null, targetCamLook = null;
+  let camPos = null, camLook = null, targetCamPos = null, targetCamLook = null, camCue = null;
   let shakeTime = 0, shakeAmp = 0, activeTheme = -1, activeLocId = -1;
   let activeAnims = [], particles = [], shockwaves = [], floatLabels = [];
   let lastTime = 0, rafId = 0, hudBar = null;
   let texCache = new Map(), portraitImgs = new Map(), portraitUrls = new Map(), arenaImgs = new Map(), arenaUrls = new Map(), arenaTableTex = new Map();
   let fallbackTableMap = null, backPlayerTex = null, backEncTex = null, edgeMat = null;
   let prevZones = new Map(); // uid -> 'deck'|'enc'|'hand'|'stage'|'fight'|'team'|'loc'
+  let prevBoardActive = false, prevTrappedUids = new Set(), prevHandCards = new Map(), cineCount = 0;
+
+  const BOSS_CONFIG = {
+    93:  { color: 0xff4b24, label: '⚔ Hill Troll', accent: '#ff9c75', shake: 0.25 },
+    109: { color: 0x9b3dff, label: '👁 Nazgûl of Dol Guldur', accent: '#e0b3ff', shake: 0.28 },
+    75:  { color: 0x52ff8b, label: "🕷 Ungoliant's Spawn", accent: '#9effbe', shake: 0.23 },
+    135: { color: 0x52ff8b, label: "🕷 Ungoliant's Swarm", accent: '#9effbe', shake: 0.23 },
+    81:  { color: 0xff622e, label: '⚔ Chieftain Ufthak', accent: '#ffae85', shake: 0.2 },
+    74:  { color: 0xffb833, label: '⚔ Hummerhorns', accent: '#ffe08a', shake: 0.19 }
+  };
+  const RELIC_CONFIG = {
+    19: { color: 0xffd766, label: '✦ Steward of Gondor', accent: '#fff0b3' },
+    20: { color: 0x6ce8ff, label: "✦ Celebrían's Stone", accent: '#c2f5ff' },
+    56: { color: 0xff8a47, label: '✦ Horn of Gondor', accent: '#ffd0a8' },
+    71: { color: 0x80d4ff, label: '✦ Unexpected Courage', accent: '#d1f0ff' }
+  };
+  const ICONIC_EVENTS = { 48: 'feint', 64: 'testofwill', 24: 'sneak', 40: 'search', 41: 'hospitality' };
 
   const heroCropY = {
     0: .13, 1: .12, 2: .15, 3: .15, 4: .21, 5: .19, 6: .18, 7: .15, 8: .48, 9: .16, 10: .18, 11: .23,
@@ -10180,7 +10197,7 @@ const Stage3D = (() => {
   }
 
   // Shared token geometries & materials
-  let cardGeo, coinGeo, coinMat, woundGeo, woundMat, progGeo, progMat, haloGeo, haloTex, moteTex, diamondGeo, diamondMat;
+  let cardGeo, coinGeo, coinMat, woundGeo, woundMat, progGeo, progMat, haloGeo, haloTex, moteTex, beamTex, shadowFaceTex, diamondGeo, diamondMat;
 
   function makeHaloTexture() {
     const cv = document.createElement('canvas');
@@ -10214,6 +10231,83 @@ const Stage3D = (() => {
     return new THREE.CanvasTexture(cv);
   }
 
+  function makeBeamTexture() {
+    const cv = document.createElement('canvas');
+    cv.width = 256; cv.height = 256;
+    const ctx = cv.getContext('2d');
+    const vg = ctx.createLinearGradient(0, 0, 0, 256);
+    vg.addColorStop(0, 'rgba(255,255,255,0)');
+    vg.addColorStop(0.22, 'rgba(255,255,255,0.22)');
+    vg.addColorStop(0.74, 'rgba(255,255,255,0.78)');
+    vg.addColorStop(0.94, 'rgba(255,255,255,0.92)');
+    vg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.globalCompositeOperation = 'destination-in';
+    for (let i = 0; i < 8; i++) {
+      const x = (i + 0.5) * 32;
+      const rg = ctx.createLinearGradient(x - 16, 0, x + 16, 0);
+      rg.addColorStop(0, 'rgba(255,255,255,0.18)');
+      rg.addColorStop(0.5, 'rgba(255,255,255,1)');
+      rg.addColorStop(1, 'rgba(255,255,255,0.18)');
+      ctx.fillStyle = rg;
+      ctx.fillRect(x - 16, 0, 32, 256);
+    }
+    const tex = new THREE.CanvasTexture(cv);
+    tex.wrapS = THREE.RepeatWrapping;
+    return tex;
+  }
+
+  function makeShadowFaceTexture() {
+    const cv = document.createElement('canvas');
+    cv.width = 256; cv.height = 364;
+    const ctx = cv.getContext('2d');
+    const bg = ctx.createRadialGradient(128, 182, 16, 128, 182, 195);
+    bg.addColorStop(0, '#3a104f');
+    bg.addColorStop(0.55, '#190726');
+    bg.addColorStop(1, '#09030f');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 256, 364);
+    ctx.strokeStyle = 'rgba(220, 120, 255, 0.85)';
+    ctx.lineWidth = 6;
+    roundRect(ctx, 12, 12, 232, 340, 16);
+    ctx.stroke();
+    // Glowing Eye of Shadow sigil
+    ctx.save();
+    ctx.translate(128, 178);
+    ctx.shadowColor = '#ff4dff';
+    ctx.shadowBlur = 22;
+    ctx.strokeStyle = '#ff9be8';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(-78, 0);
+    ctx.quadraticCurveTo(0, -64, 78, 0);
+    ctx.quadraticCurveTo(0, 64, -78, 0);
+    ctx.closePath();
+    ctx.stroke();
+    const iris = ctx.createRadialGradient(0, 0, 4, 0, 0, 36);
+    iris.addColorStop(0, '#fff3b0');
+    iris.addColorStop(0.42, '#ff6833');
+    iris.addColorStop(0.78, '#b81d66');
+    iris.addColorStop(1, 'rgba(90, 0, 120, 0)');
+    ctx.fillStyle = iris;
+    ctx.beginPath();
+    ctx.arc(0, 0, 36, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#07020c';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 7, 26, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = '#f2c8ff';
+    ctx.font = '700 22px "Cinzel", Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('EFEK BAYANGAN', 128, 316);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
   function initSharedAssets() {
     cardGeo = new THREE.BoxGeometry(1.54, 2.2, 0.038);
     edgeMat = new THREE.MeshStandardMaterial({ color: 0xd8be8a, roughness: 0.55, metalness: 0.25 });
@@ -10232,6 +10326,8 @@ const Stage3D = (() => {
     haloGeo = new THREE.PlaneGeometry(1.86, 2.54);
     haloTex = makeHaloTexture();
     moteTex = makeMoteTexture();
+    beamTex = makeBeamTexture();
+    shadowFaceTex = makeShadowFaceTexture();
     diamondGeo = new THREE.OctahedronGeometry(0.16, 0);
     diamondMat = new THREE.MeshStandardMaterial({ color: 0xffe07d, emissive: 0x996b12, roughness: 0.18, metalness: 0.8 });
   }
@@ -10645,8 +10741,10 @@ const Stage3D = (() => {
     dawnLight.position.set(0, 6, 0);
     locLight = new THREE.PointLight(0x70ffd0, 0, 22, 1.5);
     locLight.position.set(0, 4.2, -1.8);
+    cineLight = new THREE.PointLight(0xffe9b3, 0, 20, 1.4);
+    cineLight.position.set(0, 3.8, 0);
 
-    scene.add(ambientLight, keyLight, rimLight, torchA, torchB, dawnLight, locLight);
+    scene.add(ambientLight, keyLight, rimLight, torchA, torchB, dawnLight, locLight, cineLight);
 
     buildBoardFixtures();
   }
@@ -10909,7 +11007,7 @@ const Stage3D = (() => {
       if (!b) return;
       ev.stopPropagation();
       camPreset = +b.dataset.cam3d;
-      userZoom = 1; userPanX = 0; userPanZ = 0;
+      userZoom = 1; userPanX = 0; userPanZ = 0; camCue = null;
       hudBar.querySelectorAll('[data-cam3d]').forEach((el, idx) => el.setAttribute('aria-pressed', idx === camPreset));
       updateCameraTargets();
     });
@@ -11036,6 +11134,25 @@ const Stage3D = (() => {
 
     actor.snareMat.opacity = trapped && !opts.hand ? 0.68 : 0;
     updateCardTokens(actor, c, !!opts.faceDown);
+
+    // Signature 3D VFX & Camera Choreography on iconic arrivals & Forest Snare traps
+    if (!opts.hand && !opts.faceDown && isBoard3D() && !reducedMotion()) {
+      const freshOpen = !prevBoardActive && S?.round === 1 && (S?.phase ?? 0) <= 1;
+      if (isNew) {
+        if (c.i === 72 && prevBoardActive) {
+          triggerGandalfVfx(actor.targetPos);
+        } else if (BOSS_CONFIG[c.i] && (prevBoardActive || freshOpen)) {
+          triggerBossArrivalVfx(actor, c);
+        } else if (c.i === 45 && prevBoardActive) {
+          triggerBeornVfx(actor.targetPos);
+        } else if (RELIC_CONFIG[c.i] && prevBoardActive) {
+          triggerRelicVfx(actor.targetPos, c);
+        }
+      }
+      if (trapped && prevBoardActive && c.u != null && !prevTrappedUids.has(c.u)) {
+        triggerForestSnareVfx(actor.targetPos);
+      }
+    }
     return actor;
   }
 
@@ -11366,15 +11483,27 @@ const Stage3D = (() => {
 
   function recordCurrentZones() {
     prevZones.clear();
+    prevTrappedUids.clear();
+    prevHandCards.clear();
     if (!S) return;
     if (S.loc) prevZones.set(S.loc.u, 'loc');
-    S.stage?.forEach(c => prevZones.set(c.u, 'stage'));
-    S.fight?.forEach(c => prevZones.set(c.u, 'fight'));
+    const markTrapped = c => { if (c.a?.some(a => a.i === 32)) prevTrappedUids.add(c.u); };
+    S.stage?.forEach(c => { prevZones.set(c.u, 'stage'); markTrapped(c); });
+    S.fight?.forEach(c => { prevZones.set(c.u, 'fight'); markTrapped(c); });
     S.team?.forEach(c => { prevZones.set(c.u, 'team'); c.a?.forEach(a => prevZones.set(a.u, 'gear')); });
     if (duoPlaying) {
-      if (seenBy !== null) S.players?.[seenBy]?.hand?.forEach(c => prevZones.set(c.u, 'hand'));
+      S.players?.forEach(pl => pl.fight?.forEach(markTrapped));
+      if (seenBy !== null) {
+        S.players?.[seenBy]?.hand?.forEach(c => {
+          prevZones.set(c.u, 'hand');
+          prevHandCards.set(c.u, c);
+        });
+      }
     } else {
-      S.hand?.forEach(c => prevZones.set(c.u, 'hand'));
+      S.hand?.forEach(c => {
+        prevZones.set(c.u, 'hand');
+        prevHandCards.set(c.u, c);
+      });
     }
   }
 
@@ -11402,9 +11531,20 @@ const Stage3D = (() => {
     syncHeaderToggle();
 
     if (isBoard3D()) {
+      // Detect iconic Event plays in Co-op when a card leaves active hand into discard bin
+      if (duoPlaying && prevBoardActive && seenBy !== null && S?.players?.[seenBy] && !reducedMotion()) {
+        const curBin = S.players[seenBy].bin || [];
+        for (const [u, prevCard] of prevHandCards) {
+          if (ICONIC_EVENTS[prevCard.i] && curBin.some(b => b.u === u)) {
+            triggerEventVfx(prevCard);
+          }
+        }
+      }
       if (duoPlaying) syncCoopBoard();
       else syncSoloBoard();
     } else {
+      prevBoardActive = false;
+      camCue = null;
       syncDioramaCards();
     }
 
@@ -11429,6 +11569,7 @@ const Stage3D = (() => {
     }
 
     recordCurrentZones();
+    prevBoardActive = isBoard3D();
     updateCameraTargets();
     ensureLoop();
   }
@@ -11444,16 +11585,21 @@ const Stage3D = (() => {
 
   function spawnBurst(x, y, z, hex, count = 24, speed = 2.6, rise = 1.6) {
     if (reducedMotion()) return;
-    const mat = new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false });
-    const geo = new THREE.OctahedronGeometry(0.08, 0);
     for (let i = 0; i < count; i++) {
-      const m = new THREE.Mesh(geo, mat.clone());
+      const mat = new THREE.SpriteMaterial({
+        map: moteTex, color: hex, transparent: true, opacity: 0.92,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      const m = new THREE.Sprite(mat);
+      const sz = 0.2 + Math.random() * 0.22;
+      m.scale.set(sz, sz, 1);
       m.position.set(x, y, z);
       const ang = Math.random() * Math.PI * 2;
       const spd = (0.3 + Math.random() * 0.9) * speed;
       fxGroup.add(m);
       particles.push({
         mesh: m,
+        baseSize: sz,
         vx: Math.cos(ang) * spd,
         vy: (0.4 + Math.random() * 1.1) * rise,
         vz: Math.sin(ang) * spd,
@@ -11482,39 +11628,383 @@ const Stage3D = (() => {
 
   function spawnFloatText(x, y, z, text, color = '#ff9a85') {
     if (reducedMotion()) return;
+    const isBanner = String(text).length > 5;
+    const w = isBanner ? 512 : 256, h = 128;
     const cv = document.createElement('canvas');
-    cv.width = 256; cv.height = 128;
+    cv.width = w; cv.height = h;
     const ctx = cv.getContext('2d');
-    ctx.font = '800 68px "Cinzel", Georgia, serif';
+    ctx.font = isBanner ? '700 44px "Cinzel", Georgia, serif' : '800 68px "Cinzel", Georgia, serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.lineWidth = 10;
-    ctx.strokeStyle = 'rgba(4, 10, 16, 0.92)';
-    ctx.strokeText(text, 128, 64);
+    ctx.lineWidth = isBanner ? 8 : 10;
+    ctx.strokeStyle = 'rgba(4, 10, 16, 0.94)';
+    ctx.strokeText(text, w / 2, 64, w - 28);
     ctx.fillStyle = color;
-    ctx.fillText(text, 128, 64);
+    ctx.fillText(text, w / 2, 64, w - 28);
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+    sp.renderOrder = 25;
     sp.position.set(x, y + 0.55, z);
-    sp.scale.set(1.75, 0.88, 1);
+    sp.scale.set(isBanner ? 3.25 : 1.75, isBanner ? 0.82 : 0.88, 1);
     fxGroup.add(sp);
-    floatLabels.push({ sprite: sp, tex, life: 0, dur: 1.15 });
+    floatLabels.push({ sprite: sp, tex, life: 0, dur: isBanner ? 1.4 : 1.15 });
   }
 
-  function spawnArrow(from, to, delay = 0) {
+  function disposeGroupTree(grp) {
+    grp.traverse(obj => {
+      if (obj.geometry) obj.geometry.dispose();
+      if (obj.material) {
+        if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+        else obj.material.dispose();
+      }
+    });
+  }
+
+  function triggerCameraBeat(focusVec, opts = {}) {
+    if (!ready || !isBoard3D() || reducedMotion() || isDragging) return;
+    const fx = Math.max(-6.5, Math.min(6.5, focusVec.x || 0));
+    const fz = Math.max(-5.2, Math.min(3.5, focusVec.z || 0));
+    const isFarRow = fz <= -3.4;
+    const offsetY = opts.offsetY ?? (isFarRow ? 5.2 : 5.4);
+    const offsetZ = opts.offsetZ ?? (isFarRow ? 6.4 : 4.8);
+    const look = new THREE.Vector3(fx, 0.28, isFarRow ? fz + 0.45 : fz);
+    const pos = new THREE.Vector3(fx * 0.78, offsetY, Math.min(11.2, fz + offsetZ));
+    camCue = {
+      pos, look,
+      t: 0,
+      inDur: opts.inDur ?? 0.34,
+      hold: opts.hold ?? 0.56,
+      outDur: opts.outDur ?? 0.52
+    };
+    ensureLoop();
+  }
+
+  function flashCineLight(x, z, hex, peak = 7.5, dur = 1.2) {
+    if (!cineLight || reducedMotion()) return;
+    cineLight.color.setHex(hex);
+    cineLight.position.set(x, 3.6, z);
+    activeAnims = activeAnims.filter(a => a.kind !== 'cineLight');
+    activeAnims.push({ kind: 'cineLight', t: 0, dur, peak });
+  }
+
+  function spawnBeam(x, z, hex, radius = 0.92, height = 9.2, dur = 1.3) {
     if (reducedMotion()) return;
     const grp = new THREE.Group();
-    const mat = new THREE.MeshBasicMaterial({ color: 0xffe484 });
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.85, 6), mat);
+    grp.position.set(x, 0.04, z);
+    const outerMat = new THREE.MeshBasicMaterial({
+      map: beamTex, color: hex, transparent: true, opacity: 0.52,
+      side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const innerMat = new THREE.MeshBasicMaterial({
+      map: beamTex, color: 0xffeec2, transparent: true, opacity: 0.42,
+      side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const outer = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.62, radius * 1.05, height, 24, 1, true), outerMat);
+    outer.position.y = height / 2;
+    const inner = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.24, radius * 0.42, height, 18, 1, true), innerMat);
+    inner.position.y = height / 2;
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: hex, transparent: true, opacity: 0.65,
+      side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(radius * 0.78, radius * 1.06, 36), ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.05;
+    grp.add(outer, inner, ring);
+    fxGroup.add(grp);
+    activeAnims.push({ kind: 'beam', grp, outerMat, innerMat, ring, ringMat, t: 0, dur });
+  }
+
+  function spawnVortex(x, y, z, hex, count = 34, radius = 1.15, rise = 3.6, dur = 1.2) {
+    if (reducedMotion()) return;
+    const grp = new THREE.Group();
+    grp.position.set(x, y, z);
+    const items = [];
+    for (let i = 0; i < count; i++) {
+      const mat = new THREE.SpriteMaterial({
+        map: moteTex, color: i % 4 === 0 ? 0xffeeb3 : hex, transparent: true, opacity: 0.88,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      const m = new THREE.Sprite(mat);
+      const sz = 0.22 + Math.random() * 0.24;
+      m.scale.set(sz, sz, 1);
+      grp.add(m);
+      items.push({
+        mesh: m,
+        baseSize: sz,
+        ang0: (i / count) * Math.PI * 2 + Math.random() * 0.4,
+        rad: radius * (0.45 + Math.random() * 0.72),
+        rise: rise * (0.55 + Math.random() * 0.65),
+        spin: 4.2 + Math.random() * 3.4,
+        delay: Math.random() * 0.16
+      });
+    }
+    fxGroup.add(grp);
+    activeAnims.push({ kind: 'vortex', grp, items, t: 0, dur });
+  }
+
+  function spawnVineCoils(x, z, dur = 1.35) {
+    if (reducedMotion()) return;
+    const grp = new THREE.Group();
+    grp.position.set(x, 0.08, z);
+    const coils = [];
+    const colors = [0x3ce88a, 0x8effb8, 0xd8f57a];
+    for (let i = 0; i < 3; i++) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: colors[i], transparent: true, opacity: 0.9,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      const mesh = new THREE.Mesh(new THREE.TorusGeometry(0.92 + i * 0.14, 0.045, 8, 32), mat);
+      mesh.rotation.set(Math.PI / 2 + (i - 1) * 0.28, i * 0.6, 0);
+      mesh.position.y = 0.06 + i * 0.18;
+      grp.add(mesh);
+      coils.push({ mesh, baseY: 0.06 + i * 0.18, idx: i });
+    }
+    fxGroup.add(grp);
+    activeAnims.push({ kind: 'vines', grp, coils, t: 0, dur });
+  }
+
+  function spawnShieldWard(x, z, hex = 0xffd766, dur = 1.05) {
+    if (reducedMotion()) return;
+    const grp = new THREE.Group();
+    grp.position.set(x, 0.06, z);
+    const domeMat = new THREE.MeshBasicMaterial({
+      color: hex, transparent: true, opacity: 0.46,
+      side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(1.55, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), domeMat);
+    const rimMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff, transparent: true, opacity: 0.85,
+      side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(1.56, 0.045, 8, 36), rimMat);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = 0.05;
+    grp.add(dome, rim);
+    fxGroup.add(grp);
+    activeAnims.push({ kind: 'ward', grp, domeMat, rimMat, t: 0, dur });
+  }
+
+  function spawnShadowFlip(x, z, dur = 1.25) {
+    if (reducedMotion()) return;
+    const grp = new THREE.Group();
+    grp.position.set(x, 0.24, z);
+    const darkEdge = new THREE.MeshBasicMaterial({ color: 0x3b1354, transparent: true, opacity: 0.95 });
+    const shadowFace = new THREE.MeshBasicMaterial({ map: shadowFaceTex, transparent: true, opacity: 0.98 });
+    const shadowBack = new THREE.MeshBasicMaterial({ map: backEncTex, color: 0xd9b3ff, transparent: true, opacity: 0.96 });
+    const cardMesh = new THREE.Mesh(new THREE.BoxGeometry(1.48, 2.1, 0.045), [darkEdge, darkEdge, darkEdge, darkEdge, shadowFace, shadowBack]);
+    cardMesh.rotation.x = Math.PI / 2; // starts face-down, flips to reveal painted Eye of Shadow!
+    const auraMat = new THREE.MeshBasicMaterial({
+      map: haloTex, color: 0xd04dff, transparent: true, opacity: 0.85,
+      side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const aura = new THREE.Mesh(new THREE.PlaneGeometry(2.05, 2.7), auraMat);
+    aura.rotation.x = -Math.PI / 2;
+    grp.add(cardMesh, aura);
+    fxGroup.add(grp);
+    activeAnims.push({ kind: 'shadowFlip', grp, cardMesh, auraMat, mats: [darkEdge, shadowFace, shadowBack], t: 0, dur, nextTrail: 0 });
+  }
+
+  function spawnArrow(from, to, delay = 0, opts = {}) {
+    if (reducedMotion()) return;
+    const color = opts.color ?? 0x7effc6;
+    const grp = new THREE.Group();
+    const shaftMat = new THREE.MeshBasicMaterial({ color: 0xffe484 });
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.92, 6), shaftMat);
     shaft.rotation.x = Math.PI / 2;
-    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.22, 6), new THREE.MeshBasicMaterial({ color: 0x7effc6 }));
+    const tipMat = new THREE.MeshBasicMaterial({ color });
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.25, 6), tipMat);
     tip.rotation.x = Math.PI / 2;
-    tip.position.z = 0.5;
-    grp.add(shaft, tip);
+    tip.position.z = 0.54;
+    const glowMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false });
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), glowMat);
+    glow.position.z = 0.45;
+    grp.add(shaft, tip, glow);
     grp.visible = false;
     fxGroup.add(grp);
-    activeAnims.push({ kind: 'arrow', grp, from: from.clone(), to: to.clone(), t: -delay, dur: 0.42 });
+    activeAnims.push({
+      kind: 'arrow', grp, from: from.clone(), to: to.clone(),
+      t: -delay, dur: opts.dur ?? 0.42, arc: opts.arc ?? 2.1,
+      trailColor: color, nextTrail: 0
+    });
+  }
+
+  function spawnArrowVolley(from, to, count = 3, color = 0x7effc6) {
+    for (let i = 0; i < count; i++) {
+      const spread = (i - (count - 1) / 2) * 0.32;
+      const dst = to.clone();
+      dst.x += spread;
+      spawnArrow(from, dst, i * 0.065, { color, arc: 1.9 + i * 0.35, dur: 0.4 });
+    }
+  }
+
+  function triggerGandalfVfx(pos) {
+    cineCount++;
+    spawnBeam(pos.x, pos.z, 0xcceeff, 1.05, 10.2, 1.45);
+    spawnVortex(pos.x, 0.15, pos.z, 0xd8f0ff, 44, 1.35, 4.2, 1.35);
+    spawnShockwave(pos.x, 0.12, pos.z, 0xffe49e, 3.2, 0.85, false);
+    spawnShockwave(pos.x, 0.16, pos.z, 0xb8e6ff, 2.2, 0.65, false);
+    flashCineLight(pos.x, pos.z, 0xdff5ff, 9.0, 1.4);
+    spawnFloatText(pos.x, 0.85, pos.z, '✦ Gandalf', '#eef8ff');
+    triggerCameraBeat(pos, { offsetY: 5.1, offsetZ: 4.6, hold: 0.58 });
+    ensureLoop();
+  }
+
+  function triggerBossArrivalVfx(actor, c) {
+    const cfg = BOSS_CONFIG[c.i] || { color: 0xff4b24, label: '⚔ ' + (c.name || 'Boss'), accent: '#ff9c75', shake: 0.24 };
+    const pos = actor ? actor.targetPos : new THREE.Vector3(0, 0.1, -4.2);
+    cineCount++;
+    if (actor) {
+      actor.pos.set(pos.x, 3.5, pos.z - 0.8);
+      actor.rot.set(0.28, 0, 0);
+    }
+    spawnShockwave(pos.x, 0.1, pos.z, cfg.color, 3.5, 0.85, false);
+    spawnShockwave(pos.x, 0.14, pos.z, 0xffe0b3, 2.1, 0.58, false);
+    spawnVortex(pos.x, 0.12, pos.z, cfg.color, 38, 1.4, 3.5, 1.25);
+    spawnBurst(pos.x, 0.35, pos.z, cfg.color, 36, 3.4, 2.2);
+    flashCineLight(pos.x, pos.z, cfg.color, 8.8, 1.35);
+    shakeTime = 0.42;
+    shakeAmp = cfg.shake;
+    spawnFloatText(pos.x, 0.8, pos.z, cfg.label, cfg.accent);
+    triggerCameraBeat(pos, { offsetY: 4.9, offsetZ: 4.7, hold: 0.62 });
+    ensureLoop();
+  }
+
+  function triggerForestSnareVfx(pos) {
+    cineCount++;
+    spawnVineCoils(pos.x, pos.z, 1.35);
+    spawnVortex(pos.x, 0.15, pos.z, 0x62f5a9, 28, 1.05, 2.6, 1.15);
+    spawnShockwave(pos.x, 0.1, pos.z, 0x52ff9b, 2.4, 0.72, false);
+    flashCineLight(pos.x, pos.z, 0x52ff9b, 7.2, 1.15);
+    spawnFloatText(pos.x, 0.7, pos.z, '🌿 Forest Snare', '#a8ffcb');
+    ensureLoop();
+  }
+
+  function triggerBeornVfx(pos) {
+    cineCount++;
+    spawnShockwave(pos.x, 0.12, pos.z, 0xff7b2e, 3.0, 0.75, false);
+    spawnBurst(pos.x, 0.3, pos.z, 0xff9b42, 34, 3.2, 2.1);
+    flashCineLight(pos.x, pos.z, 0xff7b2e, 7.5, 1.1);
+    shakeTime = 0.32;
+    shakeAmp = 0.2;
+    spawnFloatText(pos.x, 0.75, pos.z, '⚔ Beorn', '#ffd29e');
+    ensureLoop();
+  }
+
+  function triggerRelicVfx(pos, c) {
+    const cfg = RELIC_CONFIG[c.i];
+    if (!cfg) return;
+    cineCount++;
+    spawnVortex(pos.x, 0.12, pos.z, cfg.color, 26, 0.95, 2.8, 1.1);
+    spawnShockwave(pos.x, 0.1, pos.z, cfg.color, 2.1, 0.65, false);
+    flashCineLight(pos.x, pos.z, cfg.color, 6.2, 1.0);
+    spawnFloatText(pos.x, 0.65, pos.z, cfg.label, cfg.accent);
+    ensureLoop();
+  }
+
+  function triggerEventVfx(c) {
+    if (!c || reducedMotion()) return;
+    cineCount++;
+    const kind = ICONIC_EVENTS[c.i];
+    if (kind === 'feint') {
+      const p = S?.fight?.[0] ? actorPosByCard(publicFace(S.fight[0])) : new THREE.Vector3(0, 0.1, -1.35);
+      spawnShieldWard(p.x, p.z, 0xffd766, 1.15);
+      spawnShockwave(p.x, 0.12, p.z, 0xffdf7a, 2.8, 0.72, false);
+      spawnBurst(p.x, 0.35, p.z, 0xffe699, 28, 2.6, 1.9);
+      flashCineLight(p.x, p.z, 0xffd766, 7.5, 1.1);
+      spawnFloatText(p.x, 0.75, p.z, '🛡 Feint!', '#fff0b3');
+    } else if (kind === 'testofwill') {
+      const p = new THREE.Vector3(0, 0.15, -3.2);
+      spawnShieldWard(p.x, p.z, 0x6ce0ff, 1.15);
+      spawnShockwave(p.x, 0.14, p.z, 0x80e8ff, 3.4, 0.78, false);
+      spawnBurst(p.x, 0.45, p.z, 0xc76bff, 34, 3.6, 2.4);
+      flashCineLight(p.x, p.z, 0x70e4ff, 8.2, 1.15);
+      spawnFloatText(p.x, 0.75, p.z, '✦ Dibatalkan!', '#b8f0ff');
+    } else if (kind === 'sneak') {
+      const p = new THREE.Vector3(0, 0.12, 1.85);
+      spawnVortex(p.x, 0.1, p.z, 0x9ef0ff, 34, 1.25, 3.2, 1.15);
+      spawnShockwave(p.x, 0.12, p.z, 0xc996ff, 2.6, 0.68, false);
+      flashCineLight(p.x, p.z, 0x9ef0ff, 7.2, 1.05);
+      spawnFloatText(p.x, 0.75, p.z, '✦ Sneak Attack', '#d4f7ff');
+    } else if (kind === 'search') {
+      const enc = zoneActors.get('encDeck')?.group?.position || new THREE.Vector3(7, 0.1, -4.35);
+      spawnBeam(enc.x, enc.z, 0x62d9ff, 0.78, 7.5, 1.15);
+      spawnVortex(enc.x, 0.2, enc.z, 0x9eeeff, 26, 0.95, 2.6, 1.1);
+      spawnFloatText(enc.x, 0.8, enc.z, "👁 Gandalf's Search", '#c7f4ff');
+    } else if (kind === 'hospitality') {
+      const p = new THREE.Vector3(0, 0.15, 1.85);
+      spawnShockwave(p.x, 0.12, p.z, 0x68f7b0, 4.6, 0.9, false);
+      spawnVortex(p.x, 0.15, p.z, 0x98ffbe, 36, 2.2, 3.0, 1.2);
+      flashCineLight(p.x, p.z, 0x68f7b0, 7.2, 1.15);
+      spawnFloatText(p.x, 0.75, p.z, "🌿 Beorn's Hospitality", '#b8ffd6');
+    } else {
+      const pal = palettes[c.sphere] || palettes.Neutral;
+      spawnShockwave(0, 0.14, 0.5, pal.glow, 2.8, 0.68, false);
+      spawnBurst(0, 0.35, 0.5, pal.glow, 26, 2.6, 2.2);
+      spawnFloatText(0, 0.55, 0.5, c.name, pal.accent);
+    }
+    ensureLoop();
+  }
+
+  function triggerShadowFlipVfx(pos) {
+    cineCount++;
+    spawnShadowFlip(pos.x, pos.z, 1.25);
+    spawnShockwave(pos.x, 0.1, pos.z, 0xb83dff, 2.4, 0.72, false);
+    spawnBurst(pos.x, 0.35, pos.z, 0x9c2bff, 22, 2.4, 2.0);
+    flashCineLight(pos.x, pos.z, 0xb83dff, 7.6, 1.15);
+    spawnFloatText(pos.x, 0.9, pos.z, '👁 Bayangan!', '#e5b3ff');
+    triggerCameraBeat(pos, { offsetY: 5.6, offsetZ: 5.0, hold: 0.42, inDur: 0.3, outDur: 0.45 });
+    ensureLoop();
+  }
+
+  function triggerQuestAdvanceVfx() {
+    cineCount++;
+    const qPos = zoneActors.get('quest')?.group?.position || new THREE.Vector3(-7.0, 0.1, -4.35);
+    spawnBeam(qPos.x, qPos.z, 0xffe082, 1.15, 10.0, 1.45);
+    spawnShockwave(qPos.x, 0.14, qPos.z, 0x7effc6, 3.6, 0.85, false);
+    spawnVortex(qPos.x, 0.2, qPos.z, 0xffe49e, 38, 1.4, 3.8, 1.3);
+    flashCineLight(qPos.x, qPos.z, 0xffe082, 8.5, 1.35);
+    triggerCameraBeat(qPos, { offsetY: 5.5, offsetZ: 5.0, hold: 0.52 });
+    ensureLoop();
+  }
+
+  function triggerVictoryVfx() {
+    cineCount++;
+    const spots = [[0, 0.2, -1.2, 0xffe07d], [-4.2, 0.3, -2.5, 0x7effc6], [4.2, 0.3, -2.2, 0x9be8ff]];
+    spots.forEach(([x, y, z, col], idx) => {
+      setTimeout(() => {
+        if (!ready) return;
+        spawnBurst(x, y, z, col, 48, 4.4, 3.5);
+        spawnShockwave(x, 0.14, z, col, 4.2, 0.9, false);
+        ensureLoop();
+      }, idx * 240);
+    });
+    activeAnims.push({ kind: 'dawn', t: 0, dur: 1.5 });
+    ensureLoop();
+  }
+
+  function previewCinematic(kind = 'gandalf') {
+    if (!ready) return false;
+    const center = new THREE.Vector3(0, 0.15, -1.2);
+    if (kind === 'gandalf') triggerGandalfVfx(new THREE.Vector3(0, 0.1, 1.8));
+    else if (kind === 'boss') triggerBossArrivalVfx(null, C[93] || { i: 93, name: 'Hill Troll' });
+    else if (kind === 'nazgul') triggerBossArrivalVfx(null, C[109] || { i: 109, name: 'Nazgûl of Dol Guldur' });
+    else if (kind === 'snare') triggerForestSnareVfx(center);
+    else if (kind === 'legolas') {
+      cineCount++;
+      spawnArrowVolley(new THREE.Vector3(1.8, 0.3, 1.85), new THREE.Vector3(-0.4, 0.25, -1.4), 3, 0x7effc6);
+      flashCineLight(-0.4, -1.4, 0x7effc6, 7.0, 0.85);
+      spawnFloatText(-0.4, 0.75, -1.4, '🏹 Legolas!', '#a8ffd6');
+      ensureLoop();
+    }
+    else if (kind === 'feint') triggerEventVfx(C[48] || { i: 48, name: 'Feint', sphere: 'Tactics' });
+    else if (kind === 'testofwill') triggerEventVfx(C[64] || { i: 64, name: 'A Test of Will', sphere: 'Spirit' });
+    else if (kind === 'shadow') triggerShadowFlipVfx(center);
+    else if (kind === 'quest') triggerQuestAdvanceVfx();
+    else if (kind === 'win') triggerVictoryVfx();
+    else return false;
+    return true;
   }
 
   function spawnLunge(uid, targetVec, delay = 0) {
@@ -11529,9 +12019,7 @@ const Stage3D = (() => {
     if (!ready || reducedMotion() || !Array.isArray(fxList)) return;
     for (const f of fxList) {
       if (f.kind === 'play' && f.c?.type === 'Event') {
-        spawnShockwave(0, 0.14, 0.5, 0xffe082, 2.8, 0.68, false);
-        spawnBurst(0, 0.35, 0.5, 0xffe082, 26, 2.6, 2.2);
-        spawnFloatText(0, 0.55, 0.5, f.c.name, '#ffe8a6');
+        triggerEventVfx(f.c);
       }
     }
     ensureLoop();
@@ -11545,8 +12033,11 @@ const Stage3D = (() => {
         const srcs = e.sources || [];
         srcs.forEach((src, idx) => {
           const from = actorPosByCard(src);
-          if (e.bow && e.kind === 'strike' && C[src.i] && ranged(C[src.i])) {
-            spawnArrow(from, dst, idx * 0.08);
+          if (e.kind === 'strike' && src.i === 4) {
+            cineCount++;
+            spawnArrowVolley(from, dst, 3, 0x7effc6);
+          } else if (e.bow && e.kind === 'strike' && C[src.i] && ranged(C[src.i])) {
+            spawnArrow(from, dst, idx * 0.08, { color: 0xffe484 });
           } else {
             spawnLunge(src.u, dst, idx * 0.07);
           }
@@ -11583,17 +12074,22 @@ const Stage3D = (() => {
         const p = actorPosByCard(e.card);
         spawnBurst(p.x, 0.3, p.z, 0xff4733, 22, 2.5, 1.4);
         if (e.amount) spawnFloatText(p.x, 0.4, p.z, `−${e.amount}`, '#ff8a75');
-      } else if (e.kind === 'engage' || e.kind === 'shadow') {
+      } else if (e.kind === 'engage') {
         const p = actorPosByCard(e.card);
-        spawnShockwave(p.x, 0.08, p.z, 0xff5533, 2.0, 0.6, false);
-      } else if (e.kind === 'travel' || e.kind === 'explore' || e.kind === 'quest') {
+        spawnShockwave(p.x, 0.08, p.z, 0xff5533, 2.2, 0.62, false);
+      } else if (e.kind === 'shadow') {
+        const p = actorPosByCard(e.card);
+        triggerShadowFlipVfx(p);
+      } else if (e.kind === 'quest') {
+        triggerQuestAdvanceVfx();
+      } else if (e.kind === 'travel' || e.kind === 'explore') {
         const p = S?.loc ? actorPosByCard(publicFace(S.loc)) : new THREE.Vector3(-5.3, 0.1, -4.4);
         spawnShockwave(p.x, 0.1, p.z, 0x9cf7c4, 2.6, 0.75, false);
         spawnBurst(p.x, 0.2, p.z, 0xffe28a, 24, 1.8, 2.4);
       } else if (e.kind === 'refresh') {
         activeAnims.push({ kind: 'dawn', t: 0, dur: 1.1 });
       } else if (e.kind === 'win') {
-        spawnBurst(0, 0.5, 0, 0xffe07d, 75, 4.5, 3.4);
+        triggerVictoryVfx();
       } else if (e.kind === 'loss') {
         spawnBurst(0, 0.5, 0, 0xff4028, 60, 3.8, 2.2);
       }
@@ -11670,6 +12166,7 @@ const Stage3D = (() => {
       if (!obj) {
         isDragging = true;
         dragMoved = false;
+        camCue = null;
         dragStart = [ev.clientX, ev.clientY];
         panStart = [userPanX, userPanZ];
         canvas.classList.add('dragging3d');
@@ -11701,7 +12198,7 @@ const Stage3D = (() => {
       if (!isBoard3D()) return;
       const obj = pickAtPointer(ev.clientX, ev.clientY);
       if (!obj) {
-        userZoom = 1; userPanX = 0; userPanZ = 0;
+        userZoom = 1; userPanX = 0; userPanZ = 0; camCue = null;
         updateCameraTargets();
         ensureLoop();
       }
@@ -11721,6 +12218,7 @@ const Stage3D = (() => {
     canvas.addEventListener('wheel', ev => {
       if (!isBoard3D()) return;
       ev.preventDefault();
+      camCue = null;
       userZoom = Math.max(0.74, Math.min(1.36, userZoom + Math.sign(ev.deltaY) * 0.065));
       updateCameraTargets();
       ensureLoop();
@@ -11752,13 +12250,33 @@ const Stage3D = (() => {
     const k = fast ? 1 : 1 - Math.exp(-11 * dt);
     let busy = false;
 
-    // Camera smooth glide + mouse parallax + combat micro-shake
+    // Camera smooth glide + cinematic cue choreography + mouse parallax + combat micro-shake
     const px = !fast ? mouseNDC[0] * (isBoard3D() ? 0.18 : 0.45) : 0;
     const py = !fast ? -mouseNDC[1] * (isBoard3D() ? 0.12 : 0.25) : 0;
-    const goalPos = targetCamPos.clone().add(new THREE.Vector3(px, py, 0));
-    if (camPos.distanceToSquared(goalPos) > 0.0002 || camLook.distanceToSquared(targetCamLook) > 0.0002) {
+    let goalPos = targetCamPos.clone().add(new THREE.Vector3(px, py, 0));
+    let goalLook = targetCamLook.clone();
+    if (camCue && !fast) {
+      camCue.t += dt;
+      const total = camCue.inDur + camCue.hold + camCue.outDur;
+      if (camCue.t >= total) {
+        camCue = null;
+      } else {
+        let w = 1;
+        if (camCue.t < camCue.inDur) {
+          const u = camCue.t / camCue.inDur;
+          w = u * u * (3 - 2 * u);
+        } else if (camCue.t > camCue.inDur + camCue.hold) {
+          const u = (camCue.t - camCue.inDur - camCue.hold) / camCue.outDur;
+          w = 1 - u * u * (3 - 2 * u);
+        }
+        goalPos.lerp(camCue.pos, w);
+        goalLook.lerp(camCue.look, w);
+        busy = true;
+      }
+    }
+    if (camPos.distanceToSquared(goalPos) > 0.0002 || camLook.distanceToSquared(goalLook) > 0.0002) {
       camPos.lerp(goalPos, k);
-      camLook.lerp(targetCamLook, k);
+      camLook.lerp(goalLook, k);
       busy = true;
     }
     const finalCam = camPos.clone();
@@ -11832,7 +12350,7 @@ const Stage3D = (() => {
       }
     }
 
-    // Active combat animations (lunges, arrows, refresh dawn)
+    // Active combat & iconic cinematic animations (lunges, arrows, beams, vortices, vines, wards, shadow flips, dawn)
     for (let i = activeAnims.length - 1; i >= 0; i--) {
       const an = activeAnims[i];
       an.t += dt;
@@ -11845,14 +12363,86 @@ const Stage3D = (() => {
         if (p >= 1) { an.actor.lungeOffset.set(0, 0, 0); activeAnims.splice(i, 1); }
       } else if (an.kind === 'arrow') {
         an.grp.visible = true;
+        const arc = an.arc ?? 2.1;
         const cur = an.from.clone().lerp(an.to, p);
-        cur.y += 0.4 + Math.sin(p * Math.PI) * 2.1;
+        cur.y += 0.4 + Math.sin(p * Math.PI) * arc;
         const nxtP = Math.min(1, p + 0.05);
         const nxt = an.from.clone().lerp(an.to, nxtP);
-        nxt.y += 0.4 + Math.sin(nxtP * Math.PI) * 2.1;
+        nxt.y += 0.4 + Math.sin(nxtP * Math.PI) * arc;
         an.grp.position.copy(cur);
         an.grp.lookAt(nxt);
-        if (p >= 1) { fxGroup.remove(an.grp); activeAnims.splice(i, 1); }
+        if (an.t >= (an.nextTrail || 0) && p < 0.96) {
+          an.nextTrail = an.t + 0.032;
+          spawnBurst(cur.x, cur.y, cur.z, an.trailColor || 0x7effc6, 2, 0.45, 0.35);
+        }
+        if (p >= 1) { fxGroup.remove(an.grp); disposeGroupTree(an.grp); activeAnims.splice(i, 1); }
+      } else if (an.kind === 'beam') {
+        const fade = p < 0.16 ? p / 0.16 : 1 - (p - 0.16) / 0.84;
+        const sc = 0.72 + p * 0.55;
+        an.grp.scale.set(sc, 1, sc);
+        an.grp.rotation.y = p * 2.2;
+        an.outerMat.opacity = 0.52 * fade;
+        an.innerMat.opacity = 0.42 * fade;
+        an.ring.scale.setScalar(0.85 + p * 1.45);
+        an.ringMat.opacity = 0.68 * fade;
+        if (p >= 1) { fxGroup.remove(an.grp); disposeGroupTree(an.grp); activeAnims.splice(i, 1); }
+      } else if (an.kind === 'vortex') {
+        for (const it of an.items) {
+          const lp = Math.max(0, Math.min(1, (p - it.delay) / Math.max(0.1, 1 - it.delay)));
+          const r = it.rad * (1 - lp * 0.52);
+          const ang = it.ang0 + lp * it.spin;
+          it.mesh.position.set(Math.cos(ang) * r, lp * it.rise, Math.sin(ang) * r);
+          const s = it.baseSize * (0.55 + Math.sin(lp * Math.PI) * 0.95);
+          it.mesh.scale.set(s, s, 1);
+          it.mesh.material.opacity = Math.sin(lp * Math.PI) * 0.9;
+        }
+        if (p >= 1) {
+          fxGroup.remove(an.grp);
+          an.items.forEach(it => it.mesh.material.dispose());
+          activeAnims.splice(i, 1);
+        }
+      } else if (an.kind === 'vines') {
+        const cinch = p < 0.45 ? 1.55 - (p / 0.45) * 0.62 : 0.93;
+        const fade = p < 0.72 ? 1 : 1 - (p - 0.72) / 0.28;
+        for (const c of an.coils) {
+          c.mesh.scale.setScalar(cinch);
+          c.mesh.rotation.z = p * (c.idx % 2 ? 3.8 : -3.4);
+          c.mesh.position.y = c.baseY + Math.sin(p * Math.PI) * 0.35;
+          c.mesh.material.opacity = 0.9 * fade;
+        }
+        if (p >= 1) { fxGroup.remove(an.grp); disposeGroupTree(an.grp); activeAnims.splice(i, 1); }
+      } else if (an.kind === 'ward') {
+        const sc = 0.55 + Math.sin(Math.min(1, p * 1.4) * Math.PI * 0.5) * 0.68;
+        const fade = p < 0.2 ? p / 0.2 : 1 - (p - 0.2) / 0.8;
+        an.grp.scale.setScalar(sc);
+        an.grp.rotation.y = p * 2.6;
+        an.domeMat.opacity = 0.44 * fade;
+        an.rimMat.opacity = 0.88 * fade;
+        if (p >= 1) { fxGroup.remove(an.grp); disposeGroupTree(an.grp); activeAnims.splice(i, 1); }
+      } else if (an.kind === 'shadowFlip') {
+        const lift = p < 0.32 ? p / 0.32 : (p < 0.76 ? 1 : 1 - (p - 0.76) / 0.24);
+        const flipP = Math.max(0, Math.min(1, (p - 0.16) / 0.44));
+        const easeFlip = flipP * flipP * (3 - 2 * flipP);
+        an.grp.position.y = 0.24 + lift * 1.85;
+        an.cardMesh.rotation.x = Math.PI / 2 - easeFlip * Math.PI;
+        an.cardMesh.rotation.z = Math.sin(p * Math.PI) * 0.18;
+        an.grp.scale.setScalar(0.95 + lift * 0.26);
+        const fade = p < 0.78 ? 1 : 1 - (p - 0.78) / 0.22;
+        an.mats.forEach(m => { m.opacity = 0.94 * fade; });
+        an.auraMat.opacity = 0.85 * fade;
+        if (an.t >= (an.nextTrail || 0) && p < 0.8) {
+          an.nextTrail = an.t + 0.08;
+          spawnBurst(an.grp.position.x, an.grp.position.y, an.grp.position.z, 0xc23bff, 3, 1.1, 0.7);
+        }
+        if (p >= 1) {
+          spawnBurst(an.grp.position.x, an.grp.position.y, an.grp.position.z, 0xb83dff, 16, 2.2, 1.3);
+          fxGroup.remove(an.grp);
+          disposeGroupTree(an.grp);
+          activeAnims.splice(i, 1);
+        }
+      } else if (an.kind === 'cineLight') {
+        if (cineLight) cineLight.intensity = Math.sin(p * Math.PI) * an.peak;
+        if (p >= 1) { if (cineLight) cineLight.intensity = 0; activeAnims.splice(i, 1); }
       } else if (an.kind === 'dawn') {
         dawnLight.intensity = Math.sin(p * Math.PI) * 5.5;
         dawnLight.position.x = -10 + p * 20;
@@ -11876,10 +12466,9 @@ const Stage3D = (() => {
       pt.mesh.position.x += pt.vx * dt;
       pt.mesh.position.y = Math.max(0.03, pt.mesh.position.y + pt.vy * dt);
       pt.mesh.position.z += pt.vz * dt;
-      pt.mesh.rotation.x += dt * 5;
-      pt.mesh.rotation.y += dt * 4;
-      pt.mesh.material.opacity = r;
-      pt.mesh.scale.setScalar(0.5 + r * 0.8);
+      pt.mesh.material.opacity = r * 0.92;
+      const sz = (pt.baseSize || 0.26) * (0.45 + r * 0.85);
+      pt.mesh.scale.set(sz, sz, 1);
     }
 
     for (let i = shockwaves.length - 1; i >= 0; i--) {
@@ -12026,11 +12615,13 @@ const Stage3D = (() => {
       portraitsDecoded: portraitImgs.size,
       arenasLoaded: arenaUrls.size,
       arenasDecoded: arenaImgs.size,
+      cineCount,
+      camCueActive: !!camCue,
       camPreset
     };
   }
 
-  return { boot, sync, enqueueEvents, playSoloFx, isBoard3D, isReady: () => ready, stats };
+  return { boot, sync, enqueueEvents, playSoloFx, previewCinematic, isBoard3D, isReady: () => ready, stats };
 })();
 if (typeof window !== 'undefined') window.Stage3D = Stage3D;
 
