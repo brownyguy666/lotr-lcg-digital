@@ -9562,7 +9562,7 @@ const Stage3D = (() => {
   let shakeTime = 0, shakeAmp = 0, activeTheme = -1, activeLocId = -1;
   let activeAnims = [], particles = [], shockwaves = [], floatLabels = [];
   let lastTime = 0, rafId = 0, hudBar = null;
-  let texCache = new Map(), portraitImgs = new Map(), arenaImgs = new Map(), arenaTableTex = new Map();
+  let texCache = new Map(), portraitImgs = new Map(), portraitUrls = new Map(), arenaImgs = new Map(), arenaUrls = new Map(), arenaTableTex = new Map();
   let fallbackTableMap = null, backPlayerTex = null, backEncTex = null, edgeMat = null;
   let prevZones = new Map(); // uid -> 'deck'|'enc'|'hand'|'stage'|'fight'|'team'|'loc'
 
@@ -9617,41 +9617,57 @@ const Stage3D = (() => {
     let m;
     while ((m = re.exec(styles))) {
       const id = +m[1], url = m[2];
-      if (portraitImgs.has(id)) continue;
-      const img = new Image();
-      img.onload = () => {
-        for (const [k, tex] of texCache) {
-          if (k.startsWith(id + '|')) { tex.dispose(); texCache.delete(k); }
-        }
-        for (const a of actors.values()) if (a.cardId === id) a.sig = '';
-        if (zoneActors.has('quest') && S?.q === id) zoneActors.get('quest').sig = '';
-        if (ready) sync();
-      };
-      img.src = url;
-      portraitImgs.set(id, img);
+      if (!portraitUrls.has(id)) portraitUrls.set(id, url);
     }
     const reArena = /\.arenaTex(\d+)\{--arena:url\("([^"]+)"\)\}/g;
     while ((m = reArena.exec(styles))) {
       const sc = +m[1], url = m[2];
-      if (arenaImgs.has(sc)) continue;
-      const img = new Image();
-      img.onload = () => {
-        arenaTableTex.get(sc)?.dispose();
-        arenaTableTex.delete(sc);
-        if (ready && tableTopMat && activeTheme === sc) {
-          tableTopMat.map = getArenaTableTexture(sc);
-          tableTopMat.needsUpdate = true;
-          ensureLoop();
-        }
-      };
-      img.src = url;
-      arenaImgs.set(sc, img);
+      if (!arenaUrls.has(sc)) arenaUrls.set(sc, url);
     }
+  }
+
+  function ensurePortrait(id) {
+    if (portraitImgs.has(id)) return portraitImgs.get(id);
+    const url = portraitUrls.get(id);
+    if (!url || typeof Image === 'undefined') return null;
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      for (const [k, tex] of texCache) {
+        if (k.startsWith(id + '|')) { tex.dispose(); texCache.delete(k); }
+      }
+      for (const a of actors.values()) if (a.cardId === id) a.sig = '';
+      if (zoneActors.has('quest') && S?.q === id) zoneActors.get('quest').sig = '';
+      if (ready) { sync(); ensureLoop(); }
+    };
+    img.src = url;
+    portraitImgs.set(id, img);
+    return img;
+  }
+
+  function ensureArena(sc) {
+    if (arenaImgs.has(sc)) return arenaImgs.get(sc);
+    const url = arenaUrls.get(sc);
+    if (!url || typeof Image === 'undefined') return null;
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      arenaTableTex.get(sc)?.dispose();
+      arenaTableTex.delete(sc);
+      if (ready && tableTopMat && activeTheme === sc) {
+        tableTopMat.map = getArenaTableTexture(sc);
+        tableTopMat.needsUpdate = true;
+        ensureLoop();
+      }
+    };
+    img.src = url;
+    arenaImgs.set(sc, img);
+    return img;
   }
 
   function getArenaTableTexture(sc) {
     if (arenaTableTex.has(sc)) return arenaTableTex.get(sc);
-    const img = arenaImgs.get(sc);
+    const img = ensureArena(sc);
     if (!img || !img.complete || !img.naturalWidth) return fallbackTableMap;
 
     const cv = document.createElement('canvas');
@@ -9885,8 +9901,8 @@ const Stage3D = (() => {
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, 512, 720);
 
-    // Portrait / Artwork area
-    const img = portraitImgs.get(c.i);
+    // Portrait / Artwork area (lazy-loaded on demand for fast web startup)
+    const img = ensurePortrait(c.i);
     const hasArt = hasImage(c) && img && img.complete && img.naturalWidth > 0;
     ctx.save();
     roundRect(ctx, 20, 20, 472, 505, 18);
@@ -11057,7 +11073,7 @@ const Stage3D = (() => {
     qAct.group.visible = true;
     qAct.group.position.set(cfgPos.quest[0], 0.02, cfgPos.quest[1]);
     const g = goal() || 0;
-    const qImg = portraitImgs.get(S.q);
+    const qImg = ensurePortrait(S.q);
     const qHasArt = !!(qImg && qImg.complete && qImg.naturalWidth > 0);
     const qSig = `${S.q}|${S.progress}|${g}|${danger()}|${qHasArt ? 1 : 0}`;
     if (qAct.sig !== qSig) {
@@ -12006,8 +12022,10 @@ const Stage3D = (() => {
       anims: activeAnims.length + particles.length + shockwaves.length + floatLabels.length,
       theme: activeTheme,
       activeLoc: activeLocId,
-      portraitsLoaded: portraitImgs.size,
-      arenasLoaded: arenaImgs.size,
+      portraitsLoaded: portraitUrls.size,
+      portraitsDecoded: portraitImgs.size,
+      arenasLoaded: arenaUrls.size,
+      arenasDecoded: arenaImgs.size,
       camPreset
     };
   }
@@ -12134,7 +12152,10 @@ if (typeof window !== 'undefined') window.Stage3D = Stage3D;
 // Pure presentation layer: reads S and prefs without mutating game state or PRNG seed.
 const AudioEngine = (() => {
   const bank = (typeof window !== 'undefined' && window.__AUDIO_BANK) || {};
-  const hasBank = Object.keys(bank).length > 0;
+  const urls = (typeof window !== 'undefined' && window.__AUDIO_URLS) || {};
+  const totalCount = new Set([...Object.keys(bank), ...Object.keys(urls)]).size;
+  const hasTrack = k => !!(bank[k] || urls[k]);
+  const hasBank = totalCount > 0;
   const blobUrls = new Map();
   const decodedSfx = new Map();
   const decodingSfx = new Map();
@@ -12158,6 +12179,7 @@ const AudioEngine = (() => {
   }
 
   function getBlobUrl(key) {
+    if (urls[key]) return urls[key];
     if (!bank[key]) return null;
     if (blobUrls.has(key)) return blobUrls.get(key);
     try {
@@ -12186,12 +12208,16 @@ const AudioEngine = (() => {
   }
 
   function loadSfxBuffer(key) {
-    if (!bank[key]) return Promise.resolve(null);
+    if (!hasTrack(key)) return Promise.resolve(null);
     if (decodedSfx.has(key)) return Promise.resolve(decodedSfx.get(key));
     if (decodingSfx.has(key)) return decodingSfx.get(key);
     const ac = ensureContext();
     if (!ac) return Promise.resolve(null);
-    const p = ac.decodeAudioData(b64ToBytes(bank[key]).buffer.slice(0))
+    const rawPromise = urls[key]
+      ? fetch(urls[key]).then(r => { if (!r.ok) throw Error('HTTP ' + r.status); return r.arrayBuffer(); })
+      : Promise.resolve(b64ToBytes(bank[key]).buffer.slice(0));
+    const p = rawPromise
+      .then(ab => ac.decodeAudioData(ab))
       .then(buf => { decodedSfx.set(key, buf); decodingSfx.delete(key); return buf; })
       .catch(() => { decodingSfx.delete(key); return null; });
     decodingSfx.set(key, p);
@@ -12199,7 +12225,7 @@ const AudioEngine = (() => {
   }
 
   function playSfx(key, gainScale = 1, delaySec = 0) {
-    if (!hasBank || !bank[key] || !prefs.sfx) return false;
+    if (!hasBank || !hasTrack(key) || !prefs.sfx) return false;
     const mv = masterVol();
     if (mv <= 0) return false;
     const ac = ensureContext();
@@ -12302,7 +12328,7 @@ const AudioEngine = (() => {
       fadeState[channel].push(prev);
       activePlayers[channel] = null;
     }
-    if (!key || !bank[key]) {
+    if (!key || !hasTrack(key)) {
       scheduleFade();
       return;
     }
@@ -12327,7 +12353,7 @@ const AudioEngine = (() => {
     }
     const sc = S.sc || 0;
     const amb = sc === 1 ? 'amb_anduin' : sc === 2 ? 'amb_dol_guldur' : 'amb_mirkwood';
-    if (S.phase === 5 && S.fight?.length > 0 && bank.combat_bgm && !S.end) {
+    if (S.phase === 5 && S.fight?.length > 0 && hasTrack('combat_bgm') && !S.end) {
       return { music: 'combat_bgm', ambience: amb };
     }
     const bgm = sc === 1 ? 'anduin_bgm' : sc === 2 ? 'dol_guldur_bgm' : 'mirkwood_bgm';
@@ -12349,7 +12375,7 @@ const AudioEngine = (() => {
     syncAmbienceAndMusic();
     // Pre-decode most frequent UI/card SFX quietly
     for (const k of ['ui_click', 'card_draw', 'card_play', 'coin_resource', 'card_hover']) {
-      if (bank[k]) loadSfxBuffer(k);
+      if (hasTrack(k)) loadSfxBuffer(k);
     }
   }
 
@@ -12441,7 +12467,8 @@ const AudioEngine = (() => {
 
   function stats() {
     return {
-      loaded: Object.keys(bank).length,
+      loaded: totalCount,
+      mode: Object.keys(urls).length ? 'web-stream' : 'inline-b64',
       unlocked,
       music: currentMusicKey,
       ambience: currentAmbKey,

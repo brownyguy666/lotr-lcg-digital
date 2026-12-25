@@ -1,5 +1,8 @@
 node_modules/
 dist/index.html
+dist/web/
+dist/sw.js
+dist/manifest.webmanifest
 *.log
 .env
 .env.*

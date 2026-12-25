@@ -21,7 +21,7 @@ const Stage3D = (() => {
   let shakeTime = 0, shakeAmp = 0, activeTheme = -1, activeLocId = -1;
   let activeAnims = [], particles = [], shockwaves = [], floatLabels = [];
   let lastTime = 0, rafId = 0, hudBar = null;
-  let texCache = new Map(), portraitImgs = new Map(), arenaImgs = new Map(), arenaTableTex = new Map();
+  let texCache = new Map(), portraitImgs = new Map(), portraitUrls = new Map(), arenaImgs = new Map(), arenaUrls = new Map(), arenaTableTex = new Map();
   let fallbackTableMap = null, backPlayerTex = null, backEncTex = null, edgeMat = null;
   let prevZones = new Map(); // uid -> 'deck'|'enc'|'hand'|'stage'|'fight'|'team'|'loc'
 
@@ -76,41 +76,57 @@ const Stage3D = (() => {
     let m;
     while ((m = re.exec(styles))) {
       const id = +m[1], url = m[2];
-      if (portraitImgs.has(id)) continue;
-      const img = new Image();
-      img.onload = () => {
-        for (const [k, tex] of texCache) {
-          if (k.startsWith(id + '|')) { tex.dispose(); texCache.delete(k); }
-        }
-        for (const a of actors.values()) if (a.cardId === id) a.sig = '';
-        if (zoneActors.has('quest') && S?.q === id) zoneActors.get('quest').sig = '';
-        if (ready) sync();
-      };
-      img.src = url;
-      portraitImgs.set(id, img);
+      if (!portraitUrls.has(id)) portraitUrls.set(id, url);
     }
     const reArena = /\.arenaTex(\d+)\{--arena:url\("([^"]+)"\)\}/g;
     while ((m = reArena.exec(styles))) {
       const sc = +m[1], url = m[2];
-      if (arenaImgs.has(sc)) continue;
-      const img = new Image();
-      img.onload = () => {
-        arenaTableTex.get(sc)?.dispose();
-        arenaTableTex.delete(sc);
-        if (ready && tableTopMat && activeTheme === sc) {
-          tableTopMat.map = getArenaTableTexture(sc);
-          tableTopMat.needsUpdate = true;
-          ensureLoop();
-        }
-      };
-      img.src = url;
-      arenaImgs.set(sc, img);
+      if (!arenaUrls.has(sc)) arenaUrls.set(sc, url);
     }
+  }
+
+  function ensurePortrait(id) {
+    if (portraitImgs.has(id)) return portraitImgs.get(id);
+    const url = portraitUrls.get(id);
+    if (!url || typeof Image === 'undefined') return null;
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      for (const [k, tex] of texCache) {
+        if (k.startsWith(id + '|')) { tex.dispose(); texCache.delete(k); }
+      }
+      for (const a of actors.values()) if (a.cardId === id) a.sig = '';
+      if (zoneActors.has('quest') && S?.q === id) zoneActors.get('quest').sig = '';
+      if (ready) { sync(); ensureLoop(); }
+    };
+    img.src = url;
+    portraitImgs.set(id, img);
+    return img;
+  }
+
+  function ensureArena(sc) {
+    if (arenaImgs.has(sc)) return arenaImgs.get(sc);
+    const url = arenaUrls.get(sc);
+    if (!url || typeof Image === 'undefined') return null;
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      arenaTableTex.get(sc)?.dispose();
+      arenaTableTex.delete(sc);
+      if (ready && tableTopMat && activeTheme === sc) {
+        tableTopMat.map = getArenaTableTexture(sc);
+        tableTopMat.needsUpdate = true;
+        ensureLoop();
+      }
+    };
+    img.src = url;
+    arenaImgs.set(sc, img);
+    return img;
   }
 
   function getArenaTableTexture(sc) {
     if (arenaTableTex.has(sc)) return arenaTableTex.get(sc);
-    const img = arenaImgs.get(sc);
+    const img = ensureArena(sc);
     if (!img || !img.complete || !img.naturalWidth) return fallbackTableMap;
 
     const cv = document.createElement('canvas');
@@ -344,8 +360,8 @@ const Stage3D = (() => {
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, 512, 720);
 
-    // Portrait / Artwork area
-    const img = portraitImgs.get(c.i);
+    // Portrait / Artwork area (lazy-loaded on demand for fast web startup)
+    const img = ensurePortrait(c.i);
     const hasArt = hasImage(c) && img && img.complete && img.naturalWidth > 0;
     ctx.save();
     roundRect(ctx, 20, 20, 472, 505, 18);
@@ -1516,7 +1532,7 @@ const Stage3D = (() => {
     qAct.group.visible = true;
     qAct.group.position.set(cfgPos.quest[0], 0.02, cfgPos.quest[1]);
     const g = goal() || 0;
-    const qImg = portraitImgs.get(S.q);
+    const qImg = ensurePortrait(S.q);
     const qHasArt = !!(qImg && qImg.complete && qImg.naturalWidth > 0);
     const qSig = `${S.q}|${S.progress}|${g}|${danger()}|${qHasArt ? 1 : 0}`;
     if (qAct.sig !== qSig) {
@@ -2465,8 +2481,10 @@ const Stage3D = (() => {
       anims: activeAnims.length + particles.length + shockwaves.length + floatLabels.length,
       theme: activeTheme,
       activeLoc: activeLocId,
-      portraitsLoaded: portraitImgs.size,
-      arenasLoaded: arenaImgs.size,
+      portraitsLoaded: portraitUrls.size,
+      portraitsDecoded: portraitImgs.size,
+      arenasLoaded: arenaUrls.size,
+      arenasDecoded: arenaImgs.size,
       camPreset
     };
   }

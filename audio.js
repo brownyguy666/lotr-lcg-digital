@@ -2,7 +2,10 @@
 // Pure presentation layer: reads S and prefs without mutating game state or PRNG seed.
 const AudioEngine = (() => {
   const bank = (typeof window !== 'undefined' && window.__AUDIO_BANK) || {};
-  const hasBank = Object.keys(bank).length > 0;
+  const urls = (typeof window !== 'undefined' && window.__AUDIO_URLS) || {};
+  const totalCount = new Set([...Object.keys(bank), ...Object.keys(urls)]).size;
+  const hasTrack = k => !!(bank[k] || urls[k]);
+  const hasBank = totalCount > 0;
   const blobUrls = new Map();
   const decodedSfx = new Map();
   const decodingSfx = new Map();
@@ -26,6 +29,7 @@ const AudioEngine = (() => {
   }
 
   function getBlobUrl(key) {
+    if (urls[key]) return urls[key];
     if (!bank[key]) return null;
     if (blobUrls.has(key)) return blobUrls.get(key);
     try {
@@ -54,12 +58,16 @@ const AudioEngine = (() => {
   }
 
   function loadSfxBuffer(key) {
-    if (!bank[key]) return Promise.resolve(null);
+    if (!hasTrack(key)) return Promise.resolve(null);
     if (decodedSfx.has(key)) return Promise.resolve(decodedSfx.get(key));
     if (decodingSfx.has(key)) return decodingSfx.get(key);
     const ac = ensureContext();
     if (!ac) return Promise.resolve(null);
-    const p = ac.decodeAudioData(b64ToBytes(bank[key]).buffer.slice(0))
+    const rawPromise = urls[key]
+      ? fetch(urls[key]).then(r => { if (!r.ok) throw Error('HTTP ' + r.status); return r.arrayBuffer(); })
+      : Promise.resolve(b64ToBytes(bank[key]).buffer.slice(0));
+    const p = rawPromise
+      .then(ab => ac.decodeAudioData(ab))
       .then(buf => { decodedSfx.set(key, buf); decodingSfx.delete(key); return buf; })
       .catch(() => { decodingSfx.delete(key); return null; });
     decodingSfx.set(key, p);
@@ -67,7 +75,7 @@ const AudioEngine = (() => {
   }
 
   function playSfx(key, gainScale = 1, delaySec = 0) {
-    if (!hasBank || !bank[key] || !prefs.sfx) return false;
+    if (!hasBank || !hasTrack(key) || !prefs.sfx) return false;
     const mv = masterVol();
     if (mv <= 0) return false;
     const ac = ensureContext();
@@ -170,7 +178,7 @@ const AudioEngine = (() => {
       fadeState[channel].push(prev);
       activePlayers[channel] = null;
     }
-    if (!key || !bank[key]) {
+    if (!key || !hasTrack(key)) {
       scheduleFade();
       return;
     }
@@ -195,7 +203,7 @@ const AudioEngine = (() => {
     }
     const sc = S.sc || 0;
     const amb = sc === 1 ? 'amb_anduin' : sc === 2 ? 'amb_dol_guldur' : 'amb_mirkwood';
-    if (S.phase === 5 && S.fight?.length > 0 && bank.combat_bgm && !S.end) {
+    if (S.phase === 5 && S.fight?.length > 0 && hasTrack('combat_bgm') && !S.end) {
       return { music: 'combat_bgm', ambience: amb };
     }
     const bgm = sc === 1 ? 'anduin_bgm' : sc === 2 ? 'dol_guldur_bgm' : 'mirkwood_bgm';
@@ -217,7 +225,7 @@ const AudioEngine = (() => {
     syncAmbienceAndMusic();
     // Pre-decode most frequent UI/card SFX quietly
     for (const k of ['ui_click', 'card_draw', 'card_play', 'coin_resource', 'card_hover']) {
-      if (bank[k]) loadSfxBuffer(k);
+      if (hasTrack(k)) loadSfxBuffer(k);
     }
   }
 
@@ -309,7 +317,8 @@ const AudioEngine = (() => {
 
   function stats() {
     return {
-      loaded: Object.keys(bank).length,
+      loaded: totalCount,
+      mode: Object.keys(urls).length ? 'web-stream' : 'inline-b64',
       unlocked,
       music: currentMusicKey,
       ambience: currentAmbKey,
