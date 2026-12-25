@@ -1524,7 +1524,7 @@ const Stage3D = (() => {
       qAct.faceMat.map?.dispose();
       qAct.faceMat.map = makeBadgeTexture(
         C[S.q]?.name?.replace('A Chosen Path: ', '') || 'Misi',
-        g ? `${S.progress}/${g}` : '⚔',
+        g ? `${Math.min(S.progress, g)}/${g}${S.progress > g ? '+' : ''}` : '⚔',
         `Ancaman area ${danger()}`,
         '#edd08e',
         0,

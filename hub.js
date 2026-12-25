@@ -116,8 +116,10 @@ function partyList(campaign){
  const names=['Solo','Dua pemain','Tiga pemain','Empat pemain'];
  const prefix=campaign?'v8-camp-':'v8-party-';
  const choices=names.map((name,i)=>btn(prefix+(i+1),icon(seatIcons[i])+name+icon('next'),'choice')).join('');
- const description=campaign?'Mulai dari Passage Through Mirkwood. Gunakan Simpan / Muat untuk melanjutkan kampanye lama.':'Pilih jumlah pemain. Setiap pemain memakai tiga pahlawan dan satu dek.';
- popup(campaign?'Kampanye':'Permainan mandiri','<div class="modes8"><p>'+description+'</p>'+choices+'</div>'+btn('v8-play','Kembali','textAction'),'setup8')
+ const description=campaign
+  ?'Tempuh tiga bab berurutan: <b>Passage Through Mirkwood → Journey Along the Anduin → Escape from Dol Guldur</b>. Di Bab 1 & 2, lindungi <b>Mendor</b> (jika ia meninggalkan permainan, kampanye kalah). Bantuan (boon), beban (burden), dan pahlawan gugur terbawa antar bab, sedangkan luka & ancaman awal diatur ulang tiap bab. Progres tersimpan otomatis di browser ini.'
+  :'Pilih jumlah pemain. Setiap pemain memakai tiga pahlawan dan satu dek.';
+ popup(campaign?'Kampanye · 3 Bab':'Permainan mandiri','<div class="modes8"><p>'+description+'</p>'+choices+'</div>'+btn('v8-play','Kembali','textAction'),'setup8')
 }
 
 function openParty(count,campaign){

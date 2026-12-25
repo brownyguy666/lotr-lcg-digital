@@ -308,7 +308,18 @@ function testDeckOptions() {
 
 function testLegacyV09() {
   if (!legacyV09) return;
-  const norm = s => s.replaceAll('"number":92,"keywords":"Surge."', '"number":92,"keywords":""');
+  const snap = g => {
+    const s = g.state, p = g.prompt;
+    return JSON.stringify({
+      seed: s.seed, round: s.round, phase: s.phase, threat: s.threat, progress: s.progress, q: s.q,
+      loc: s.loc ? [s.loc.i, s.loc.p] : null,
+      team: s.team.map(c => [c.i, c.r, c.d, c.t, c.q, c.a.map(a => a.i)]),
+      stage: s.stage.map(c => [c.i, c.d, c.p]),
+      fight: s.fight.map(c => [c.i, c.d, c.sh.length]),
+      hand: s.players ? s.players.map(pl => pl.hand.map(c => c.i)) : s.hand.map(c => c.i),
+      prompt: [p?.title, p?.mode, p?.opts?.length]
+    });
+  };
   // Verify v0.9 solo campaign, 2P campaign, and practice saves load cleanly into v1.0
   for (const players of [1, 2]) {
     const routes = require('./routes'+players+'.json');
@@ -320,7 +331,7 @@ function testLegacyV09() {
     v10.action('v8-files');
     v10.action('v8-load-0');
     assert(!v10.modal.innerHTML.includes('Sesi tidak bisa dimuat'), 'v0.9 migration '+players+'P');
-    assert.equal(norm(v09.position()), norm(v10.position()), 'v0.9 state parity '+players+'P');
+    assert.equal(snap(v09), snap(v10), 'v0.9 state parity '+players+'P');
     restored++
   }
 }

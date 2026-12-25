@@ -184,7 +184,7 @@ function coOptions(){
  return `<div class="cap">Pemain ${p+1} · ${S.setting?'Persiapan awal':phases[S.phase]}</div><h2>${attr(P.title)}</h2><p>${attr(P.desc)}</p>
  ${act&&cards.length?'<small>Tekan kartu yang berpendar untuk melihat efek dan menggunakannya.</small>':''}
  ${coach8()}<div class="coChoices">${indices.map(k=>{
- let o=P.opts[k];return `<button class="${k===0&&!o.c?'primary':'choice'}" data-act="co-do-${k}"><span>${P.sel?.includes(o.c)?icon('check'):''}${attr(o.label)}</span>${o.sub?`<small>${attr(o.sub)}</small>`:''}</button>`
+ let o=P.opts[k];return `<button class="${k===0&&!o.c?'primary':'choice'+(o.sub?.includes('PERINGATAN')?' dangerChoice':'')}" data-act="co-do-${k}"><span>${P.sel?.includes(o.c)?icon('check'):''}${attr(o.label)}</span>${o.sub?`<small>${attr(o.sub)}</small>`:''}</button>`
  }).join('')}</div>`
 }
 function showDuo(){
@@ -216,7 +216,7 @@ function showDuo(){
 }
 function desc2(c){
  return `<div class="details ${colour(c)}"><div class="cap">${label(c)} · ${c.sphere||c.encounter_set||'Kampanye'}${c.unique?' · Unik':''}${c.cost!=null?' · '+c.cost+' bekal':''}</div>${stats(c)}
- <p>${attr(c.effect_summary)}</p>${c.shadow_summary?`<p><b>Bayangan</b> · ${attr(c.shadow_summary)}</p>`:''}
+ <p>${attr(c.effect_summary)}</p>${c.shadow_summary?`<p><b>Efek bila jadi bayangan</b> · ${attr(c.shadow_summary)}</p>`:''}
  ${c.notes?`<p>${attr(c.notes)}</p>`:''}${c.guard?`<p>Dijaga oleh ${c.guard.name}.</p>`:''}
  ${c.owner!=null&&c.owner!==c.ctrl?`<p>Pemilik · P${c.owner+1} · Pengendali · P${c.ctrl+1}</p>`:''}
  ${S?.players&&c.u!=null?explainStats(c):''}${sourceText(c.i)}</div>`

@@ -33,7 +33,7 @@ function whyStrip(){
  <span class="effectType">${icon('bolt')}${focus?focus.kind:'Panduan efek'}</span>
  <strong>${attr(focus?.title||'Jejak efek')}</strong>
  <span class="effectLine">${attr(line||'Lihat penyebab perubahan angka dan kondisi kartu di sini.')}</span>
- <span class="effectOpen">${more>0?'<i>+'+more+'</i>':''} <span>${focus?'Mengapa?':'Cara baca'}</span>${icon('next')}</span></button>`
+ <span class="effectOpen">${more>0?'<i>+'+more+' rincian</i>':''} <span>${focus?'Mengapa?':'Cara baca'}</span>${icon('next')}</span></button>`
 }
 function whyHelp(){
  popup('Membaca efek kartu',`<p>Contohnya, Gimli dengan 2 luka mendapat 2 serangan tambahan. Saat 1 luka dipulihkan, serangannya juga turun 1.</p>
@@ -70,7 +70,7 @@ function explainStats(c){
  else compare('Ancaman area',c.threat,risk(c),[['Power in the Earth',-count(c,70)],...activeMods(c,'r')])
  }
  if((duoPlaying?c.b.feint!=null&&c.b.feint===c.ctrl:c.b.feint)||has(c,32)||S.spears&&S.fight.includes(c))lines.push((has(c,32)?'Forest Snare':c.b.feint?'Feint':'Thicket of Spears')+' mencegah serangan.');
- return lines.length?`<div class="whyStats"><div class="cap">Mengapa angkanya berubah?</div>${lines.map(t=>'<p>'+t+'</p>').join('')}</div>`:''
+ return lines.length?`<div class="whyStats"><div class="cap">Status & efek aktif</div>${lines.map(t=>'<p>'+t+'</p>').join('')}</div>`:''
 }
 function activeMods(c,key){
  let a=c.b.sources?.[key]||{};
@@ -93,12 +93,12 @@ function colour(c){return c.sphere||({Enemy:'red',Location:'green',Treachery:'re
 function tile(c,hand=false){
  let selected=P?.sel?.includes(c),lit=optionFor(c)>=0,host=c.a.some(k=>optionFor(k)>=0);
  let badge=c.type==='Hero'?c.r:hand?c.cost:c.engagement_cost,mid=c.type==='Hero'?heroMarks[c.i]:trait(c,'Spider')?'spider':emblem(c.type);
- let tags=[c.eng||duoPlaying&&S.fight.includes(c)?'Terlibat':'',S.loc===c?'Aktif':'',c.q?'Misi':'',c.t?'Lelah':'',c.temp?'Sementara':'',c.guard?'Dijaga':'',c.sh.length?'Bayangan ×'+c.sh.length:'',c.i===81&&c.r?'+'+c.r*2:'',has(c,32)||(duoPlaying?c.b.feint!=null&&c.b.feint===c.ctrl:c.b.feint)?'Terjerat':''].filter(Boolean);
- return `<button data-u="${storeCard(c)}" data-act="c${c.u}" aria-label="${attr(cardLabel9(c,hand,tags,selected,lit||host))}" class="card face8 artNo${c.i} type${c.type} ${c.d?"wounded":""} ${c.q?"onQuest":""} ${colour(c)} ${lit||host?'lit':''} ${selected?'picked':''} ${c.t?'spent':''} ${P?.enemy===c||S.attacking===c?'marked':''}">${portrait(c)}${frame}
+ let tags=[c.eng||duoPlaying&&S.fight.includes(c)?'Terlibat':'',S.loc===c?'Lokasi aktif · 0 ancaman':'',c.q?'Misi':'',c.t?'Lelah':'',c.temp?'Sementara':'',c.guard?'Dijaga':'',c.sh.length?'Bayangan ×'+c.sh.length:'',c.i===81&&c.r?'+'+c.r*2:'',has(c,32)||(duoPlaying?c.b.feint!=null&&c.b.feint===c.ctrl:c.b.feint)?'Terjerat':''].filter(Boolean);
+ return `<button data-u="${storeCard(c)}" data-act="c${c.u}" aria-label="${attr(cardLabel9(c,hand,tags,selected,lit||host))}" class="card face8 artNo${c.i} type${c.type} ${S.loc===c?"activeLoc":""} ${c.d?"wounded":""} ${c.q?"onQuest":""} ${colour(c)} ${lit||host?'lit':''} ${selected?'picked':''} ${c.t?'spent':''} ${P?.enemy===c||S.attacking===c?'marked':''}">${portrait(c)}${frame}
  <div class="kind">${label(c)}</div>${badge!=null?`<div class="cost ${c.type==='Enemy'?'foe':hand?'paid':'gold'}" title="${hand?'Biaya':c.type==='Enemy'?'Ambang pertemuan':'Bekal'}">${c.type==="Hero"?icon("coin"):""}${badge}</div>`:''}
  <div class="art">${hasImage(c)?"":icon(mid)}${tags.length?`<b>${tags.join(' · ')}</b>`:''}</div>
  <div class="cname">${c.name}</div>${stats(c)||`<div class="sphere">${c.sphere||c.traits[0]||''}</div>`}
- ${c.a.length?`<div class="attached">${icon('gem')}${c.a.length}</div>`:''}
+ ${c.a.length?`<div class="attached" title="${c.a.length} perlengkapan terpasang">${icon('gem')}${c.a.length} pas.</div>`:''}
  ${selected?`<div class="tick">${icon('check')}</div>`:''}</button>`
 }
 function row(list,hand=false){
@@ -109,9 +109,9 @@ function pile(red){
  return `<button class="pile ${red?'red':'back'}" data-act="${red?'enc':'deck'}"><div class="backcard" id="${red?'enemyDeck':'myDeck'}">${frame}${seal(red?'eye':'tree')}<b>${count}</b></div><small>${red?'Pertemuan':'Dek pemain'}</small></button>`
 }
 function questBox(){
- let q=C[S.q];
+ let q=C[S.q],g=goal(),shown=g?Math.min(S.progress,g):0,over=g&&S.progress>g?S.progress-g:0;
  return `<button class="questbox artNo${S.q}" data-act="quest">${frame}<div class="scenic"><span>Tahap ${roman()} / III</span></div><div class="questtext"><small>${scenarios[S.sc]}</small><h3>${q.name.replace('A Chosen Path: ','')}</h3>
- ${goal()?`<div class="meter">${Array.from({length:goal()},(_,i)=>`<i class="${i<S.progress?'full':''}"></i>`).join('')}</div><div class="between"><span>Kemajuan</span><b>${S.progress} / ${goal()}</b></div>`:`<small>${S.q===120?'Kalahkan Ungoliant’s Spawn':'Kalahkan semua musuh'}</small>`}</div></button>`
+ ${g?`<div class="meter">${Array.from({length:g},(_,i)=>`<i class="${i<S.progress?'full':''}"></i>`).join('')}</div><div class="between"><span>Kemajuan</span><b>${shown} / ${g}${over?' (+'+over+')':''}</b></div>`:`<small>${S.q===120?'0 kemajuan · Kalahkan Ungoliant’s Spawn':'Kalahkan semua musuh'}</small>`}</div></button>`
 }
 function dial(){
  let ticks='';for(let i=0;i<=50;i++)ticks+=`<path transform="rotate(${i*5.6-140} 80 80)" d="M80 10v${i%5?6:10}" stroke="${i<S.threat?'#ff9862':'#605349'}" stroke-width="${i%5?2:3}"/>`;
@@ -141,6 +141,7 @@ function controls(){
  }
  let last=S.log.findLast(l=>l.p===S.phase&&l.r===S.round&&(l.msg.startsWith('Terungkap')||l.msg.startsWith('Bayangan')));
  if(last&&['Hasil misi','Serangan musuh'].includes(title))extra=btn('recent',last.msg.split(' · ').slice(0,2).join(' · ')+icon('info'),'recent');
+ if(P.mode==='start'&&S.campaign&&S.sc<2)extra+='<div class="warn mendorAlert"><b>Aturan Kampanye:</b> Jaga Mendor! Jika Mendor meninggalkan permainan, kampanye langsung kalah. Menukar tangan awal akan mengocok ulang seluruh tangan kembali ke dek.</div>';
  return `<section class="command">${frame}<div class="cap">Ronde ${S.round} &nbsp; ◆ &nbsp; ${P.mode==='start'?'Pembukaan':P.title===phases[S.phase]?'Fase '+(S.phase+1)+' / 7':phases[S.phase]}</div><h2>${title}</h2><p>${plain(desc)}</p>${extra}<div class="cmds">${actions}</div></section>`
 }
 function paint(animate=true){
@@ -151,7 +152,7 @@ function paint(animate=true){
  app.innerHTML=header()+whyStrip()+`<main>
  <div class="lane upper">${questBox()}<div class="zone">${heading('Area ancaman','eye',danger())}${f.length?row(f):'<div class="empty">Area aman</div>'}</div>${pile(true)}</div>
  <div class="divider"><i></i>◆<i></i></div>
- <div class="lane lower">${dial()}<div class="zone">${heading('Persekutuan','coin',total())}${row(S.team)}</div>${pile(false)}</div></main>
+ <div class="lane lower">${dial()}<div class="zone">${heading('Persekutuan · Total bekal','coin',total())}${row(S.team)}</div>${pile(false)}</div></main>
  <footer><div class="grip"><div class="handtop"><div>${icon('cards')} Kartu tangan <b>${n}</b></div><span>${deckTitle(cfg)} &nbsp; · &nbsp; ${S.easy?'Mudah':'Standar'}</span>${S.end?btn('end','Hasil permainan','undobtn'):btn('advise',icon('star')+'Saran langkah','coachbtn')}${hist.length?btn('undo',icon('undo')+'Urungkan','undobtn'):''}</div>
  ${n?row(S.hand,true):'<div class="empty">Tangan kosong</div>'}</div>${S.end?resultPanel():controls()}</footer>`;
  $$('.rail').forEach(el=>{el.scrollLeft=old[el.id]||0;let a=el.querySelector('.lit');if(a&&a.getBoundingClientRect().left>el.getBoundingClientRect().right-10)el.scrollLeft=a.offsetLeft-el.offsetLeft-16});
@@ -265,7 +266,7 @@ function archives(){
  <p class="subtle">Impor membuat salinan baru. Simpanan sebelumnya tetap aman.</p>
  ${files.length?files.map(f=>`<section class="libraryRow"><div class="cap">${journeyStatus(f)}</div><h3>${scenarios[Math.min(2,f.rest?.sc??f.cfg.sc)]}</h3>
  <span>${partyNames(f.rest?.ids||heroSet(f.cfg))}</span><p>${new Date(f.time).toLocaleString('id-ID')} · ${f.cfg.easy?'Mudah':'Standar'}</p>
- ${btn('jr-load-'+f.cfg.camp.id,(f.rest?.sc===3?'Buka jurnal':'Lanjutkan')+icon('next'),'dbGold')+btn('jr-export-'+f.cfg.camp.id,'Ekspor','quiet')}</section>`).join(''):'<div class="hint">Pilih tiga pahlawan, lalu pilih Kampanye di halaman skenario. Simpanan dibuat saat permainan dimulai.</div>'}
+ ${btn('jr-load-'+f.cfg.camp.id,(f.rest?.sc===3?'Buka jurnal':'Lanjutkan')+icon('next'),'dbGold')+btn('jr-export-'+f.cfg.camp.id,'Ekspor','quiet')}</section>`).join(''):'<div class="hint">Belum ada kampanye tersimpan. Mulai lewat Menu Utama → Mulai Permainan → Kampanye (atau pilih Kampanye di langkah Skenario). Progres disimpan otomatis setiap pilihan.</div>'}
  ${btn('close','Kembali','choice')}`)
 }
 function journeyMap(sc){
@@ -281,21 +282,36 @@ function journalRows(c){
 }
 function poolText(c){
  let text=[];
- if(c.support)text.push([132,c.include===false?'Tersedia di jurnal. Tidak dimasukkan ke dek.':'Dikocok ke dek pemain di luar hitungan kartu biasa.']);
- if(c.burden)text.push([c.burden,'Masuk ke dek pertemuan.']);
+ if(c.support)text.push([132,c.include===false?'Tersedia di jurnal (tidak dimasukkan ke dek).':'Bantuan (+1 kartu ekstra di dek, tidak mengurangi batas 50 kartu).']);
+ if(c.burden)text.push([c.burden,'Beban (masuk ke dek pertemuan bab berikutnya).']);
  for(let [id,h] of c.items||[])text.push([id,'Permanen · '+C[h].name+((rest?.ids||c.heroes).includes(h)?'':' · Tidak ikut bab ini')]);
- if(c.reward)text.push([131,'Tersedia sebagai hadiah kampanye berikutnya.']);
- return text.map(([i,d])=>`<div class="poolItem">${icon(i===137||i===c.burden?'eye':'star')}<div><b>${C[i].name}</b><span>${d}</span>${sourceText(i)}</div></div>`).join('')||'<p class="subtle">Hasil bab pertama menentukan bantuan dan beban.</p>'
+ if(c.reward)text.push([131,'Hadiah kampanye berikutnya karena Mendor bertahan sampai akhir.']);
+ return text.map(([i,d])=>`<div class="poolItem">${icon(i===137||i===c.burden?'eye':'star')}<div><b>${C[i].name}</b><span>${d}</span><p class="subtle">${plain(C[i].effect_summary)}</p></div></div>`).join('')||'<p class="subtle">Hasil bab pertama menentukan bantuan dan beban.</p>'
+}
+function campaignResolutionText(last){
+ if(!last)return '';
+ if(last.sc===0){
+  const burdenNote=last.stage===120?'Tahap akhir adalah Don’t Leave the Path! sehingga beban Lingering Venom masuk ke dek pertemuan.':'Tahap akhir adalah Beorn’s Path sehingga beban Ungoliant’s Swarm masuk ke dek pertemuan.';
+  return `<div class="hint"><b>Resolusi Bab 1:</b> Kalian menyelamatkan Mendor dan memperoleh bantuan <b>Mendor’s Support</b>. ${burdenNote}</div>`
+ }
+ if(last.sc===1)return `<div class="hint"><b>Resolusi Bab 2:</b> Mendor bertahan menuju Dol Guldur. Pahlawan dengan luka terbanyak di akhir bab dicatat sebagai tawanan pada Bab 3.</div>`;
+ return ''
 }
 function openJournal(){
  let c=rest?.camp||(S.end?.win?conclude().camp:cfg.camp);
  let pen=rest&&rest.sc<3?penaltyFor(rest):c.penalty;
+ let curSc=rest?Math.min(2,rest.sc):S.sc;
+ let rulesHtml=[];
+ for(let k=0;k<=curSc;k++){
+  const done=c.log.some(h=>h.sc===k);
+  rulesHtml.push(`<article class="ruleEntry"><div class="cap">Aturan Bab ${k+1} · ${scenarios[k]}</div><p>${plain(C[128+k].effect_summary)}</p>${done&&C[128+k].notes?`<p class="subtle">${plain(C[128+k].notes)}</p>`:''}</article>`)
+ }
  popup('Jurnal kampanye',`<div class="cap">Kampanye Mirkwood · ${c.log.length} / 3 bab</div>${!rest&&!S.end?.win?`<h3>${scenarios[S.sc]}</h3><p>${partyNames(heroSet(cfg))} · Percobaan ${cfg.attempt||1}</p>`:''}
  <p>Penalti ancaman +${pen} · Gugur selama kampanye · ${partyNames(c.fallen)||'Tidak ada'}</p>
  ${c.prison!=null?`<p>Tawanan yang tercatat · ${C[c.prison].name}${c.tied?' (undian saat luka sama)':''}</p>`:''}
  ${journalRows(c)}
  <div class="cap">Bantuan dan beban</div>${poolText(c)}
- ${[128,129,130].map(i=>sourceText(i)).join('')}
+ <div class="cap">Aturan bab yang sudah dibuka</div>${rulesHtml.join('')}
  ${btn('close','Kembali','primary')}`)
 }
 function showRest(persist=true){
@@ -324,15 +340,16 @@ function showRest(persist=true){
  <p class="subtle">Ganti semua yang gugur. Satu pahlawan lain boleh diganti secara sukarela. Setiap penggantian menambah 1 ancaman awal hingga kampanye berakhir.</p>
  ${c.prison!=null?`<div class="hint">Tawanan · ${C[c.prison].name}${c.tied?' (undian)':''}. ${ids.includes(c.prison)?'Perlengkapannya tertutup sampai ia dibebaskan.':'Ia tidak ikut. Permainan akan mengundi tawanan dari tim baru.'}</div>`:''}
  </section>
- <section class="deckPane"><div class="countRow"><h3>Dek · ${r.list.length} kartu</h3>${btn('jr-list','Lihat isi '+icon('next'),'textAction')}</div>
+ <section class="deckPane"><div class="countRow"><h3>Dek · ${r.list.length} kartu${c.support&&c.include!==false?' (+1 Mendor’s Support)':''}</h3>${btn('jr-list','Lihat isi '+icon('next'),'textAction')}</div>
  <p class="subtle">${missing?'Lengkapi rombongan sebelum menyunting dek.':valid.message+' · '+attr(r.name)}</p>
  ${valid?.outside.length?`<p class="dbWarn">${valid.outside.length} jenis kartu di luar bidang tim ini. Periksa sumber bekalnya.</p>`:''}
  <div class="restTools"><button data-act="jr-edit" class="dbGold" ${missing?'disabled':''}>${icon('cards')}Edit dek</button><button class="quiet" data-act="jr-auto" ${missing?'disabled':''}>Susun otomatis</button></div>
+ ${campaignResolutionText(last)}
  <div class="cap">Bantuan dan beban</div>
- ${c.support?btn('jr-support',c.include===false?'Tambahkan Mendor’s Support':'Keluarkan Mendor’s Support dari dek','textAction'):''}
+ ${c.support?btn('jr-support',c.include===false?'Sertakan bonus Mendor’s Support (+1 kartu ekstra)':'Lepas bonus Mendor’s Support dari dek','textAction'):''}
  ${poolText(c)}
  </section></div>
- <div class="journeyGo"><div><b>${missing?'Pilih pengganti dahulu':'Ancaman awal '+squadThreat(ids)+' + '+pen+' = '+(squadThreat(ids)+pen)}</b><small>${r.easy?'Mudah':'Standar'} · Luka dan bekal diatur ulang pada bab baru.</small></div>
+ <div class="journeyGo"><div><b>${missing?'Pilih pengganti dahulu':'Ancaman awal '+squadThreat(ids)+' + '+pen+' = '+(squadThreat(ids)+pen)}</b><small>${r.easy?'Mudah (+1 bekal awal per hero)':'Standar'} · Ancaman, luka, dan bekal diatur ulang sesuai aturan resmi kampanye.${r.sc<2?' Mendor ikut masuk — jika ia meninggalkan permainan, kampanye kalah.':''}</small></div>
  <button class="primary" data-act="jr-go" ${!valid?.ready?'disabled':''}>Mulai bab ${r.sc+1}${icon('next')}</button></div>`}
  </div>`;
  window.scrollTo(0,0)
@@ -402,7 +419,7 @@ function popup(title,content,cls=''){
  modal.scrollTop=0
 }
 function optionsPage(){
- popup(P.title,'<p>'+plain(P.desc)+'</p>'+P.opts.map((o,i)=>btn('o'+i,`<span>${o.label}</span><small>${o.sub||''}</small>${icon('next')}`,'choice')).join(''))
+ popup(P.title,'<p>'+plain(P.desc)+'</p>'+P.opts.map((o,i)=>btn('o'+i,`<span>${o.label}</span><small>${o.sub||''}</small>${icon('next')}`,'choice'+(o.sub?.includes('PERINGATAN')?' dangerChoice':''))).join(''))
 }
 function combo(c){
  if(c.i===55&&heroes().some(h=>trait(h,'Dwarf')))return 'Dwarf mendapat +2 serangan. Pilih '+heroes().filter(h=>trait(h,'Dwarf')).map(h=>h.name).join(' atau ')+'.';
@@ -427,7 +444,7 @@ function details(c,full=false){
  if(c.type==='Hero')pieces.push(c.r+' bekal');if(c.victory_points)pieces.push(c.victory_points+' poin kemenangan');
  return `<div class="details ${colour(c)}"><small>${label(c)} · ${c.sphere||c.encounter_set||'Kampanye'}${c.unique?' · Unik':''}</small>
  ${full?'':'<h3>'+c.name+'</h3>'}${stats(c)}<div class="facts">${pieces.join(' · ')}</div><p>${desc}</p>
- ${c.shadow_summary?'<p><b>Bayangan</b> · ' +plain(c.shadow_summary)+'</p>':''}
+ ${c.shadow_summary?'<p><b>Efek bila jadi bayangan</b> · ' +plain(c.shadow_summary)+'</p>':''}
  ${m?'<div class="hint">'+icon('bolt')+m+'</div>':''}
  ${explainStats(c)}${full?sourceText(c.i):''}${c.guard?'<p>Dijaga oleh '+c.guard.name+'</p>':''}${c.a.map(a=>'<p><b>'+a.name+'</b> · ' +plain(a.effect_summary)+'</p>'+(full?sourceText(a.i):'')).join('')}
  ${full?'<small>'+c.traits.join(' · ')+'</small>':''}</div>`
@@ -447,11 +464,14 @@ function hover(el,x,y){
  let related=optionFor(c)>=0&&P.mode==='target'?[]:c.i===55?heroes().filter(h=>trait(h,'Dwarf')):c.i===53?heroes().filter(by(4)):c.i===54?heroes().filter(by(3)):c.i===20?heroes().filter(by(0)):c.i===24?handAllies():c.i===72?S.hand.filter(by(24)):c.i===15?locations():[0,1].includes(c.i)?S.team.filter(k=>[0,1].includes(k.i)&&k!==c):S.hand.includes(c)?targets(c)||[]:[];
  related.forEach(h=>$('[data-u="'+h.u+'"]')?.classList.add('linked'));
  delay=setTimeout(()=>{
- if(!el.isConnected)return;
+ if(!el.isConnected||modal.open)return;
  tip.innerHTML=details(c)+(S.hand.includes(c)&&P?.mode==='window'&&reason(c)?'<div class="warn">'+reason(c)+'</div>':'');tip.hidden=false;
- let b=el.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
- tip.style.left=Math.max(4,b.right+w+15<innerWidth?b.right+12:b.left-w-12)+'px';
- tip.style.top=Math.max(5,Math.min(b.y,innerHeight-h-10))+'px'
+ let b=el.getBoundingClientRect(),w=tip.offsetWidth||300,h=tip.offsetHeight||200;
+ let left=b.right+w+15<innerWidth?b.right+12:b.left-w-12;
+ if(left<8)left=Math.min(innerWidth-w-8,Math.max(8,b.left+b.width/2-w/2));
+ let top=b.y>innerHeight*0.58?Math.max(8,b.top-h-10):Math.max(8,Math.min(b.y,innerHeight-h-12));
+ tip.style.left=Math.max(8,Math.min(left,innerWidth-w-8))+'px';
+ tip.style.top=top+'px'
  },240)
 }
 
@@ -484,10 +504,10 @@ function menu(){
 const seed=()=>Math.floor(Math.random()*4294967296),training={lesson:true,sc:0,d:0,easy:true,seed:816};
 
 function endPage(){
- let w=S.end.win;
- popup(w?'Menang · Misi berhasil':'Kalah · Permainan berakhir',`<div class="verdict9 ${w?'won9':''}">${icon(w?'star':'shield')}<div><h3>${scenarios[S.sc]}</h3><p>${attr(S.end.msg)}</p></div></div>${cfg.camp&&!w?'<p>Ulangi bab ini tanpa penalti tambahan. Pahlawan yang gugur dalam percobaan ini boleh digunakan lagi.</p>':''}
+ let w=S.end.win,chapScore=score(),campTotal=w&&cfg.camp?sum(cfg.camp.log,x=>x.points)+chapScore:null;
+ popup(w?'Menang · Misi berhasil':'Kalah · Permainan berakhir',`<div class="verdict9 ${w?'won9':''}">${icon(w?'star':'shield')}<div><h3>${scenarios[S.sc]}</h3><p>${attr(S.end.msg)}</p></div></div>${cfg.camp&&!w?'<p>Ulangi bab ini tanpa penalti tambahan dan tanpa batas ulangan. Pahlawan yang gugur dalam percobaan ini boleh digunakan lagi.</p>':''}
  <p>Ronde ${S.round} · Ancaman ${S.threat} · Poin kemenangan ${victory()}</p>
- ${w?`<h3>Skor akhir ${score()}</h3><p>Ancaman + biaya pahlawan gugur + luka pahlawan + 10 per ronde selesai − poin kemenangan. Skor lebih rendah lebih baik.</p>`:''}
+ ${w?`<h3>Skor bab ${chapScore}${campTotal!=null?' · Total kampanye '+campTotal:''}</h3><p>Rumus: Ancaman + biaya pahlawan gugur + luka pahlawan + 10 per ronde selesai − poin kemenangan. Skor lebih rendah lebih baik.</p>`:''}
  ${w&&cfg.camp?btn('jr-next',S.sc===2?'Lihat akhir kampanye':'Siapkan bab berikutnya','primary'):btn(cfg.lesson?'redoLesson':'retry',cfg.lesson?'Ulangi latihan':cfg.camp?'Ulangi bab ini':'Main lagi','primary')}
  ${btn('new','Permainan baru','choice')+btn('traceAll','Mengapa hasilnya begitu?','choice')+btn('log','Lihat riwayat','choice')+btn('undo','Urungkan langkah terakhir','choice')+btn('v8-home','Menu utama','choice')}`,'resultDialog9')
 }
@@ -515,14 +535,14 @@ function action(a){if(a==='replay-scene')return replayScene();if(a.startsWith("v
  case 'close':modal.close();break;
  case 'advise':advise();break;case 'end':endPage();break;case 'guide':guide();break;
  case 'options':optionsPage();break;
- case 'abilities':popup('Kemampuan',P.ab.map(c=>btn('c'+storeCard(c),c.name+icon('next'),'choice')).join(''));break;
+ case 'abilities':popup('Kemampuan',P.ab.map(c=>{const hint=[6,13].includes(c.i)&&S.phase!==2?'<small>Efek tekad · berguna di Fase Misi</small>':'';return btn('c'+storeCard(c),`<span>${c.name}</span>${hint}${icon('next')}`,'choice')}).join(''));break;
  case 'sound':sound=!sound;prefs.sound=sound;applyPrefs();save();ding();if(modal.open)menu();else paint(false);break;
  case 'undo':if(hist.length)start(cfg,hist.slice(0,-1));break;
  case 'log':popup('Riwayat permainan',(S.end?btn('end','Kembali ke hasil permainan','primary'):'')+btn('traceAll','Lihat jejak efek dan perubahan angka','choice')+S.log.slice().reverse().map(l=>`<div class="entry"><small>${l.r} · ${phases[l.p]}</small>${l.msg}</div>`).join(''));break;
  case 'menu':menu();break;
  case 'new':configPage();break;
  case 'training':start(training);break;
- case 'retry':popup('Ulangi skenario','<p>Sesi ini akan dimulai ulang dengan susunan kartu baru. Kemajuan kampanye sebelumnya tetap tersimpan.</p>'+btn('again','Ulangi sekarang','primary')+btn('close','Batal','choice'));break;
+ case 'retry':popup('Ulangi skenario',`<p>Sesi ini akan dimulai ulang dengan kocokan kartu baru.${cfg.camp?' Mengulang bab dalam kampanye tidak menambah penalti dan tidak ada batas ulangan; progres bab sebelumnya tetap tersimpan.':''}</p>`+btn('again','Ulangi sekarang','primary')+btn('close','Batal','choice'));break;
  case 'again':if(cfg.lesson)return start(training);start({...cfg,attempt:(cfg.attempt||1)+1,seed:seed()});break;
 
  case 'library':listPage('Koleksi kartu',C.slice(0,138).map((_,i)=>({...C[i],i,b:{},a:[],r:0,p:0,d:0})));break;
@@ -689,7 +709,7 @@ function scenePage(){
  return setupHeading('Pilih skenario','Mainkan satu petualangan atau ikuti ketiganya secara berurutan.')+
  `<div class="sceneGrid">${sceneBrief.map(([copy,level,n,s],i)=>`<button class="sceneChoice area${i} ${sc===i?'chosen':''}" data-act="scenario${i}" aria-pressed="${sc===i}">
  <div class="vista"><span>${icon(s)}</span></div><div class="sceneCopy"><div class="cap">${level} &nbsp; · &nbsp; Tingkat ${n}</div><h3>${scenarios[i]}</h3><p>${copy}</p></div>${frame}${sc===i?'<i class="hTick">'+icon('check')+'</i>':''}</button>`).join('')}</div>
- <button class="campaignBtn ${sc===3?'chosen':''}" aria-pressed="${sc===3}" data-act="scenario3">${icon('flag')}<span><strong>Kampanye</strong>Mulai dari Mirkwood. Setelah menang, ganti pahlawan yang gugur dan edit dek untuk bab berikutnya.</span>${icon(sc===3?'check':'next')}</button>
+ <button class="campaignBtn ${sc===3?'chosen':''}" aria-pressed="${sc===3}" data-act="scenario3">${icon('flag')}<span><strong>Kampanye · 3 Bab Berurutan</strong>Mirkwood → Anduin → Dol Guldur. Lindungi Mendor, kumpulkan bantuan (boon) & beban (burden), serta edit dek di antara bab. Luka & ancaman awal diatur ulang tiap bab; progres tersimpan otomatis.</span>${icon(sc===3?'check':'next')}</button>
  <div class="sceneOption"><strong>Kesulitan</strong>${seg('easyMode',['Mudah','Standar'],buildState.easy?0:1)}<span>${buildState.easy?'Tiap pahlawan mendapat 1 bekal ekstra. Beberapa kartu pertemuan disisihkan.':'Gunakan seluruh dek pertemuan tanpa bekal tambahan.'}</span></div>`
 }
 function seg(prefix,labels,value){return `<div class="seg">${labels.map((s,i)=>`<button aria-pressed="${i===value}" data-act="${prefix}${i}">${s}</button>`).join('')}</div>`}

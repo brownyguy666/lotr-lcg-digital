@@ -239,7 +239,7 @@ function* supportShadow(e,s){
  if(!s)return;
  for(let a of gear().filter(x=>x.i===34&&!x.t)){
  if(yield* yes(a.name,'Intip bayangan baru milik '+e.name+' tanpa membukanya?','Intip')){
- applyEffect(34,()=>a.t=true);yield* ask(s.name,s.shadow_summary||'Tidak ada efek bayangan.',[opt('Lanjut',true)]);break
+ applyEffect(34,()=>a.t=true);yield* ask(s.name,s.shadow_summary||'Kartu bayangan '+s.name+' tidak memiliki efek bayangan.',[opt('Lanjut',true)]);break
  }
  }
 }
@@ -300,9 +300,13 @@ function* ask(title,desc,opts,mode='list',extra={}){
  if(!opts[k])throw Error('Pilihan tidak tersedia di '+title+' #'+k);
  return opts[k].v
 }
+function mendorRisk(c,text){
+ return c?.i===131&&S?.sc<2&&/kembali|buang|lepas|korban|meninggal/i.test(text||'')?'⚠ PERINGATAN: Mengeluarkan Mendor = Kampanye KALAH!':''
+}
 function* pick(title,desc,list,skip=false,sub){
  if(!list.length)return null;
- return yield* ask(title,desc,[...pickCards(list,sub),...(skip?[opt('Lewati',null)]:[])],'target')
+ const info=c=>{let w=mendorRisk(c,title+' '+desc),s=sub?.(c)||'';return w?(s?w+' · '+s:w):s};
+ return yield* ask(title,desc,[...pickCards(list,info),...(skip?[opt('Lewati',null)]:[])],'target')
 }
 function* yes(title,desc,btn='Gunakan'){return yield* ask(title,desc,[opt(btn,true),opt('Lewati',false)])}
 function* pay(...v){let [c,k,j]=v;return yield* caused(c.i,do_pay(...v),'Biaya','Bayar '+(k??c.cost)+' bekal dari pahlawan yang memiliki ikon sesuai.')}
@@ -351,7 +355,7 @@ function* leave(c,how='dead'){
  else if(c.i!==131){
  if(how==='return')S.hand.push(c);else if(how==='shuffle'){S.deck.push(c);shuffle(S.deck)}else S.bin.push(c)}
 
- if(troll&&S.sc===1&&S.campaign&&!S.scar){S.scar=true;yield* attach(yield* pick('Scarred','Hill Troll menghancurkan karakter. Pilih pahlawan penanggung beban.',heroes()),card(137))}
+ if(troll&&S.sc===1&&S.campaign&&!S.scar){S.scar=true;yield* attach(yield* pick('Scarred','Hill Troll menghancurkan karakter. Pilih pahlawan penanggung beban Scarred (Permanen · Wajib: setiap kali karaktermu hancur, ancamanmu naik 1).',heroes()),card(137))}
  if(dead)for(let h of heroes())if(has(h,56)&&(yield* yes('Horn of Gondor',c.name+' gugur. Tambahkan 1 bekal untuk '+h.name+'?')))applyEffect(56,()=>change(h,1));
  if(hero&&trait(c,'Dwarf')){
  let k=S.hand.find(by(18));if(k&&canEnter(k)&&(yield* yes(k.name,'Pahlawan Dwarf gugur. Turunkan Brok tanpa biaya.')))yield* enter(k,S.hand)
@@ -591,7 +595,7 @@ function* do_ability(c){
  switch(c.i){
  case 6:case 33:{
  let stat=c.i===6?'w':yield* ask(c.name,'Bonus hingga akhir fase.',[opt('+1 tekad','w'),opt('+1 pertahanan','f')]);
- let a=yield* pick(c.name,'Pilih kartu yang akan dibuang.',S.hand,true);if(!a)return;note('Kemampuan · '+c.name+' · Buang '+a.name);fx('ready',h);S.bin.push(pull(S.hand,a));if(c.i===6)c.used=true;c.b.times=(c.b.times||0)+1;modify(h,stat,1,c.i);break}
+ let a=yield* pick(c.name,'Pilih kartu dari tangan yang akan dibuang untuk biaya kemampuan ini.',S.hand,true);if(!a)return;note('Kemampuan · '+c.name+' · Buang '+a.name);fx('ready',h);S.bin.push(pull(S.hand,a));if(c.i===6)c.used=true;c.b.times=(c.b.times||0)+1;modify(h,stat,1,c.i);explain(c.name,'Aksi',['Membuang '+a.name+' dari tangan · '+(stat==='w'?'Tekad':'Pertahanan')+' +1 sampai akhir fase.'],c.effect_summary,c.i);break}
  case 9:case 29:c.t=true;k=S.enc[0];if(yield* ask(c.name,'Kartu teratas · '+k.name+'. '+k.effect_summary,[opt('Biarkan di atas',false,k),...(c.i===9?[opt('Pindahkan ke bawah',true)]:[])]))S.enc.push(S.enc.shift());break;
  case 10:k=yield* pick(c.name,'Sembuhkan 1 luka dengan 1 bekal.',hurt());change(c,-1);c.used=true;heal(k,1);break;
  case 11:case 31:c.t=true;c.used=true;draw(c.i===11?2:1);break;
@@ -667,7 +671,7 @@ function* do_travel(){
  if(l.i===76){let h=yield* pick(l.name,'Lelahkan satu pahlawan.',heroes().filter(c=>!c.t));applyEffect(76,()=>h.t=true,'Biaya perjalanan')}
  if(l.i===85)applyEffect(85,()=>{for(let i=0;i<2;i++)S.bin.push(S.hand.splice(Math.floor(rand()*S.hand.length),1)[0]);note(l.name+' · Buang '+S.bin.slice(-2).map(x=>x.name).join(' dan '))},'Biaya perjalanan');
  if(l.i===77){explain(l.name,'Biaya perjalanan',['Buka kartu pertemuan sebelum menjadikan lokasi ini aktif.'],l.effect_summary,l.i);yield* reveal()}
- S.loc=pull(S.stage,l);cue('travel',l);note('Berjalan ke '+l.name+'.');fx('ready',l);
+ S.loc=pull(S.stage,l);cue('travel',l);note((required.length?'Perjalanan wajib · ':'Berjalan ke ')+l.name+'.');if(required.length)explain(l.name,'Wajib',['Karena belum ada lokasi aktif, The East Bight otomatis menjadi lokasi aktif.'],l.effect_summary,l.i);fx('ready',l);
  if(l.i===114)applyEffect(114,orc,'Wajib','Perjalanan ke Tower Gate mengubah kartu teratas dek pemain menjadi Orc Guard 1/1/1.');
  if(l.i===90){let c=yield* pick(l.name,'Siapkan satu karakter yang lelah.',tired(),true);if(c)applyEffect(l.i,()=>untap(c))}
  if(l.i===91&&(yield* yes(l.name,'Tarik dua kartu.','Tarik kartu')))applyEffect(91,()=>draw(2));
@@ -786,7 +790,8 @@ function* do_enemyAttack(e,wolf=false){
  let noShadow=e.sh.some(s=>!s.shadow_summary);
  let live=()=>defs.filter(h=>S.team.includes(h)),amount=()=>Math.max(0,atk(e)+S.extra-(S.ignore?0:sum(live(),def)));
 
- let desc=()=>e.name+' · '+(atk(e)+S.extra)+' serang − '+(S.ignore?0:sum(live(),def))+' bertahan = '+amount()+' luka. '+(!live().length?'Satu pahlawan menanggung semuanya.':'');
+ let shNote=e.sh.length?' Bayangan terbuka: '+e.sh.map(s=>s.name+(s.shadow_summary?'':' (tanpa efek bayangan)')).join(', ')+'.':'';
+ let desc=()=>e.name+' · '+(atk(e)+S.extra)+' serang − '+(S.ignore?0:sum(live(),def))+' bertahan = '+amount()+' luka. '+(!live().length?'Satu pahlawan menanggung semuanya.':'')+shNote;
  yield* windowActions('Serangan musuh',desc,'Terapkan luka',true,valid);
  if(!valid())return;
  let n=amount(),d=live().length===1?live()[0]:n?yield* pick('Penerima luka',n+' luka dari '+e.name+'.',live().length?live():heroes(),false,h=>life(h)+' nyawa'):null;
@@ -1095,7 +1100,7 @@ function* leave2(c,why='dead',troll=false){
  }
  if(dead&&scar)threat2(p,scar,'Scarred');
  if(dead&&troll&&S.sc===1&&S.campaign&&!S.scar){S.scar=true;
- for(let j of order())yield* attach2(yield* pick(j,'Scarred','Hill Troll menghancurkan karakter. Pilih pemakai.',ownH(j)),card(137))}
+ for(let j of order())yield* attach2(yield* pick(j,'Scarred','Hill Troll menghancurkan karakter. Pilih pahlawan pemakai Scarred (Permanen · Wajib: setiap kali karaktermu hancur, ancamanmu naik 1).',ownH(j)),card(137))}
  if(dead)for(let h of heroes())for(let a of h.a.filter(by(56)))if(yield* yn(h.ctrl,a.name,'Tambahkan 1 bekal kepada '+h.name+'?')){h.r++;tell(h.name+' mendapat 1 bekal.',56)}
  if(hero&&trait(c,'Dwarf')&&live(p)){
  let b=s.hand.find(by(18));if(b&&unique(b)&&(yield* yn(p,b.name,'Masukkan Brok tanpa membayar?')))yield* enter2(p,pull(s.hand,b))

@@ -27,6 +27,9 @@
 .fxMath b{color:var(--accent)}
 .fxWound .fxMath b,.fx-hurt,.fx-loss,.fx-shadow,.fx-engage{--accent:#ff977c;color:#ffb49a}
 .fx-heal,.fx-explore,.fx-win{--accent:#a4f1bd}
+.fxBand.fx-win,.fxBand.fx-loss{inset:14px auto auto 50%;transform:translateX(-50%);width:min(560px,92vw);height:auto;padding:12px 22px;border-radius:14px;border:1px solid var(--accent);box-shadow:0 10px 34px #000c}
+.fxBand.fx-win .fxBody strong,.fxBand.fx-loss .fxBody strong{font-size:clamp(18px,2.4vh,26px)}
+.fxBand.fx-win .fxMark .ico,.fxBand.fx-loss .fxMark .ico{width:34px;height:34px}
 .fxRoad{width:min(75%,350px);height:32px;fill:var(--accent);filter:drop-shadow(0 0 5px var(--accent))}
 .fxRoad path{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:100;animation:fxTrace 1s .08s both}
 .fxSparks{position:absolute;top:47%;left:50%}

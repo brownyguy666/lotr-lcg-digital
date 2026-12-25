@@ -16,7 +16,13 @@
 .card.face8:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ffecaa;outline-offset:2px;box-shadow:0 0 0 5px #041019;z-index:10}
 .card.face8:focus-visible{outline-offset:-4px}
 .arrows button[hidden]{display:none}
-.slot8>div,.read8,.decision,.choice span{min-width:0;overflow-wrap:anywhere}
+.slot8>div,.read8,.decision{min-width:0;overflow-wrap:anywhere}
+.choice span{min-width:0;overflow-wrap:break-word;flex-shrink:0;max-width:64%}
+.choice.dangerChoice{border-color:#ff6b57;background:linear-gradient(120deg,#4a1719,#240c0f);color:#ffd7cf}
+.choice.dangerChoice small{color:#ff9e8f;font-weight:700}
+.mendorAlert{margin:8px 0 4px;padding:7px 10px;font-size:13px;background:#3a1718;border-left:3px solid #ff7661;color:#ffd8cc}
+.card.activeLoc .stats .eye{opacity:.42;text-decoration:line-through}
+.attached{width:auto;padding:0 6px;font-size:.78em;white-space:nowrap}
 button{scroll-margin:10px}
 @media(max-width:840px){
  .card.face8 .stats{font-size:14px;min-height:24px}
