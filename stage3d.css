@@ -13,6 +13,10 @@ body.webgl3d #world {
 body.webgl3d.board3d #world {
   pointer-events: auto;
   cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 body.webgl3d.board3d #world.hovering3d {
   cursor: pointer;
@@ -291,19 +295,173 @@ body.webgl3d.board3d .fxMath {
   font-size: 19px;
 }
 
-@media (max-width: 720px) {
+.hud3dFoldBtn {
+  display: none;
+  border-color: #e2bd7866 !important;
+  color: #ffe3a1 !important;
+}
+.hud3dFoldBtn[aria-pressed="true"] {
+  background: #22444d !important;
+  color: #9bf7d4 !important;
+  border-color: #70e8c2 !important;
+}
+
+@media (max-width: 900px), (max-height: 540px) {
   .hud3dHint { display: none; }
+  .hud3dFoldBtn { display: inline-flex; }
+  .hud3dBar {
+    top: calc(var(--head) + env(safe-area-inset-top, 0px) + 6px);
+    left: 8px;
+    right: auto;
+    max-width: calc(100vw - 16px);
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 4px 6px;
+    gap: 3px;
+  }
+  .hud3dBar::-webkit-scrollbar { display: none; }
+  .hud3dBar button { padding: 6px 10px; min-height: 32px; font-size: 12px; }
+  .hud3dArena small { display: none; }
+
+  /* Solo 3D Mobile: Thumb-friendly floating bottom sheet + smooth fold mode */
+  body.webgl3d.board3d:not(.dplaying) header {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  body.webgl3d.board3d:not(.dplaying) .effectBar {
+    padding-inline: 10px;
+    font-size: 12px;
+  }
+  body.webgl3d.board3d:not(.dplaying) .effectBar .effectType,
+  body.webgl3d.board3d:not(.dplaying) .effectBar strong,
+  body.webgl3d.board3d:not(.dplaying) .effectBar .effectLine {
+    opacity: 0;
+  }
   body.webgl3d.board3d:not(.dplaying) footer {
     flex-direction: column;
     align-items: stretch;
-    gap: 8px;
-    padding: 0 8px 8px;
+    gap: 6px;
+    padding: 0 8px max(8px, env(safe-area-inset-bottom, 8px));
+  }
+  body.webgl3d.board3d:not(.dplaying) footer .grip {
+    max-width: 100%;
+    padding: 5px 10px;
+    font-size: 12px;
   }
   body.webgl3d.board3d:not(.dplaying) footer .command {
     width: 100%;
     max-height: 36dvh;
+    overflow-y: auto;
+    padding: 10px 12px;
+  }
+  body.webgl3d.board3d:not(.dplaying) footer .command .primary,
+  body.webgl3d.board3d:not(.dplaying) footer .command .secondary {
+    min-height: 42px;
+  }
+  body.webgl3d.board3d.hudFolded:not(.dplaying) footer .grip,
+  body.webgl3d.board3d.hudFolded:not(.dplaying) footer .command p,
+  body.webgl3d.board3d.hudFolded:not(.dplaying) footer .command .cap {
+    display: none;
+  }
+  body.webgl3d.board3d.hudFolded:not(.dplaying) footer .command {
+    padding: 7px 10px;
+    min-height: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  body.webgl3d.board3d.hudFolded:not(.dplaying) footer .command h2 {
+    font-size: 15px;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  body.webgl3d.board3d.hudFolded:not(.dplaying) footer .command .cmds {
+    width: auto;
+    margin: 0;
+    flex: 0 0 auto;
+  }
+  body.webgl3d.board3d.hudFolded:not(.dplaying) footer .command .secondary {
+    display: none;
+  }
+  body.webgl3d.board3d.hudFolded:not(.dplaying) footer .command .primary {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+
+  /* Co-op 3D Mobile (Local & Online): Bottom-docked translucent drawer instead of top overlap! */
+  body.webgl3d.board3d.dplaying .coHeader {
+    min-height: 50px;
+    padding: max(4px, env(safe-area-inset-top, 4px)) 10px 4px;
+  }
+  body.webgl3d.board3d.dplaying .hud3dBar {
+    top: calc(56px + env(safe-area-inset-top, 0px));
+    left: 8px;
+  }
+  body.webgl3d.board3d.dplaying .dBoard {
+    padding: 0;
+    min-height: 0;
+  }
+  body.webgl3d.board3d.dplaying .coRight {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom, 8px));
+    top: auto;
+    width: auto;
+    max-height: 44dvh;
+    overflow-y: auto;
+    z-index: 6;
+    gap: 6px;
+    padding: 0;
+  }
+  body.webgl3d.board3d.dplaying .decision {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+  body.webgl3d.board3d.dplaying .decision h2 {
+    font-size: 18px;
+  }
+  body.webgl3d.board3d.dplaying .coChoices button {
+    min-height: 42px;
+  }
+  body.webgl3d.board3d.dplaying .coLast {
+    display: none;
+  }
+  body.webgl3d.board3d.dplaying.hudFolded .coRight .decision,
+  body.webgl3d.board3d.dplaying.hudFolded .coRight .onChatBox {
+    display: none;
+  }
+  body.webgl3d.board3d.dplaying.hudFolded .coRight {
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+/* Mobile Landscape (phones held sideways: slim header + compact right-side drawer) */
+@media (max-height: 540px) and (min-width: 560px) {
+  body.webgl3d.board3d:not(.dplaying) header {
+    height: 44px;
+    min-height: 44px;
+  }
+  body.webgl3d.board3d:not(.dplaying) footer {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
   }
   body.webgl3d.board3d:not(.dplaying) footer .grip {
-    max-width: 100%;
+    max-width: 44vw;
+  }
+  body.webgl3d.board3d:not(.dplaying) footer .command {
+    width: 268px;
+    max-height: 62dvh;
+  }
+  body.webgl3d.board3d.dplaying .coRight {
+    left: auto;
+    right: 8px;
+    width: 274px;
+    max-height: calc(100dvh - 66px);
   }
 }

@@ -56,5 +56,13 @@
 .onChatForm input{flex:1;min-width:0;padding:5px 8px;border-radius:7px;border:1px solid rgba(226,189,120,.3);background:rgba(4,12,18,.9);color:#f3f7f6;font-size:12px}
 .onChatForm button{padding:5px 10px;font-size:12px}
 
-.onToast{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:85;padding:8px 16px;border-radius:999px;background:rgba(7,22,30,.94);border:1px solid rgba(242,208,132,.65);color:#fff2cc;font-size:13px;font-weight:600;box-shadow:0 10px 28px rgba(0,0,0,.5);pointer-events:none;transition:opacity .25s ease}
+.onToast{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:85;padding:8px 16px;border-radius:999px;background:rgba(7,22,30,.94);border:1px solid rgba(242,208,132,.65);color:#fff2cc;font-size:13px;font-weight:600;box-shadow:0 10px 28px rgba(0,0,0,.5);pointer-events:none;transition:opacity .25s ease;max-width:90vw;text-align:center}
 .onBusy{opacity:.65;pointer-events:none}
+@media(max-width:720px){
+ .onBanner{padding:10px 12px;gap:8px}
+ .onCodePill{font-size:17px;padding:5px 11px}
+ .onField input,.onField select,.onChatForm input{font-size:16px}
+ .onChatLog{max-height:76px}
+ .onQuickRow button{padding:6px 9px;font-size:12px}
+ .onToast{top:54px;font-size:12px;padding:6px 12px}
+}

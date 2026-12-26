@@ -15,7 +15,10 @@ const Stage3D = (() => {
   let hoveredHit = null, focusedUid = null;
   let camPreset = 0; // 0: Meja, 1: Dekat, 2: Atas
   let userZoom = 1, userPanX = 0, userPanZ = 0;
-  let isDragging = false, dragMoved = false, dragStart = [0, 0], panStart = [0, 0];
+  let isDragging = false, dragMoved = false, dragStart = [0, 0], panStart = [userPanX, userPanZ];
+  let activePointers = new Map(), pinchStartDist = 0, pinchStartZoom = 1, pinchMid = [0, 0], pinchPanStart = [0, 0];
+  let longPressTimer = 0, suppressNextClick = false, lastTapTime = 0, lastTapPos = [0, 0];
+  let hudFolded = false;
   let mouseNDC = [0, 0], pointerClient = [0, 0];
   let camPos = null, camLook = null, targetCamPos = null, targetCamLook = null, camCue = null;
   let shakeTime = 0, shakeAmp = 0, activeTheme = -1, activeLocId = -1;
@@ -1451,6 +1454,19 @@ const Stage3D = (() => {
     return Array.from({ length: count }, (_, i) => [start + i * step, z]);
   }
 
+  function setHudFolded(next) {
+    hudFolded = !!next;
+    if (typeof document !== 'undefined' && document.body?.classList) {
+      document.body.classList.toggle('hudFolded', hudFolded);
+    }
+    const fb = hudBar?.querySelector?.('[data-hud-fold]');
+    if (fb) {
+      fb.setAttribute('aria-pressed', String(hudFolded));
+      fb.textContent = hudFolded ? '▲ Panel' : '▼ Lipat';
+    }
+    if (ready) { updateCameraTargets(); ensureLoop(); }
+  }
+
   function ensureHudBar() {
     if (hudBar || typeof document === 'undefined' || !document.body?.append) return;
     hudBar = document.createElement('div');
@@ -1460,8 +1476,15 @@ const Stage3D = (() => {
       `<span class="hud3dArena">${realmNames[0]}</span>` +
       ['Meja', 'Dekat', 'Atas'].map((t, i) => `<button type="button" data-cam3d="${i}" aria-pressed="${i === camPreset}">${t}</button>`).join('') +
       `<button type="button" data-act="toggle-3d" title="Beralih ke tampilan kartu 2D klasik">2D</button>` +
-      `<span class="hud3dHint">Geser meja · Gulir zoom · Klik kanan info</span>`;
+      `<button type="button" class="hud3dFoldBtn" data-hud-fold="1" aria-pressed="false" title="Lipat / buka panel aksi agar meja 3D lebih luas">▼ Lipat</button>` +
+      `<span class="hud3dHint">Geser meja · Cubit/Gulir zoom · Tahan/Klik kanan info</span>`;
     hudBar.addEventListener('click', ev => {
+      const fb = ev.target.closest('[data-hud-fold]');
+      if (fb) {
+        ev.stopPropagation();
+        setHudFolded(!hudFolded);
+        return;
+      }
       const b = ev.target.closest('[data-cam3d]');
       if (!b) return;
       ev.stopPropagation();
@@ -1475,8 +1498,12 @@ const Stage3D = (() => {
 
   function updateCameraTargets() {
     if (!camera) return;
-    const aspect = (window.innerWidth || 1280) / Math.max(1, window.innerHeight || 800);
-    const wideScale = aspect < 1.35 ? 1.35 / Math.max(0.75, aspect) : 1;
+    const vw = window.innerWidth || 1280, vh = window.innerHeight || 800;
+    const aspect = vw / Math.max(1, vh);
+    const isPortraitMobile = vw <= 900 && aspect < 0.95;
+    const wideScale = aspect < 1.35
+      ? (isPortraitMobile ? Math.min(1.9, 1.24 / Math.max(0.65, aspect)) : 1.35 / Math.max(0.75, aspect))
+      : 1;
 
     if (!isBoard3D()) {
       // Atmospheric Diorama Camera for Title, Setup, Coop Lobby, and Lock Screen
@@ -1501,8 +1528,10 @@ const Stage3D = (() => {
       ? ((seenBy / (S.players.length - 1)) - 0.5) * 2.2
       : 0;
     const zScale = wideScale * userZoom;
-    targetCamPos.set(px + seatBias * 0.65 + userPanX, py * zScale, pz * zScale + userPanZ);
-    targetCamLook.set((duoPlaying ? 1.35 : 0) + seatBias * 0.45 + userPanX, ly, lz + userPanZ);
+    const sideShift = duoPlaying && !isPortraitMobile ? 1.35 : 0;
+    const portraitLiftZ = isPortraitMobile && !hudFolded ? 1.45 : (isPortraitMobile ? 0.45 : 0);
+    targetCamPos.set(px + seatBias * 0.65 + userPanX, py * zScale, pz * zScale + userPanZ + portraitLiftZ * 0.35);
+    targetCamLook.set(sideShift + seatBias * 0.45 + userPanX, ly, lz + userPanZ + portraitLiftZ);
   }
 
   function placeCard(c, opts) {
@@ -2579,6 +2608,10 @@ const Stage3D = (() => {
     tip.style.top = Math.max(8, Math.min(cy - 20, window.innerHeight - h - 12)) + 'px';
   }
 
+  function clearLongPress() {
+    if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = 0; }
+  }
+
   function bindEvents(canvas) {
     window.addEventListener('resize', () => {
       if (!ready) return;
@@ -2593,15 +2626,50 @@ const Stage3D = (() => {
       pointerClient = [ev.clientX, ev.clientY];
       mouseNDC = [(ev.clientX / Math.max(1, window.innerWidth)) * 2 - 1, (ev.clientY / Math.max(1, window.innerHeight)) * 2 - 1];
       if (!ready) return;
-      if (isDragging && isBoard3D()) {
-        const dx = ev.clientX - dragStart[0], dy = ev.clientY - dragStart[1];
-        if (Math.hypot(dx, dy) > 5) dragMoved = true;
-        userPanX = Math.max(-5.5, Math.min(5.5, panStart[0] - dx * 0.014));
-        userPanZ = Math.max(-3.8, Math.min(4.2, panStart[1] - dy * 0.014));
-        updateCameraTargets();
-        ensureLoop();
+
+      if (activePointers.has(ev.pointerId)) {
+        activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      }
+
+      // Two-finger pinch-to-zoom & simultaneous pan on touch devices
+      if (activePointers.size >= 2 && isBoard3D()) {
+        clearLongPress();
+        const pts = [...activePointers.values()];
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        const midX = (pts[0].x + pts[1].x) * 0.5;
+        const midY = (pts[0].y + pts[1].y) * 0.5;
+        if (pinchStartDist > 10 && dist > 10) {
+          const ratio = pinchStartDist / dist;
+          userZoom = Math.max(0.62, Math.min(1.48, pinchStartZoom * ratio));
+          userPanX = Math.max(-5.8, Math.min(5.8, pinchPanStart[0] - (midX - pinchMid[0]) * 0.016));
+          userPanZ = Math.max(-4.2, Math.min(4.6, pinchPanStart[1] - (midY - pinchMid[1]) * 0.016));
+          dragMoved = true;
+          camCue = null;
+          updateCameraTargets();
+          ensureLoop();
+        }
         return;
       }
+
+      // 1-finger or mouse tabletop pan (including touch drag starting on a card once moved > 10px)
+      if (isDragging && isBoard3D()) {
+        const dx = ev.clientX - dragStart[0], dy = ev.clientY - dragStart[1];
+        const threshold = ev.pointerType === 'touch' ? 10 : 5;
+        if (Math.hypot(dx, dy) > threshold) {
+          dragMoved = true;
+          clearLongPress();
+        }
+        if (dragMoved || ev.pointerType !== 'touch') {
+          const panSpeed = ev.pointerType === 'touch' ? 0.017 : 0.014;
+          userPanX = Math.max(-5.8, Math.min(5.8, panStart[0] - dx * panSpeed));
+          userPanZ = Math.max(-4.2, Math.min(4.6, panStart[1] - dy * panSpeed));
+          camCue = null;
+          updateCameraTargets();
+          ensureLoop();
+        }
+        return;
+      }
+
       if (!isBoard3D() || ev.pointerType === 'touch') return;
       const obj = ev.target === canvas ? pickAtPointer(ev.clientX, ev.clientY) : null;
       if (obj !== hoveredHit) {
@@ -2620,28 +2688,90 @@ const Stage3D = (() => {
     });
 
     canvas.addEventListener('pointerdown', ev => {
-      if (!isBoard3D() || ev.button !== 0) return;
-      const obj = pickAtPointer(ev.clientX, ev.clientY);
-      if (!obj) {
-        isDragging = true;
-        dragMoved = false;
+      if (!isBoard3D() || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+      activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+
+      // Start 2-finger pinch-to-zoom immediately when second finger touches down
+      if (activePointers.size >= 2) {
+        clearLongPress();
+        const pts = [...activePointers.values()];
+        pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        pinchStartZoom = userZoom;
+        pinchMid = [(pts[0].x + pts[1].x) * 0.5, (pts[0].y + pts[1].y) * 0.5];
+        pinchPanStart = [userPanX, userPanZ];
+        isDragging = false;
+        dragMoved = true;
         camCue = null;
-        dragStart = [ev.clientX, ev.clientY];
-        panStart = [userPanX, userPanZ];
-        canvas.classList.add('dragging3d');
-      } else {
-        dragMoved = false;
+        return;
+      }
+
+      const obj = pickAtPointer(ev.clientX, ev.clientY);
+      const isTouch = ev.pointerType === 'touch';
+      dragMoved = false;
+      dragStart = [ev.clientX, ev.clientY];
+      panStart = [userPanX, userPanZ];
+
+      if (!obj || isTouch) {
+        isDragging = true;
+        if (!obj) {
+          camCue = null;
+          canvas.classList.add('dragging3d');
+        }
+      }
+
+      // Touch long-press (420ms) on any 3D card -> full card inspection modal + gentle haptic
+      clearLongPress();
+      if (isTouch && obj?.userData?.actor?.hitData?.type === 'card') {
+        const cardUid = obj.userData.actor.hitData.u;
+        longPressTimer = setTimeout(() => {
+          longPressTimer = 0;
+          if (dragMoved || !isBoard3D() || modal.open) return;
+          const cardObj = cache.get(cardUid);
+          if (!cardObj) return;
+          suppressNextClick = true;
+          isDragging = false;
+          try { navigator.vibrate?.(18); } catch {}
+          hideTip();
+          (duoPlaying ? coRead : detailPage)(cardObj);
+        }, 420);
       }
     });
 
-    window.addEventListener('pointerup', ev => {
-      if (isDragging) {
+    const endPointer = ev => {
+      clearLongPress();
+      const wasMulti = activePointers.size >= 2;
+      activePointers.delete(ev.pointerId);
+      if (wasMulti && activePointers.size < 2) {
+        pinchStartDist = 0;
+        suppressNextClick = true;
+        setTimeout(() => { suppressNextClick = false; }, 160);
+      }
+      if (isDragging && activePointers.size === 0) {
         isDragging = false;
         canvas.classList.remove('dragging3d');
       }
-    });
+      // Double-tap empty table on touch -> reset camera zoom & pan
+      if (ev.type === 'pointerup' && ev.pointerType === 'touch' && !dragMoved && !suppressNextClick && !modal.open && isBoard3D()) {
+        const obj = pickAtPointer(ev.clientX, ev.clientY);
+        if (!obj) {
+          const now = performance.now();
+          if (now - lastTapTime < 320 && Math.hypot(ev.clientX - lastTapPos[0], ev.clientY - lastTapPos[1]) < 42) {
+            userZoom = 1; userPanX = 0; userPanZ = 0; camCue = null;
+            updateCameraTargets();
+            ensureLoop();
+            lastTapTime = 0;
+          } else {
+            lastTapTime = now;
+            lastTapPos = [ev.clientX, ev.clientY];
+          }
+        }
+      }
+    };
+    window.addEventListener('pointerup', endPointer);
+    window.addEventListener('pointercancel', endPointer);
 
     canvas.addEventListener('click', ev => {
+      if (suppressNextClick) { suppressNextClick = false; dragMoved = false; return; }
       if (!isBoard3D() || dragMoved || modal.open) { dragMoved = false; return; }
       const obj = pickAtPointer(ev.clientX, ev.clientY);
       if (!obj) return;
@@ -2678,7 +2808,7 @@ const Stage3D = (() => {
       if (!isBoard3D()) return;
       ev.preventDefault();
       camCue = null;
-      userZoom = Math.max(0.74, Math.min(1.36, userZoom + Math.sign(ev.deltaY) * 0.065));
+      userZoom = Math.max(0.62, Math.min(1.48, userZoom + Math.sign(ev.deltaY) * 0.065));
       updateCameraTargets();
       ensureLoop();
     }, { passive: false });
@@ -3076,11 +3206,15 @@ const Stage3D = (() => {
       arenasDecoded: arenaImgs.size,
       cineCount,
       camCueActive: !!camCue,
-      camPreset
+      camPreset,
+      userZoom: +userZoom.toFixed(3),
+      userPanX: +userPanX.toFixed(3),
+      userPanZ: +userPanZ.toFixed(3),
+      hudFolded
     };
   }
 
-  return { boot, sync, enqueueEvents, playSoloFx, previewCinematic, isBoard3D, isReady: () => ready, stats };
+  return { boot, sync, enqueueEvents, playSoloFx, previewCinematic, setHudFolded, isBoard3D, isReady: () => ready, stats };
 })();
 if (typeof window !== 'undefined') window.Stage3D = Stage3D;
 

@@ -12,6 +12,7 @@ const OnlineCoop = (() => {
     ['👍 Siap!', 'Siap, lanjutkan!']
   ];
 
+  const DEFAULT_TITLE = 'The Lord of the Rings · Solo & Kooperatif 1.0';
   let active = false;
   let code = '';
   let seat = 0;
@@ -211,9 +212,14 @@ const OnlineCoop = (() => {
         showDuo();
         if (!S.end && P?.p === seat && !lastTurnMine) {
           ding(659, 0.07, 0.35);
-          showToast('⚡ Giliranmu sekarang!', 2000);
+          try { navigator.vibrate?.([40, 50, 60]); } catch {}
+          if (typeof Stage3D !== 'undefined' && Stage3D.setHudFolded) Stage3D.setHudFolded(false);
+          showToast('⚡ Giliranmu sekarang!', 2200);
         }
         lastTurnMine = !S.end && P?.p === seat;
+        if (typeof document !== 'undefined') {
+          document.title = lastTurnMine ? '⚡ Giliranmu! · LOTR LCG' : DEFAULT_TITLE;
+        }
       } else {
         // Chat or presence update while on the table -> update chat log without resetting inputs
         updateLiveChatBox();
@@ -409,6 +415,7 @@ const OnlineCoop = (() => {
     stopPolling();
     const prevCode = code, prevToken = token;
     active = false; code = ''; seat = 0; token = ''; room = null; inFlight = false; lastTurnMine = false;
+    if (typeof document !== 'undefined') document.title = DEFAULT_TITLE;
     saveSession();
     if (prevCode && prevToken && canUseOnline()) {
       apiPost({ op: 'leave', code: prevCode, token: prevToken }).catch(() => {});

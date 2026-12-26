@@ -40,7 +40,7 @@ main8()`;
 const licenseComment=license.replaceAll('--','- -');
 
 // 1. Standalone single-file offline bundle (100% self-contained, zero external requests)
-const offlineHtml=`<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The Lord of the Rings · Solo & Kooperatif 1.0</title><style>${fonts}:root{--grain:url(data:image/svg+xml;base64,${grain})}${cssBundle}
+const offlineHtml=`<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>The Lord of the Rings · Solo & Kooperatif 1.0</title><style>${fonts}:root{--grain:url(data:image/svg+xml;base64,${grain})}${cssBundle}
 ${pictures.css}</style></head>
 <body><canvas id="world" aria-hidden="true"></canvas><div id="app"></div><dialog id="modal"></dialog><aside hidden id="tip"></aside>
 <script id="three-vendor">${read('assets/vendor/three.min.js')}</script>
@@ -132,7 +132,7 @@ fs.writeFileSync('dist/sw.js',swSource);
 
 const swRegister=`if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\\.0\\.0\\.1)$/.test(location.hostname))){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{})})}`;
 
-const webHtml=`<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#07151c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>The Lord of the Rings · Solo & Kooperatif 1.0</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./web/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./web/icon-192.png"><link rel="preload" as="image" href="./web/heroes/000.jpg"><style>${webFonts}:root{--grain:url(data:image/svg+xml;base64,${grain})}${cssBundle}
+const webHtml=`<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#07151c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>The Lord of the Rings · Solo & Kooperatif 1.0</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./web/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./web/icon-192.png"><link rel="preload" as="image" href="./web/heroes/000.jpg"><style>${webFonts}:root{--grain:url(data:image/svg+xml;base64,${grain})}${cssBundle}
 ${pictures.webCss}</style></head>
 <body><canvas id="world" aria-hidden="true"></canvas><div id="app"></div><dialog id="modal"></dialog><aside hidden id="tip"></aside>
 <script id="three-vendor" src="./web/three.min.js"></script>
