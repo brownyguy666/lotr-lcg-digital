@@ -1,0 +1,49 @@
+/* Expansion Pack Manager, Classification Badges & Toggles */
+.expModal{max-width:min(96vw,880px)!important}
+.expIntro{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;border-radius:11px;background:rgba(8,22,30,.85);border:1px solid rgba(226,189,120,.3);margin-bottom:12px}
+.expIntro p{margin:0;font-size:13px;color:#c3dbdd;line-height:1.4;max-width:540px}
+.expQuickBtns{display:flex;flex-wrap:wrap;gap:6px}
+.expQuickBtns button{font-size:12px;padding:6px 10px}
+
+.expTabs{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.expTabs button{padding:7px 12px;border-radius:999px;background:rgba(8,22,30,.85);border:1px solid rgba(226,189,120,.26);color:#c5dcde;font-size:12.5px;font-weight:600;cursor:pointer}
+.expTabs button[aria-pressed="true"]{background:linear-gradient(135deg,#e5bc69,#b4802a);color:#121819;border-color:#ffeaaf}
+
+.expList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-height:52dvh;overflow-y:auto;padding-right:4px}
+@media(max-width:700px){.expList{grid-template-columns:1fr}}
+
+.expCard{display:flex;flex-direction:column;gap:7px;padding:12px 14px;border-radius:11px;background:rgba(7,19,27,.84);border:1px solid rgba(255,255,255,.14);transition:border-color .18s,background .18s}
+.expCard.on{background:linear-gradient(145deg,rgba(20,44,54,.92),rgba(9,22,30,.95));border-color:rgba(240,204,120,.65);box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.expCard.nextWave{border-color:rgba(110,235,198,.42)}
+.expCard.on.nextWave{border-color:rgba(245,212,128,.82)}
+
+.expHead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.expSku{display:inline-block;font-family:'Cinzel',Georgia,serif;font-size:11px;font-weight:700;letter-spacing:.1em;padding:2px 7px;border-radius:5px;background:rgba(4,12,18,.88);border:1px solid rgba(226,189,120,.4);color:#f3d28b;margin-right:6px}
+.expStatus{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px}
+.expStatus.installed{background:rgba(28,108,74,.55);color:#98ffca;border:1px solid rgba(108,242,179,.45)}
+.expStatus.next{background:rgba(24,78,94,.65);color:#9beeff;border:1px solid rgba(102,224,255,.45)}
+.expStatus.planned{background:rgba(46,42,36,.65);color:#d8c8a8;border:1px solid rgba(226,189,120,.28)}
+
+.expTitle{margin:3px 0 0;font-family:'Cinzel',Georgia,serif;font-size:15px;color:#f7e5bc;line-height:1.2}
+.expDesc{margin:0;font-size:12.5px;color:#b8d1d4;line-height:1.38}
+.expDetail{font-size:11.5px;color:#8fb7be;line-height:1.35;padding-top:4px;border-top:1px solid rgba(255,255,255,.08)}
+.expDetail b{color:#e6d09c}
+
+.expTags{display:flex;flex-wrap:wrap;gap:5px}
+.expTag{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid transparent}
+.expTag.t-scenario{background:rgba(28,82,66,.55);color:#9ef5c9;border-color:rgba(104,235,176,.35)}
+.expTag.t-campaign{background:rgba(68,46,98,.55);color:#dec2ff;border-color:rgba(186,138,255,.35)}
+.expTag.t-hero{background:rgba(98,64,22,.58);color:#ffe09c;border-color:rgba(245,198,102,.4)}
+.expTag.t-player{background:rgba(24,66,104,.58);color:#adddff;border-color:rgba(116,196,255,.38)}
+.expTag.t-starter{background:rgba(102,42,36,.58);color:#ffc2b3;border-color:rgba(255,134,112,.38)}
+.expTag.t-saga{background:rgba(96,74,24,.62);color:#ffebad;border-color:rgba(255,216,112,.48)}
+
+.expSwitch{position:relative;flex:0 0 46px;width:46px;height:26px;border-radius:999px;background:rgba(4,12,18,.9);border:1px solid rgba(226,189,120,.38);cursor:pointer;padding:0;transition:background .18s,border-color .18s}
+.expSwitch i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#8ea9ae;transition:transform .18s,background .18s;display:block}
+.expSwitch[aria-pressed="true"]{background:linear-gradient(135deg,#e5bc69,#a87424);border-color:#fff0bd}
+.expSwitch[aria-pressed="true"] i{transform:translateX(20px);background:#121718}
+.expSwitch:disabled{opacity:.75;cursor:not-allowed}
+
+.expSummaryBar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(226,189,120,.24);font-size:12.5px;color:#c3dbdd}
+.expSummaryBar b{color:#ffe49f}
+.expTitleBtn{margin-top:6px;width:100%}
