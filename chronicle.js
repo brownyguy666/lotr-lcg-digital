@@ -18,7 +18,9 @@ const HallOfFame = (() => {
     { id: 'fellowship_win', icon: '🤝', title: 'Sumpah Persaudaraan', desc: 'Menangkan permainan Kooperatif 2–4 pemain.' },
     { id: 'online_win', icon: '🌐', title: 'Sekutu Jarak Jauh', desc: 'Menangkan permainan Kooperatif Online bersama teman.' },
     { id: 'campaign_clear', icon: '📖', title: 'Tamat Kampanye Mirkwood', desc: 'Selesaikan Bab 3 dalam mode Kampanye.' },
-    { id: 'mendor_hero', icon: '🌿', title: 'Pelindung Mendor', desc: 'Tamatkan Bab 3 Kampanye dengan Mendor tetap bertahan.' }
+    { id: 'mendor_hero', icon: '🌿', title: 'Pelindung Mendor', desc: 'Tamatkan Bab 3 Kampanye dengan Mendor tetap bertahan.' },
+    { id: 'oath_clear', icon: '🔥', title: 'Penjaga Sumpah', desc: 'Menangkan skenario The Oath (The Dark of Mirkwood).' },
+    { id: 'nibindum_clear', icon: '💎', title: 'Penakluk Nibin-dûm', desc: 'Menangkan skenario The Caves of Nibin-dûm (The Dark of Mirkwood).' }
   ];
 
   let lastRecordedKey = '';
@@ -91,6 +93,8 @@ const HallOfFame = (() => {
       if (run.sc === 1) grant('anduin_clear');
       if (run.sc === 2) grant('dolguldur_clear');
       if (run.sc === 2 && run.mode === 'solo') grant('dolguldur_solo');
+      if (run.sc === 3) grant('oath_clear');
+      if (run.sc === 4) grant('nibindum_clear');
       if (!run.easy) grant('standard_victor');
       if (run.deadCount === 0) grant('flawless_party');
       if (run.score < 80) grant('gold_score');
@@ -195,11 +199,13 @@ const HallOfFame = (() => {
 
     let body = '';
     if (tab === 'overview') {
-      const recCards = [0, 1, 2].map(sc => {
+      const showMec102 = (typeof ExpansionPack !== 'undefined' && ExpansionPack.isEnabled('mec102')) || st.bestBySc[3] || st.bestBySc[4];
+      const scList = showMec102 ? [0, 1, 2, 3, 4] : [0, 1, 2];
+      const recCards = scList.map(sc => {
         const best = st.bestBySc[sc];
         const heroNames = best ? (best.heroes || []).slice(0, 3).map(id => C[id]?.name).filter(Boolean).join(' · ') : '';
         return `<article class="hofRecCard">
-          <small>Skenario ${sc + 1}</small>
+          <small>${sc >= 3 ? 'MEC102 · Skenario ' + (sc - 2) : 'Skenario ' + (sc + 1)}</small>
           <h4>${scenarios[sc]}</h4>
           ${best
             ? `<div class="hofScore">${best.score} <small style="font-size:12px;color:#9edbc0">poin FFG</small></div>

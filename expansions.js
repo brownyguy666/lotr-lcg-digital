@@ -26,7 +26,7 @@ const ExpansionPack = (() => {
     {
       id: 'mec102', sku: 'MEC102', name: 'The Dark of Mirkwood',
       category: 'scenario', tags: ['scenario', 'campaign'],
-      status: 'next', required: false,
+      status: 'installed', required: false,
       heroes: 0, scenarios: 2, uniqueCards: 51,
       desc: 'Paket skenario tambahan berisi 2 petualangan baru + ekstensi Kampanye Mirkwood Paths (Bab 4–5) atau Mini-Kampanye 2 bab.',
       detail: '<b>Skenario:</b> The Oath (3 tahap) · The Caves of Nibin-dûm (4 tahap) · 6 Boon · 3 Burden.'
@@ -140,7 +140,7 @@ const ExpansionPack = (() => {
   let filterTab = 'all';
 
   function loadEnabled() {
-    const base = { mec101: true };
+    const base = { mec101: true, mec102: true };
     try {
       const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
       if (saved && typeof saved === 'object') Object.assign(base, saved);
@@ -159,23 +159,37 @@ const ExpansionPack = (() => {
     return !!loadEnabled()[id];
   }
 
+  function refreshHostView() {
+    try {
+      if (!isEnabled('mec102')) {
+        if (typeof buildState !== 'undefined' && buildState && !buildState.campMode && buildState.sc >= 3) buildState.sc = 0;
+        if (typeof buildState !== 'undefined' && buildState && (buildState.campMode === 'mirkwood5' || buildState.campMode === 'mini')) buildState.campMode = 'core';
+        if (typeof lobby !== 'undefined' && lobby && !lobby.previous && lobby.sc >= 3) { lobby.sc = 0; lobby.campaign = false; }
+      }
+      if (typeof selecting !== 'undefined' && selecting && !inHub && typeof showSetup === 'function' && !duoPlaying && !lobby) showSetup();
+      else if (typeof lobby !== 'undefined' && lobby && !duoPlaying && !inHub && typeof renderLobby === 'function') renderLobby();
+    } catch {}
+  }
+
   function toggle(id) {
     const item = CATALOG.find(x => x.id === id);
     if (!item || item.required) return;
     const map = loadEnabled();
     map[id] = !map[id];
     saveEnabled(map);
+    refreshHostView();
     open(filterTab);
   }
 
   function applyPreset(kind) {
-    const map = { mec101: true };
+    const map = { mec101: true, mec102: false };
     if (kind === 'nextwave') {
       for (const id of ['mec102', 'mec103', 'mec104', 'mec105', 'mec106']) map[id] = true;
     } else if (kind === 'all') {
       for (const item of CATALOG) map[item.id] = true;
     }
     saveEnabled(map);
+    refreshHostView();
     open(filterTab);
   }
 

@@ -35,13 +35,17 @@ const Stage3D = (() => {
     75:  { color: 0x52ff8b, label: "🕷 Ungoliant's Spawn", accent: '#9effbe', shake: 0.23 },
     135: { color: 0x52ff8b, label: "🕷 Ungoliant's Swarm", accent: '#9effbe', shake: 0.23 },
     81:  { color: 0xff622e, label: '⚔ Chieftain Ufthak', accent: '#ffae85', shake: 0.2 },
-    74:  { color: 0xffb833, label: '⚔ Hummerhorns', accent: '#ffe08a', shake: 0.19 }
+    74:  { color: 0xffb833, label: '⚔ Hummerhorns', accent: '#ffe08a', shake: 0.19 },
+    157: { color: 0xff6b2b, label: '🔥 Goblin Troop', accent: '#ffb380', shake: 0.24 },
+    165: { color: 0x2ef2c2, label: '👑 Goblin Chieftain', accent: '#a8ffe8', shake: 0.27 },
+    168: { color: 0xff4029, label: '🪨 Great Cave-troll', accent: '#ff9e8f', shake: 0.26 }
   };
   const RELIC_CONFIG = {
     19: { color: 0xffd766, label: '✦ Steward of Gondor', accent: '#fff0b3' },
     20: { color: 0x6ce8ff, label: "✦ Celebrían's Stone", accent: '#c2f5ff' },
     56: { color: 0xff8a47, label: '✦ Horn of Gondor', accent: '#ffd0a8' },
-    71: { color: 0x80d4ff, label: '✦ Unexpected Courage', accent: '#d1f0ff' }
+    71: { color: 0x80d4ff, label: '✦ Unexpected Courage', accent: '#d1f0ff' },
+    167: { color: 0xffb84d, label: '🔥 Cave Torch', accent: '#ffe0a3' }
   };
   const ICONIC_EVENTS = { 48: 'feint', 64: 'testofwill', 24: 'sneak', 40: 'search', 41: 'hospitality' };
 
@@ -52,7 +56,7 @@ const Stage3D = (() => {
     42: .26, 43: .26, 44: .30, 45: .24, 46: .38, 47: .46, 48: .40,
     72: .22, 87: .44, 90: .52, 93: .36, 109: .36
   };
-  const realmNames = ['Hutan Mirkwood', 'Sungai Anduin', 'Benteng Dol Guldur'];
+  const realmNames = ['Hutan Mirkwood', 'Sungai Anduin', 'Benteng Dol Guldur', 'Reruntuhan Sumpah · Mirkwood', 'Gua Nibin-dûm'];
   const locationFxMap = {
     76:  { name: 'Great Forest Web', tag: 'Jaring Raksasa', fog: 0x08171c, fogD: 0.025, amb: 0x80a6ab, ambI: 0.9, key: 0xdff5ff, keyI: 1.55, rim: 0x7ef2ff, rimI: 1.15, mote: 0xd8f8ff, fx: 'web', tint: 0x8be8ff, tintOp: 0.14, drift: 0 },
     77:  { name: 'Mountains of Mirkwood', tag: 'Puncak Berkabut', fog: 0x0b1824, fogD: 0.029, amb: 0x7a96ad, ambI: 0.9, key: 0xd9e8ff, keyI: 1.5, rim: 0x6ea8e8, rimI: 1.1, mote: 0xcbe2ff, fx: 'crag', tint: 0x6995cc, tintOp: 0.12, drift: 0.35 },
@@ -65,7 +69,20 @@ const Stage3D = (() => {
     102: { name: 'Banks of the Anduin', tag: 'Arus Sungai', fog: 0x0a2233, fogD: 0.02, amb: 0x99cde6, ambI: 1.12, key: 0xfff0cc, keyI: 2.05, rim: 0x5cd6ff, rimI: 1.25, mote: 0xbef0ff, fx: 'banks', tint: 0x47bfff, tintOp: 0.14, drift: 0.65 },
     103: { name: 'Gladden Fields', tag: 'Rawa Berkabut', fog: 0x0c1f1e, fogD: 0.03, amb: 0x7cb0a1, ambI: 0.92, key: 0xdaf2c2, keyI: 1.48, rim: 0x70f0b4, rimI: 1.2, mote: 0x9effc8, fx: 'wisp', tint: 0x45bf94, tintOp: 0.18, drift: 0.2 },
     113: { name: 'Endless Caverns', tag: 'Gua Gelap', fog: 0x05080f, fogD: 0.034, amb: 0x566c85, ambI: 0.68, key: 0x9ebef0, keyI: 1.05, rim: 0x43d9a8, rimI: 1.0, mote: 0x70ffd2, fx: 'cavern', tint: 0x267363, tintOp: 0.16, drift: 0 },
-    114: { name: 'Tower Gate', tag: 'Gerbang Api', fog: 0x170808, fogD: 0.028, amb: 0x9c6556, ambI: 0.82, key: 0xffb68a, keyI: 1.45, rim: 0xff522e, rimI: 1.25, mote: 0xff7538, fx: 'alarm', tint: 0xff4b26, tintOp: 0.19, drift: 0 }
+    114: { name: 'Tower Gate', tag: 'Gerbang Api', fog: 0x170808, fogD: 0.028, amb: 0x9c6556, ambI: 0.82, key: 0xffb68a, keyI: 1.45, rim: 0xff522e, rimI: 1.25, mote: 0xff7538, fx: 'alarm', tint: 0xff4b26, tintOp: 0.19, drift: 0 },
+    148: { name: 'The Eaves of Mirkwood', tag: 'Tepi Hutan Terbakar', fog: 0x1a120a, fogD: 0.025, amb: 0xb08b63, ambI: 0.96, key: 0xffd7a1, keyI: 1.75, rim: 0xff8036, rimI: 1.1, mote: 0xffb36b, fx: 'alarm', tint: 0xd96b27, tintOp: 0.15, drift: 0.4 },
+    149: { name: 'Tangled Grove', tag: 'Belukar Akar', fog: 0x0a1c15, fogD: 0.028, amb: 0x7ba88a, ambI: 0.9, key: 0xdcf2cc, keyI: 1.5, rim: 0x5cd69a, rimI: 1.05, mote: 0xb3ffc8, fx: 'wisp', tint: 0x3da873, tintOp: 0.14, drift: 0.1 },
+    150: { name: 'Forest Gate', tag: 'Gerbang Fajar', fog: 0x0d211d, fogD: 0.019, amb: 0xa6ccb5, ambI: 1.12, key: 0xfff2cc, keyI: 2.05, rim: 0x99f2c8, rimI: 1.1, mote: 0xfff3b8, fx: 'gate', tint: 0xffe799, tintOp: 0.14, drift: 0 },
+    151: { name: 'Spider Den', tag: 'Sarang Laba-laba', fog: 0x08161a, fogD: 0.029, amb: 0x7aa3ab, ambI: 0.88, key: 0xd6f0ff, keyI: 1.45, rim: 0x78e8ff, rimI: 1.18, mote: 0xc2f2ff, fx: 'web', tint: 0x73d8f0, tintOp: 0.16, drift: 0 },
+    152: { name: 'Goblin Trail', tag: 'Jejak Goblin', fog: 0x1c140c, fogD: 0.024, amb: 0xa68968, ambI: 0.95, key: 0xffe0ad, keyI: 1.78, rim: 0xff8f40, rimI: 1.05, mote: 0xffca7a, fx: 'road', tint: 0xd98236, tintOp: 0.15, drift: 0.55 },
+    153: { name: 'Abandoned Camp', tag: 'Perkemahan Sunyi', fog: 0x17100b, fogD: 0.026, amb: 0x9e7a5c, ambI: 0.9, key: 0xffcf99, keyI: 1.6, rim: 0xff7733, rimI: 1.0, mote: 0xffa65c, fx: 'dust', tint: 0xc45c26, tintOp: 0.14, drift: 0.3 },
+    166: { name: 'Cracked Pillar', tag: 'Pilar Jurang', fog: 0x05141c, fogD: 0.032, amb: 0x5c8fa3, ambI: 0.78, key: 0xbdeeff, keyI: 1.35, rim: 0x3bf0c8, rimI: 1.3, mote: 0x80ffe4, fx: 'cavern', tint: 0x26b8a0, tintOp: 0.18, drift: 0 },
+    170: { name: 'Goblin Tunnels', tag: 'Lorong Gelap', fog: 0x060b12, fogD: 0.036, amb: 0x526b82, ambI: 0.65, key: 0x9cc0e6, keyI: 1.05, rim: 0x3ed49f, rimI: 1.05, mote: 0x6bffc9, fx: 'cavern', tint: 0x206e5c, tintOp: 0.18, drift: 0 },
+    171: { name: 'Lightless Passage', tag: 'Lorong Tanpa Cahaya', fog: 0x04070d, fogD: 0.04, amb: 0x45586e, ambI: 0.58, key: 0x89a8cc, keyI: 0.95, rim: 0x42b8e8, rimI: 1.0, mote: 0x63d6ff, fx: 'necro', tint: 0x1a4d73, tintOp: 0.2, drift: 0 },
+    172: { name: 'Branching Paths', tag: 'Simpang Gua', fog: 0x07131a, fogD: 0.032, amb: 0x5f8599, ambI: 0.75, key: 0xb5dcf0, keyI: 1.2, rim: 0x4ae0b8, rimI: 1.1, mote: 0x7affdc, fx: 'wisp', tint: 0x288c7a, tintOp: 0.16, drift: 0.15 },
+    173: { name: 'Collapsed Mine', tag: 'Tambang Runtuh', fog: 0x140e0a, fogD: 0.033, amb: 0x8c7561, ambI: 0.76, key: 0xe6c8a8, keyI: 1.25, rim: 0xe88940, rimI: 1.0, mote: 0xffb878, fx: 'dust', tint: 0xa66233, tintOp: 0.17, drift: 0.5 },
+    174: { name: 'Goblin Dungeon', tag: 'Penjara Bawah Tanah', fog: 0x090812, fogD: 0.034, amb: 0x6b6085, ambI: 0.72, key: 0xc4b5e6, keyI: 1.15, rim: 0x9952ff, rimI: 1.15, mote: 0xb880ff, fx: 'necro', tint: 0x5e2ea6, tintOp: 0.18, drift: 0 },
+    175: { name: 'Crumbling Stairs', tag: 'Tangga Rapuh', fog: 0x0a131c, fogD: 0.03, amb: 0x70879e, ambI: 0.82, key: 0xd1e2f2, keyI: 1.32, rim: 0x66b8ff, rimI: 1.1, mote: 0xa3d4ff, fx: 'crag', tint: 0x3b78ad, tintOp: 0.15, drift: 0.2 }
   };
   const palettes = {
     Leadership: { top: '#885ca6', base: '#38214f', dark: '#160d22', accent: '#eccdff', glow: 0xc996ff },
@@ -133,8 +150,10 @@ const Stage3D = (() => {
     img.onload = () => {
       arenaTableTex.get(sc)?.dispose();
       arenaTableTex.delete(sc);
-      if (ready && tableTopMat && activeTheme === sc) {
-        tableTopMat.map = getArenaTableTexture(sc);
+      if (ready && tableTopMat && (activeTheme === sc || (activeTheme === 3 && sc === 0 && !arenaUrls.has(3)) || (activeTheme === 4 && sc === 2 && !arenaUrls.has(4)))) {
+        arenaTableTex.get(activeTheme)?.dispose();
+        arenaTableTex.delete(activeTheme);
+        tableTopMat.map = getArenaTableTexture(activeTheme);
         tableTopMat.needsUpdate = true;
         ensureLoop();
       }
@@ -146,7 +165,8 @@ const Stage3D = (() => {
 
   function getArenaTableTexture(sc) {
     if (arenaTableTex.has(sc)) return arenaTableTex.get(sc);
-    const img = ensureArena(sc);
+    const baseSc = arenaUrls.has(sc) ? sc : (sc === 3 ? 0 : sc === 4 ? 2 : sc);
+    const img = ensureArena(baseSc);
     if (!img || !img.complete || !img.naturalWidth) return fallbackTableMap;
 
     const cv = document.createElement('canvas');
@@ -155,6 +175,13 @@ const Stage3D = (() => {
     const scale = Math.max(1536 / img.naturalWidth, 1024 / img.naturalHeight);
     const dw = img.naturalWidth * scale, dh = img.naturalHeight * scale;
     ctx.drawImage(img, (1536 - dw) / 2, (1024 - dh) / 2, dw, dh);
+    if (sc === 3 && !arenaUrls.has(3)) {
+      ctx.fillStyle = 'rgba(130, 52, 16, 0.26)';
+      ctx.fillRect(0, 0, 1536, 1024);
+    } else if (sc === 4 && !arenaUrls.has(4)) {
+      ctx.fillStyle = 'rgba(10, 74, 82, 0.32)';
+      ctx.fillRect(0, 0, 1536, 1024);
+    }
 
     // Subtle dark readability vignette so 3D cards pop sharply over the painted terrain
     const vg = ctx.createRadialGradient(768, 512, 160, 768, 512, 860);
@@ -994,7 +1021,51 @@ const Stage3D = (() => {
     dgGrp.visible = false;
     envGroup.add(dgGrp);
 
-    scenarioProps = [mirkGrp, anduinGrp, dgGrp];
+    // 3: The Oath (MEC102) — Charred Woodmen Timber & Glowing Campfire Embers
+    const oathGrp = new THREE.Group();
+    const charredMat = new THREE.MeshStandardMaterial({ color: 0x1b120d, roughness: 0.95 });
+    const emberMat = new THREE.MeshBasicMaterial({ color: 0xff7722, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+    for (const [x, z, s] of [[-11.4, -6.9, 1.1], [11.4, -6.8, 1.05], [-11.8, 5.2, 0.9], [11.8, 5.1, 0.95]]) {
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24 * s, 0.5 * s, 3.6 * s, 7), charredMat);
+      trunk.position.set(x, 1.55 * s, z);
+      trunk.rotation.z = x < 0 ? -0.22 : 0.22;
+      const ember = new THREE.Mesh(new THREE.ConeGeometry(0.24 * s, 0.72 * s, 6), emberMat);
+      ember.position.set(x * 0.9, 0.48, z * 0.9);
+      oathGrp.add(trunk, ember);
+    }
+    const oathWash = new THREE.Mesh(
+      new THREE.PlaneGeometry(14.5, 5.0),
+      new THREE.MeshBasicMaterial({ map: moteTex, color: 0xff7a2b, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+    );
+    oathWash.rotation.x = -Math.PI / 2;
+    oathWash.position.set(0, 0.025, -5.8);
+    oathGrp.add(oathWash);
+    oathGrp.visible = false;
+    envGroup.add(oathGrp);
+
+    // 4: The Caves of Nibin-Dûm (MEC102) — Subterranean Stalagmites & Glowing Dwarven Crystal Clusters
+    const nibinGrp = new THREE.Group();
+    const caveRockMat = new THREE.MeshStandardMaterial({ color: 0x162229, roughness: 0.88, metalness: 0.18 });
+    const crystalMat = new THREE.MeshBasicMaterial({ color: 0x3ef2cf, transparent: true, opacity: 0.82, blending: THREE.AdditiveBlending, depthWrite: false });
+    for (const [x, z, h] of [[-11.0, -6.4, 3.2], [11.0, -6.4, 3.1], [-11.4, 5.4, 2.5], [11.4, 5.5, 2.6], [-5.2, -7.8, 2.9], [5.2, -7.8, 2.8]]) {
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(0.62, h, 6), caveRockMat);
+      spire.position.set(x, h * 0.45, z);
+      const crys = new THREE.Mesh(new THREE.OctahedronGeometry(0.34, 0), crystalMat);
+      crys.position.set(x * 0.91, 0.65, z * 0.91);
+      crys.scale.set(0.75, 1.55, 0.75);
+      nibinGrp.add(spire, crys);
+    }
+    const nibinGlow = new THREE.Mesh(
+      new THREE.PlaneGeometry(13.0, 4.8),
+      new THREE.MeshBasicMaterial({ map: moteTex, color: 0x2de6c5, transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+    );
+    nibinGlow.rotation.x = -Math.PI / 2;
+    nibinGlow.position.set(0, 0.025, -5.9);
+    nibinGrp.add(nibinGlow);
+    nibinGrp.visible = false;
+    envGroup.add(nibinGrp);
+
+    scenarioProps = [mirkGrp, anduinGrp, dgGrp, oathGrp, nibinGrp];
     locFx.anduinRip = riverRip;
 
     // Build Dynamic Active Location FX Layer (reacts to all 12 Location cards in S.loc!)
@@ -1362,6 +1433,28 @@ const Stage3D = (() => {
       waterMesh.visible = false;
       motes.material.color.setHex(0xff8c42);
       moteDriftX = 0;
+    } else if (sc === 3) {
+      // The Oath (MEC102) — Smoky Amber Twilight over Charred Mirkwood
+      scene.background = new THREE.Color(0x140d08);
+      scene.fog = new THREE.FogExp2(0x1a1009, 0.025);
+      ambientLight.color.setHex(0xb58d68); ambientLight.intensity = 0.96;
+      keyLight.color.setHex(0xffd79e); keyLight.intensity = 1.78;
+      rimLight.color.setHex(0xff7730); rimLight.intensity = 1.12;
+      torchA.intensity = 2.6; torchB.intensity = 2.6;
+      waterMesh.visible = false;
+      motes.material.color.setHex(0xffa952);
+      moteDriftX = 0.32;
+    } else if (sc === 4) {
+      // The Caves of Nibin-Dûm (MEC102) — Subterranean Emerald-Obsidian Dwarven Cavern
+      scene.background = new THREE.Color(0x040d14);
+      scene.fog = new THREE.FogExp2(0x06131c, 0.031);
+      ambientLight.color.setHex(0x6394a8); ambientLight.intensity = 0.8;
+      keyLight.color.setHex(0xbae8ff); keyLight.intensity = 1.38;
+      rimLight.color.setHex(0x2ff2cb); rimLight.intensity = 1.2;
+      torchA.intensity = 2.9; torchB.intensity = 2.9;
+      waterMesh.visible = false;
+      motes.material.color.setHex(0x6effe0);
+      moteDriftX = 0.08;
     } else {
       // Passage Through Mirkwood — Moonlit Emerald Forest Clearing
       scene.background = new THREE.Color(0x051218);
@@ -1380,7 +1473,8 @@ const Stage3D = (() => {
       tableTopMat.needsUpdate = true;
     }
     if (typeof document !== 'undefined' && document.body?.classList) {
-      for (let i = 0; i < 3; i++) document.body.classList.toggle('arenaTex' + i, i === sc);
+      const baseTexSc = arenaUrls.has(sc) ? sc : (sc === 3 ? 0 : sc === 4 ? 2 : sc);
+      for (let i = 0; i < 3; i++) document.body.classList.toggle('arenaTex' + i, i === baseTexSc);
     }
   }
 

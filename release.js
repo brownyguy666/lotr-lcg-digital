@@ -46,9 +46,10 @@ function archiveGroup(lesson){
   const meta=mode+' · '+players+' pemain'+(file.copy?' · Salinan':'');
   const between=file.prep||file.rest;
   const chapter=between?.sc??config.sc;
-  const title=scenarios[chapter]||(chapter===3?'Kampanye selesai':'Sesi tidak dikenali');
+  const campDone=!!(between&&(between.camp?.completed||chapter>(between.camp?.mode==='mirkwood5'||between.camp?.mode==='mini'?4:2)));
+  const title=campDone?'Kampanye selesai':(scenarios[chapter]||'Sesi tidak dikenali');
   let state='Ronde '+(file.round||1);
-  if(between)state=chapter===3?'Tamat':'Persiapan bab '+(chapter+1);
+  if(between)state=campDone?'Tamat':'Persiapan bab '+(chapter+1);
   else if(file.win===true||file.outcome==='won')state='Menang';
   else if(file.win===false||file.outcome==='lost')state='Kalah';
   else if(phases[file.phase])state+=' · '+phases[file.phase];

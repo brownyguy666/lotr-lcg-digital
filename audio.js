@@ -198,15 +198,15 @@ const AudioEngine = (() => {
   function desiredTracks() {
     if (!S || inHub || (selecting && !duoPlaying)) {
       const sc = !inHub && selecting ? ((lobby ? lobby.sc : buildState?.sc ?? -1)) : -1;
-      const amb = sc === 0 ? 'amb_mirkwood' : sc === 1 ? 'amb_anduin' : sc === 2 ? 'amb_dol_guldur' : null;
+      const amb = (sc === 0 || sc === 3) ? 'amb_mirkwood' : sc === 1 ? 'amb_anduin' : (sc === 2 || sc === 4) ? 'amb_dol_guldur' : null;
       return { music: 'title_theme', ambience: amb };
     }
     const sc = S.sc || 0;
-    const amb = sc === 1 ? 'amb_anduin' : sc === 2 ? 'amb_dol_guldur' : 'amb_mirkwood';
+    const amb = sc === 1 ? 'amb_anduin' : (sc === 2 || sc === 4) ? 'amb_dol_guldur' : 'amb_mirkwood';
     if (S.phase === 5 && S.fight?.length > 0 && hasTrack('combat_bgm') && !S.end) {
       return { music: 'combat_bgm', ambience: amb };
     }
-    const bgm = sc === 1 ? 'anduin_bgm' : sc === 2 ? 'dol_guldur_bgm' : 'mirkwood_bgm';
+    const bgm = sc === 1 ? 'anduin_bgm' : (sc === 2 || sc === 4) ? 'dol_guldur_bgm' : 'mirkwood_bgm';
     return { music: bgm, ambience: amb };
   }
 
