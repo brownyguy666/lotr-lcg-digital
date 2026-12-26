@@ -201,15 +201,16 @@ function showDuo(){
  const onlineSeat=typeof OnlineCoop!=='undefined'&&OnlineCoop.active?OnlineCoop.seat:null;
  if(onlineSeat!==null)seenBy=onlineSeat;
  else if(P.p!==seenBy)return lockDuo();
- const p=seenBy,s=coop.seat(p),q=C[S.q],last=S.log.at(-1);
+ const isSpec=seenBy===-1;
+ const p=isSpec?P.p:seenBy,s=isSpec?null:coop.seat(p),q=C[S.q],last=S.log.at(-1);
  app.innerHTML=coHeader(p)+`<div class="dBoard ${S.players.length>2?'manySeats':''}">
  <div class="coMain"><div class="coStage">
  <button class="dQuest artNo${S.q} area${S.sc}" data-act="co-quest">${frame}<div class="vista"></div><small>${scenarios[S.sc]}</small><b>${q.name}</b><span>${goal()?S.progress+' / '+goal()+' kemajuan':S.q===120?'Kalahkan Ungoliant’s Spawn':'Kalahkan semua musuh'}</span><i><em style="width:${goal()?Math.min(100,100*S.progress/goal()):0}%"></em></i></button>
  <div class="stageRow"><div class="sideTitle"><b>Area ancaman</b><span>${icon('star')} ${will()} tekad</span><span>${icon('eye')} ${danger()} ancaman</span><button data-act="co-enc">Dek ${S.enc.length} · Buang ${S.ed.length}</button></div>
  ${row2([...(S.loc?[S.loc]:[]),...S.stage],S.setting?'Menunggu semua pemain siap.':'Area aman')}</div></div>
  <div class="coTeams">${S.players.map((_,j)=>coBoard(j)).join('')}</div>
- <section class="handDeck d${p}"><div class="sideTitle"><b>${icon('cards')} Tangan Pemain ${p+1} · ${s.hand.length}</b><span>${coSaved?'Tersimpan otomatis':'Penyimpanan gagal'}</span>${dBtn('lock',icon('eye')+' Tutup tangan')}</div>
- ${row2(s.hand,'Tangan kosong',true)}</section></div>
+ ${isSpec?`<section class="handDeck d0"><div class="sideTitle"><b>${icon('eye')} Mode Penonton</b><span>Tangan semua pemain dirahasiakan</span></div><div class="dRail"><small>Menyaksikan meja 3D secara langsung. Klik kartu di meja untuk melihat detail.</small></div></section>`:`<section class="handDeck d${p}"><div class="sideTitle"><b>${icon('cards')} Tangan Pemain ${p+1} · ${s.hand.length}</b><span>${coSaved?'Tersimpan otomatis':'Penyimpanan gagal'}</span>${dBtn('lock',icon('eye')+' Tutup tangan')}</div>
+ ${row2(s.hand,'Tangan kosong',true)}</section>`}</div>
  <div class="coRight d${p}"><section class="decision">${S.lostPrisoner?prisonerNotice():''}${coOptions()}</section>
  <button class="coLast" data-act="co-log"><small>${icon('log')} Riwayat dan efek ${icon('next')}</small>${S.log.slice(-3).reverse().map(l=>`<span>${attr(l.msg)}</span>`).join('')||'<span>Enam kartu awal per pemain.</span>'}</button>
  </div></div>`;
@@ -340,6 +341,7 @@ function duoJournal(){
 
 
 function animateDuo(){
+ if(seenBy===-1)return;
  const next=new Map(),anim=prefs.motion&&typeof matchMedia==='function'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
  for(let [u,c] of cache){
  let state={d:c.d,t:c.t,r:c.r,inHand:coop.seat(seenBy).hand.includes(c),power:[wp(c),atk(c),def(c),risk(c),hp(c)].join('.')};

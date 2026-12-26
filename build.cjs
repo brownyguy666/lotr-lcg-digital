@@ -22,7 +22,7 @@ for(let [family,weights] of [['Cinzel',[600]],['Alegreya',[600,700]],['Source Sa
 license+='Three.js\n'+read('./assets/vendor/three-LICENSE')+'\n';
 
 const grain=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150"><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".77" numOctaves="3"/></filter><rect width="100%" height="100%" filter="url(#grain)"/></svg>').toString('base64');
-const cssBundle=['base.css','table.css','hub.css','scenes.css','release.css','stage3d.css','online.css'].map(read).join('\n');
+const cssBundle=['base.css','table.css','hub.css','scenes.css','release.css','stage3d.css','online.css','chronicle.css'].map(read).join('\n');
 const gameScript=`const data=${JSON.stringify(require('./cards.json')).replaceAll('<','\\u003c')};
 ${read('engine.js')}
 ${read('art.js')}
@@ -36,6 +36,7 @@ ${read('release.js')}
 ${read('stage3d.js')}
 ${read('audio.js')}
 ${read('online.js')}
+${read('chronicle.js')}
 main8()`;
 const licenseComment=license.replaceAll('--','- -');
 

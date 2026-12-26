@@ -110,6 +110,7 @@ function json(data, status = 200) {
 
 function publicRoom(room) {
   const now = Date.now();
+  const specs = (room.spectators || []).filter(s => (now - (s.lastSeen || 0)) < 35000);
   return {
     code: room.code,
     ver: room.ver,
@@ -123,6 +124,9 @@ function publicRoom(room) {
       online: !!p.joined && (now - (p.lastSeen || 0)) < 25000,
       isHost: p.seat === 0
     })),
+    spectators: specs.map(s => ({ name: s.name })),
+    spectatorCount: specs.length,
+    resumeMeta: room.resumeMeta || null,
     lobby: room.lobby,
     config: room.config,
     hist: room.hist,
@@ -144,6 +148,11 @@ function findPlayerByToken(room, token) {
   return room.players.find(p => p.joined && p.token && p.token === token) || null;
 }
 
+function findSpectatorByToken(room, token) {
+  if (!token || !Array.isArray(room.spectators)) return null;
+  return room.spectators.find(s => s.token && s.token === token) || null;
+}
+
 export async function GET(request) {
   try {
     const url = new URL(request.url);
@@ -157,22 +166,33 @@ export async function GET(request) {
     const room = await store.get(code);
     if (!room) return json({ ok: false, error: 'Room tidak ditemukan atau sudah kedaluwarsa.' }, 404);
 
-    // Opportunistic lightweight presence heartbeat (at most once every 10s to keep cache writes minimal)
+    // Opportunistic lightweight presence heartbeat (players & spectators)
     if (seatParam !== null && token) {
       const seat = Number(seatParam);
-      const pl = room.players[seat];
-      if (pl && pl.joined && pl.token === token && (Date.now() - (pl.lastSeen || 0)) > 10000) {
-        pl.lastSeen = Date.now();
-        await store.set(code, room);
+      if (seat === -1) {
+        const sp = findSpectatorByToken(room, token);
+        if (sp && (Date.now() - (sp.lastSeen || 0)) > 10000) {
+          sp.lastSeen = Date.now();
+          await store.set(code, room);
+        }
+      } else {
+        const pl = room.players[seat];
+        if (pl && pl.joined && pl.token === token && (Date.now() - (pl.lastSeen || 0)) > 10000) {
+          pl.lastSeen = Date.now();
+          await store.set(code, room);
+        }
       }
     }
 
+    const now = Date.now();
+    const activeSpecs = (room.spectators || []).filter(s => (now - (s.lastSeen || 0)) < 35000).length;
     if (clientVer > 0 && room.ver === clientVer) {
       return json({
         ok: true,
         unchanged: true,
         ver: room.ver,
-        online: room.players.map(p => !!p.joined && (Date.now() - (p.lastSeen || 0)) < 25000)
+        spectatorCount: activeSpecs,
+        online: room.players.map(p => !!p.joined && (now - (p.lastSeen || 0)) < 25000)
       });
     }
 
@@ -209,6 +229,8 @@ export async function POST(request) {
           ? { seat: 0, name: hostName, token, joined: true, lastSeen: now }
           : { seat: idx, name: '', token: '', joined: false, lastSeen: 0 }
       ));
+      const resumeCfg = body.savedConfig && Array.isArray(body.savedConfig.seats) ? body.savedConfig : null;
+      const resumeHist = resumeCfg && Array.isArray(body.savedHist) ? body.savedHist : null;
       const room = {
         code,
         ver: 1,
@@ -217,10 +239,12 @@ export async function POST(request) {
         createdAt: now,
         updatedAt: now,
         players,
+        spectators: [],
         lobby,
-        config: null,
-        hist: [],
-        chat: [{ seat: 0, name: hostName, text: 'Membuka room kooperatif online.', ts: now, sys: true }]
+        config: resumeCfg,
+        hist: resumeHist || [],
+        resumeMeta: resumeCfg ? { round: Number(body.savedRound || 1), steps: (resumeHist || []).length } : null,
+        chat: [{ seat: 0, name: hostName, text: resumeCfg ? 'Membuka room lanjutan sesi tersimpan (Ronde ' + (body.savedRound || 1) + ').' : 'Membuka room kooperatif online.', ts: now, sys: true }]
       };
       await store.set(code, room);
       return json({ ok: true, code, seat: 0, token, room: publicRoom(room) });
@@ -230,6 +254,27 @@ export async function POST(request) {
     if (!code) return json({ ok: false, error: 'Kode room wajib diisi.' }, 400);
     const room = await store.get(code);
     if (!room) return json({ ok: false, error: 'Room ' + code + ' tidak ditemukan atau sudah berakhir.' }, 404);
+
+    if (op === 'watch') {
+      room.spectators = Array.isArray(room.spectators) ? room.spectators.filter(s => (now - (s.lastSeen || 0)) < 60000) : [];
+      if (body.token) {
+        const existingSp = findSpectatorByToken(room, body.token);
+        if (existingSp) {
+          existingSp.lastSeen = now;
+          if (body.name) existingSp.name = cleanName(body.name, existingSp.name);
+          await store.set(code, room);
+          return json({ ok: true, code, seat: -1, spectator: true, token: existingSp.token, room: publicRoom(room) });
+        }
+      }
+      const spToken = randomToken();
+      const spName = cleanName(body.name, 'Penonton');
+      room.spectators.push({ name: spName, token: spToken, lastSeen: now });
+      room.ver++;
+      room.updatedAt = now;
+      room.chat = [...(room.chat || []).slice(-13), { seat: -1, name: spName, text: 'Bergabung sebagai penonton 👁', ts: now, sys: true }];
+      await store.set(code, room);
+      return json({ ok: true, code, seat: -1, spectator: true, token: spToken, room: publicRoom(room) });
+    }
 
     if (op === 'join') {
       // Reconnect with existing token if matching
@@ -269,8 +314,43 @@ export async function POST(request) {
     }
 
     const actor = findPlayerByToken(room, body.token);
-    if (!actor) return json({ ok: false, error: 'Sesi pemain tidak valid untuk room ini.' }, 403);
-    actor.lastSeen = now;
+    const spectatorActor = !actor ? findSpectatorByToken(room, body.token) : null;
+    if (!actor && !spectatorActor) return json({ ok: false, error: 'Sesi pemain tidak valid untuk room ini.' }, 403);
+    if (actor) actor.lastSeen = now;
+    if (spectatorActor) spectatorActor.lastSeen = now;
+
+    if (op === 'chat') {
+      const text = String(body.text || '').trim().replace(/\s+/g, ' ').slice(0, 120);
+      if (!text) return json({ ok: false, error: 'Pesan kosong.' }, 400);
+      const senderSeat = actor ? actor.seat : -1;
+      const senderName = actor ? actor.name : (spectatorActor.name + ' 👁');
+      room.chat = [...(room.chat || []).slice(-13), { seat: senderSeat, name: senderName, text, ts: now }];
+      room.ver++;
+      room.updatedAt = now;
+      await store.set(code, room);
+      return json({ ok: true, room: publicRoom(room) });
+    }
+
+    if (op === 'leave') {
+      if (spectatorActor) {
+        room.spectators = (room.spectators || []).filter(s => s.token !== spectatorActor.token);
+      } else if (room.status === 'lobby' && actor.seat !== 0) {
+        const leftName = actor.name;
+        actor.joined = false;
+        actor.name = '';
+        actor.token = '';
+        actor.lastSeen = 0;
+        room.chat = [...(room.chat || []).slice(-13), { seat: actor.seat, name: leftName, text: 'Keluar dari lobby.', ts: now, sys: true }];
+      } else if (actor) {
+        actor.lastSeen = 0;
+      }
+      room.ver++;
+      room.updatedAt = now;
+      await store.set(code, room);
+      return json({ ok: true });
+    }
+
+    if (!actor) return json({ ok: false, error: 'Penonton hanya dapat menyaksikan meja dan mengirim chat.' }, 403);
 
     if (op === 'update_lobby') {
       if (room.status !== 'lobby') return json({ ok: false, error: 'Room sudah berjalan.' }, 409);
@@ -307,10 +387,11 @@ export async function POST(request) {
       room.status = 'playing';
       room.matchId = randomToken().slice(0, 8);
       room.config = body.config;
-      room.hist = [];
+      room.hist = Array.isArray(body.hist) ? body.hist.filter(v => Number.isInteger(v) && v >= 0) : [];
+      room.resumeMeta = null;
       room.ver++;
       room.updatedAt = now;
-      room.chat = [...(room.chat || []).slice(-13), { seat: 0, name: actor.name, text: 'Memulai permainan online!', ts: now, sys: true }];
+      room.chat = [...(room.chat || []).slice(-13), { seat: 0, name: actor.name, text: room.hist.length ? 'Melanjutkan permainan tersimpan secara online!' : 'Memulai permainan online!', ts: now, sys: true }];
       await store.set(code, room);
       return json({ ok: true, room: publicRoom(room) });
     }
@@ -340,16 +421,6 @@ export async function POST(request) {
       return json({ ok: true, room: publicRoom(room) });
     }
 
-    if (op === 'chat') {
-      const text = String(body.text || '').trim().replace(/\s+/g, ' ').slice(0, 120);
-      if (!text) return json({ ok: false, error: 'Pesan kosong.' }, 400);
-      room.chat = [...(room.chat || []).slice(-13), { seat: actor.seat, name: actor.name, text, ts: now }];
-      room.ver++;
-      room.updatedAt = now;
-      await store.set(code, room);
-      return json({ ok: true, room: publicRoom(room) });
-    }
-
     if (op === 'rematch') {
       if (actor.seat !== 0) return json({ ok: false, error: 'Hanya Host (P1) yang dapat memulai ulang atau lanjut bab.' }, 403);
       if (body.config) {
@@ -357,12 +428,14 @@ export async function POST(request) {
         room.matchId = randomToken().slice(0, 8);
         room.config = body.config;
         room.hist = [];
+        room.resumeMeta = null;
       } else if (body.lobby) {
         room.status = 'lobby';
         room.matchId = '';
         room.lobby = body.lobby;
         room.config = null;
         room.hist = [];
+        room.resumeMeta = null;
         ensureSeatSlots(room, body.lobby.seats?.length || room.count);
       } else {
         return json({ ok: false, error: 'Data ulang/bab berikutnya tidak lengkap.' }, 400);
@@ -372,23 +445,6 @@ export async function POST(request) {
       room.chat = [...(room.chat || []).slice(-13), { seat: 0, name: actor.name, text: body.config ? 'Memulai ulang skenario.' : 'Menyiapkan bab berikutnya di lobby.', ts: now, sys: true }];
       await store.set(code, room);
       return json({ ok: true, room: publicRoom(room) });
-    }
-
-    if (op === 'leave') {
-      if (room.status === 'lobby' && actor.seat !== 0) {
-        const leftName = actor.name;
-        actor.joined = false;
-        actor.name = '';
-        actor.token = '';
-        actor.lastSeen = 0;
-        room.chat = [...(room.chat || []).slice(-13), { seat: actor.seat, name: leftName, text: 'Keluar dari lobby.', ts: now, sys: true }];
-      } else {
-        actor.lastSeen = 0;
-      }
-      room.ver++;
-      room.updatedAt = now;
-      await store.set(code, room);
-      return json({ ok: true });
     }
 
     return json({ ok: false, error: 'Operasi tidak dikenal: ' + op }, 400);

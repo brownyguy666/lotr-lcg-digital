@@ -34,6 +34,12 @@
 .onTurnBadge{padding:3px 9px;border-radius:999px;font-weight:700;font-size:11px;letter-spacing:.03em}
 .onTurnBadge.mine{background:linear-gradient(135deg,#e6bc66,#b8832c);color:#09141a;box-shadow:0 0 14px rgba(242,202,116,.55)}
 .onTurnBadge.wait{background:rgba(24,52,64,.9);color:#b7dde4;border:1px solid rgba(130,196,214,.35)}
+.onTurnBadge.spec{background:rgba(48,30,72,.92);color:#e4c4ff;border:1px solid rgba(186,126,255,.48)}
+.onSpecChip{border-color:rgba(186,126,255,.5);color:#e7cfff;background:rgba(36,20,54,.8)}
+.onJoinRow{display:grid;grid-template-columns:1.25fr 1fr;gap:8px}
+.onMiniBtns{display:inline-flex;align-items:center;gap:5px}
+.onTinyBtn{padding:3px 7px;border-radius:7px;font-size:11px;font-weight:600;background:rgba(16,42,54,.9);border:1px solid rgba(226,189,120,.38);color:#f3dea8;cursor:pointer}
+.onTinyBtn:hover{border-color:#ffe08c;background:rgba(34,64,74,.96)}
 
 .coRight.onMyTurn{box-shadow:0 0 0 1px rgba(245,208,124,.75),0 14px 36px rgba(0,0,0,.55)}
 .onWaitBox{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:10px;background:rgba(8,24,33,.78);border:1px solid rgba(132,200,214,.3)}

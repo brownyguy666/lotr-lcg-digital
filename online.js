@@ -14,6 +14,7 @@ const OnlineCoop = (() => {
 
   const DEFAULT_TITLE = 'The Lord of the Rings · Solo & Kooperatif 1.0';
   let active = false;
+  let spectator = false;
   let code = '';
   let seat = 0;
   let token = '';
@@ -34,11 +35,16 @@ const OnlineCoop = (() => {
   function saveSession() {
     try {
       if (active && code && token) {
-        sessionStorage.setItem(SESSION_KEY, JSON.stringify({ code, seat, token, name: myName }));
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify({ code, seat, spectator, token, name: myName }));
       } else {
         sessionStorage.removeItem(SESSION_KEY);
       }
     } catch {}
+  }
+
+  function listSavedCoopFiles() {
+    if (typeof archiveRows !== 'function') return [];
+    return archiveRows().filter(f => f?.config && !f.config.lesson8 && !f.prep && Array.isArray(f.hist) && !f.win);
   }
 
   function readSession() {
@@ -85,14 +91,14 @@ const OnlineCoop = (() => {
     return `Pemain ${p + 1}`;
   }
 
-  function inviteUrl() {
+  function inviteUrl(watchOnly = false) {
     try {
       const u = new URL(location.href);
-      u.search = '?room=' + encodeURIComponent(code);
+      u.search = '?room=' + encodeURIComponent(code) + (watchOnly ? '&watch=1' : '');
       u.hash = '';
       return u.toString();
     } catch {
-      return 'https://lotr.alkhoirifamily.my.id/?room=' + code;
+      return 'https://lotr.alkhoirifamily.my.id/?room=' + code + (watchOnly ? '&watch=1' : '');
     }
   }
 
@@ -113,6 +119,10 @@ const OnlineCoop = (() => {
       const data = await apiGet({ code, v: room?.ver || 0, seat, token });
       if (!active) return;
       if (data.unchanged) {
+        if (typeof data.spectatorCount === 'number' && room && room.spectatorCount !== data.spectatorCount) {
+          room.spectatorCount = data.spectatorCount;
+          refreshPresenceBadges();
+        }
         if (Array.isArray(data.online) && room?.players) {
           let changed = false;
           data.online.forEach((on, i) => {
@@ -138,6 +148,11 @@ const OnlineCoop = (() => {
         dot.classList.toggle('live', !!pl.online);
       }
     });
+    for (const sp of document.querySelectorAll('[data-onspec-count]')) {
+      const n = room.spectatorCount || 0;
+      sp.textContent = '👁 ' + n + ' Penonton';
+      sp.hidden = n <= 0;
+    }
   }
 
   function checkNewChatToast(nextRoom) {
@@ -249,7 +264,7 @@ const OnlineCoop = (() => {
     </div>`;
   }
 
-  function openOnlineModal(prefillCode = '', errMsg = '') {
+  function openOnlineModal(prefillCode = '', errMsg = '', watchSuggested = false) {
     if (!canUseOnline()) {
       popup('Kooperatif Online', `<div class="onInfo">Mode Kooperatif Online memerlukan koneksi web agar pemain dari HP/laptop berbeda bisa saling terhubung.</div>
         <p>Buka versi web di <b><a href="https://lotr.alkhoirifamily.my.id" target="_blank" rel="noopener">lotr.alkhoirifamily.my.id</a></b> untuk membuat atau bergabung ke Room Online. Mode Kooperatif bergantian di 1 perangkat tetap bisa dimainkan offline di file ini.</p>
@@ -257,37 +272,57 @@ const OnlineCoop = (() => {
       return;
     }
     const existing = readSession();
+    const savedCoops = listSavedCoopFiles();
     const defName = attr(savedName() || '');
     const defCode = attr(prefillCode || '');
-    popup('Kooperatif Online · 2–4 Pemain', `
-      ${errMsg ? `<div class="onErr">${attr(errMsg)}</div>` : ''}
-      ${existing && !prefillCode ? `<div class="onInfo">Sesi terakhir ditemukan: Room <b>${attr(existing.code)}</b> (Kursi P${existing.seat + 1}). ${btn('on-rejoin', 'Sambung ulang', 'dbGold')}</div>` : ''}
+    const savedOptions = savedCoops.map((f, idx) => {
+      const scName = scenarios[f.config.sc] || 'Skenario';
+      const n = f.config.seats.length;
+      return `<option value="${idx}">${attr(scName)} · ${n}P · Ronde ${f.round || 1} (${new Date(f.time).toLocaleDateString('id-ID')})</option>`;
+    }).join('');
+    popup('Kooperatif Online · 2–4 Pemain & Penonton', `
+      ${errMsg ? `<div class="onErr">${attr(errMsg)}${watchSuggested ? ' ' + btn('on-watch', '👁 Masuk sebagai Penonton', 'dbGold') : ''}</div>` : ''}
+      ${existing && !prefillCode ? `<div class="onInfo">Sesi terakhir ditemukan: Room <b>${attr(existing.code)}</b> (${existing.spectator ? 'Penonton 👁' : 'Kursi P' + (existing.seat + 1)}). ${btn('on-rejoin', 'Sambung ulang', 'dbGold')}</div>` : ''}
       <div class="onModalGrid">
         <section class="onCard">
           <h3>Buat Room Baru</h3>
-          <p>Jadi Host (P1), atur skenario & jumlah pemain (2–4), lalu bagikan Kode Room atau link undangan.</p>
+          <p>Jadi Host (P1), atur skenario & jumlah pemain (2–4), atau lanjutkan simpanan kooperatif yang sudah ada.</p>
           <div class="onField"><label for="onHostName">Namamu</label><input id="onHostName" type="text" maxlength="22" placeholder="Mis. Aragorn / Budi" value="${defName}"></div>
           <div class="onField"><label for="onHostCount">Jumlah pemain</label>
             <select id="onHostCount"><option value="2">2 Pemain</option><option value="3">3 Pemain</option><option value="4">4 Pemain</option></select>
           </div>
+          ${savedCoops.length ? `<div class="onField"><label for="onHostSaved">Lanjutkan simpanan (opsional)</label><select id="onHostSaved"><option value="">— Permainan baru —</option>${savedOptions}</select></div>` : ''}
           ${btn('on-create', icon('globe8') + ' Buat Room Online', 'primary')}
         </section>
         <section class="onCard">
-          <h3>Gabung Room Teman</h3>
-          <p>Masukkan 6 huruf Kode Room dari Host. Tangan kartumu tetap rahasia hanya di layarmu.</p>
+          <h3>Gabung / Nonton Room</h3>
+          <p>Masukkan 6 huruf Kode Room dari Host. Pilih <b>Nonton</b> untuk menonton meja 3D secara langsung tanpa mengambil kursi.</p>
           <div class="onField"><label for="onJoinName">Namamu</label><input id="onJoinName" type="text" maxlength="22" placeholder="Mis. Legolas / Sari" value="${defName}"></div>
           <div class="onField"><label for="onJoinCode">Kode Room</label><input id="onJoinCode" class="onCodeInput" type="text" maxlength="8" placeholder="K7M4XP" value="${defCode}"></div>
-          ${btn('on-join', icon('next') + ' Gabung Room', 'dbGold')}
+          <div class="onJoinRow">${btn('on-join', icon('next') + ' Gabung Main', watchSuggested ? 'choice' : 'dbGold')}${btn('on-watch', icon('eye') + ' Nonton', watchSuggested ? 'primary' : 'choice')}</div>
         </section>
       </div>
       ${btn('v8-play', 'Kembali', 'textAction')}
     `, 'setup8');
   }
 
-  async function createRoom(hostName, count, customLobby = null) {
+  async function createRoom(hostName, count, customLobby = null, savedFile = null) {
     const cleanHost = (hostName || '').trim() || 'Pemain 1';
     storeName(cleanHost);
     let initLobby = customLobby;
+    if (savedFile?.config) {
+      const c = savedFile.config;
+      initLobby = {
+        focus: 0,
+        seats: structuredClone(c.seats),
+        sc: c.sc,
+        campaign: !!c.camp,
+        first: c.first || 0,
+        easy: !!c.easy,
+        detail: !!c.detail,
+        id: c.id
+      };
+    }
     if (!initLobby) {
       clear8();
       duoHome(false);
@@ -295,8 +330,15 @@ const OnlineCoop = (() => {
       initLobby = structuredClone(lobby);
     }
     try {
-      const res = await apiPost({ op: 'create', name: cleanHost, lobby: initLobby });
+      const payload = { op: 'create', name: cleanHost, lobby: initLobby };
+      if (savedFile?.config) {
+        payload.savedConfig = savedFile.config;
+        payload.savedHist = savedFile.hist || [];
+        payload.savedRound = savedFile.round || 1;
+      }
+      const res = await apiPost(payload);
       active = true;
+      spectator = false;
       code = res.code;
       seat = res.seat;
       token = res.token;
@@ -305,11 +347,13 @@ const OnlineCoop = (() => {
       lastChatTs = (room.chat || []).at(-1)?.ts || 0;
       saveSession();
       modal.close();
+      inHub = false;
+      document.body.classList.remove('title8');
       lobby = structuredClone(room.lobby);
       lobby.focus = 0;
       renderLobby();
       schedulePoll();
-      showToast('Room ' + code + ' siap! Bagikan kode ke temanmu.');
+      showToast(savedFile ? `Room ${code} siap melanjutkan Ronde ${savedFile.round || 1}!` : 'Room ' + code + ' siap! Bagikan kode ke temanmu.');
     } catch (err) {
       openOnlineModal('', err.message);
     }
@@ -323,6 +367,7 @@ const OnlineCoop = (() => {
     try {
       const res = await apiPost({ op: 'join', code: cleanJoinCode, name: cleanJoinName, token: savedToken || undefined });
       active = true;
+      spectator = false;
       code = res.code;
       seat = res.seat;
       token = res.token;
@@ -336,8 +381,74 @@ const OnlineCoop = (() => {
       schedulePoll();
       showToast(`Terhubung ke Room ${code} sebagai Pemain ${seat + 1}!`);
     } catch (err) {
-      openOnlineModal(cleanJoinCode, err.message);
+      const suggestWatch = /penuh|dimulai/i.test(err.message);
+      openOnlineModal(cleanJoinCode, err.message, suggestWatch);
     }
+  }
+
+  async function watchRoom(watchCode, watchName, savedToken = '') {
+    const cleanWatchCode = String(watchCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const cleanWatchName = (watchName || '').trim() || 'Penonton';
+    if (cleanWatchCode.length < 4) return openOnlineModal(cleanWatchCode, 'Masukkan 6 karakter Kode Room yang valid.', true);
+    storeName(cleanWatchName);
+    try {
+      const res = await apiPost({ op: 'watch', code: cleanWatchCode, name: cleanWatchName, token: savedToken || undefined });
+      active = true;
+      spectator = true;
+      code = res.code;
+      seat = -1;
+      token = res.token;
+      myName = cleanWatchName;
+      room = res.room;
+      lastChatTs = (room.chat || []).at(-1)?.ts || 0;
+      saveSession();
+      modal.close();
+      clear8();
+      applyRoomUpdate(room);
+      schedulePoll();
+      showToast(`Menonton Room ${code} secara langsung 👁`);
+    } catch (err) {
+      openOnlineModal(cleanWatchCode, err.message, true);
+    }
+  }
+
+  function saveOnlineSnapshot(downloadJson = false) {
+    if (!duoPlaying || !coConfig || !S) return;
+    const reward = !!(S.end?.win && S.campaign && S.sc === 2 && S.team.some(by(131)));
+    const snap = {
+      config: structuredClone(coConfig),
+      hist: [...coHist],
+      reward,
+      time: Date.now(),
+      round: S.round,
+      phase: S.phase,
+      prep: null,
+      win: S.end?.win ?? null,
+      copy: true,
+      onlineRoom: code
+    };
+    const slotId = 'lotr08-copy-' + chronicleId();
+    let savedOk = false;
+    try {
+      localStorage.setItem(slotId, JSON.stringify(snap));
+      savedOk = true;
+    } catch {}
+    if (downloadJson) {
+      try {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(snap, null, 2)], { type: 'application/json' }));
+        a.download = `lotr-online-${code}-r${S.round}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      } catch {}
+      showToast('File cadangan .json sesi online diunduh!');
+      return;
+    }
+    popup('Sesi Online Tersimpan', `
+      <div class="onInfo">${savedOk ? `Salinan <b>${scenarios[S.sc]} · Ronde ${S.round}</b> tersimpan di browser ini.` : 'Penyimpanan browser penuh, gunakan unduh file .json di bawah.'}</div>
+      <p>Kamu bisa melanjutkan sesi ini kapan saja lewat <b>Simpan / Muat</b> (lokal) atau membuka <b>Room Online baru → Lanjutkan simpanan</b> untuk main bareng teman lagi.</p>
+      ${btn('on-export-snap', 'Unduh Cadangan (.json)', 'dbGold') + btn('close', 'Kembali ke Meja', 'primary')}
+    `, 'setup8');
   }
 
   async function pushLobby() {
@@ -350,11 +461,13 @@ const OnlineCoop = (() => {
     }
   }
 
-  async function hostStartMatch(config) {
+  async function hostStartMatch(config, resumeHist = null) {
     if (!active || seat !== 0 || inFlight) return;
     inFlight = true;
     try {
-      const res = await apiPost({ op: 'start', code, token, config });
+      const payload = { op: 'start', code, token, config };
+      if (Array.isArray(resumeHist) && resumeHist.length) payload.hist = resumeHist;
+      const res = await apiPost(payload);
       if (res.room) applyRoomUpdate(res.room);
     } catch (err) {
       showToast('Gagal mulai: ' + err.message);
@@ -414,7 +527,7 @@ const OnlineCoop = (() => {
   async function leaveRoom(goHome = true) {
     stopPolling();
     const prevCode = code, prevToken = token;
-    active = false; code = ''; seat = 0; token = ''; room = null; inFlight = false; lastTurnMine = false;
+    active = false; spectator = false; code = ''; seat = 0; token = ''; room = null; inFlight = false; lastTurnMine = false;
     if (typeof document !== 'undefined') document.title = DEFAULT_TITLE;
     saveSession();
     if (prevCode && prevToken && canUseOnline()) {
@@ -435,21 +548,28 @@ const OnlineCoop = (() => {
     if (!active || !room) return '';
     const joinedCount = room.players.filter(p => p.joined).length;
     const isHost = seat === 0;
+    const specCount = room.spectatorCount || 0;
     const chips = room.players.map((pl, idx) => `
       <span class="onSeatChip ${idx === seat ? 'me' : ''} ${pl.joined ? '' : 'empty'}">
         <i class="onDot ${pl.online ? 'live' : ''}" data-ondot="${idx}"></i>
         P${idx + 1} · ${pl.joined ? attr(pl.name) : 'Menunggu...'}${pl.isHost ? ' 👑' : ''}
-      </span>`).join('');
+      </span>`).join('') + `<span class="onSeatChip onSpecChip" data-onspec-count="1" ${specCount > 0 ? '' : 'hidden'}>👁 ${specCount} Penonton</span>`;
+    const roleMsg = spectator
+      ? 'Kamu Penonton 👁 · Menunggu Host memulai permainan'
+      : room.resumeMeta
+        ? `Lanjutan Simpanan (Ronde ${room.resumeMeta.round}) · ${isHost ? 'Tunggu teman lalu lanjutkan' : 'Menunggu Host melanjutkan'}`
+        : isHost ? 'Kamu Host (P1) · Atur skenario & mulai' : `Kamu Pemain ${seat + 1} · Pilih pahlawan & dekmu`;
     return `<section class="onBanner" aria-label="Room Kooperatif Online">
       <div class="onCodeBox">
-        <div class="onCodeLabel"><small>Room Online Aktif · ${joinedCount}/${room.count} Pemain</small><b>${isHost ? 'Kamu Host (P1) · Atur skenario & mulai' : `Kamu Pemain ${seat + 1} · Pilih pahlawan & dekmu`}</b></div>
+        <div class="onCodeLabel"><small>Room Online Aktif · ${joinedCount}/${room.count} Pemain</small><b>${roleMsg}</b></div>
         <span class="onCodePill" title="Kode Room">${attr(code)}</span>
       </div>
       <div class="onSeats">${chips}</div>
       <div class="onActions">
         ${btn('on-copy-code', 'Salin Kode', 'dbGold')}
-        ${btn('on-copy-link', 'Salin Link', 'choice')}
-        ${btn('on-leave', 'Keluar Room', 'quiet')}
+        ${btn('on-copy-link', 'Link Main', 'choice')}
+        ${btn('on-copy-watch', '👁 Link Penonton', 'choice')}
+        ${btn('on-leave', 'Keluar', 'quiet')}
       </div>
     </section>`;
   }
@@ -470,33 +590,35 @@ const OnlineCoop = (() => {
     setupEl.insertAdjacentHTML('afterbegin', renderOnlineLobbyBanner());
 
     const isHost = seat === 0;
+    const isResume = !!room.resumeMeta;
     const joinedCount = room.players.filter(p => p.joined).length;
     // Update Start button label & state for Online Room
     const startBtn = app.querySelector('[data-act="co-start"]');
     if (startBtn) {
       if (isHost) {
-        const readyToStart = lobbyValid() && joinedCount >= 2;
+        const readyToStart = (isResume || lobbyValid()) && joinedCount >= 2;
         startBtn.disabled = !readyToStart;
         startBtn.innerHTML = joinedCount < 2
           ? `Menunggu pemain lain (${joinedCount}/${room.count})...`
-          : `${icon('globe8')} Mulai Online (${joinedCount}/${room.count} pemain) ${icon('next')}`;
+          : isResume
+            ? `${icon('globe8')} Lanjutkan Ronde ${room.resumeMeta.round} (${joinedCount}/${room.count}) ${icon('next')}`
+            : `${icon('globe8')} Mulai Online (${joinedCount}/${room.count} pemain) ${icon('next')}`;
       } else {
         startBtn.disabled = true;
-        startBtn.innerHTML = `Menunggu Host (P1) memulai...`;
+        startBtn.innerHTML = spectator ? `Menonton · Menunggu Host memulai...` : `Menunggu Host (P1) memulai...`;
       }
     }
 
-    // Lock Host-only controls for Guests so they don't overwrite Host's scenario/player count
-    if (!isHost) {
+    // Lock Host-only controls for Guests/Spectators (and lock roster when resuming a saved match)
+    if (!isHost || isResume) {
       for (const el of app.querySelectorAll('.playersBar button, .sceneLine button, .coLaunch .seg button, [data-act^="co-first-"]')) {
         el.disabled = true;
-        el.title = 'Diatur oleh Host (P1)';
+        el.title = isResume ? 'Terkunci pada sesi tersimpan' : 'Diatur oleh Host (P1)';
       }
-      // Also prevent guest from editing other players' heroes/decks when clicking another seat tab
-      if (lobby.focus !== seat) {
+      if (spectator || isResume || lobby.focus !== seat) {
         for (const el of app.querySelectorAll('.partyEditor .sixHeroes button[data-act^="co-choose-"], .partyEditor [data-act^="co-edit-"], .partyEditor [data-act^="co-auto-"], .partyEditor [data-act^="co-load-"], .partyEditor [data-act^="co-support-"]')) {
           el.disabled = true;
-          el.title = 'Kursi milik pemain lain';
+          el.title = spectator ? 'Mode Penonton (hanya lihat)' : isResume ? 'Terkunci pada sesi tersimpan' : 'Kursi milik pemain lain';
         }
       }
     }
@@ -506,10 +628,9 @@ const OnlineCoop = (() => {
     if (!active || !room || !duoPlaying) return;
 
     if (S?.end) {
-      // On Victory / Defeat screen in Online Mode, adapt buttons for Host vs Guest
       const pass = app.querySelector('.passScreen');
       if (pass) {
-        pass.insertAdjacentHTML('afterbegin', `<div class="onHeaderBar" style="margin-bottom:10px"><span class="onHeaderCode">🌐 ${attr(code)}</span><span>Kursi P${seat + 1}</span></div>`);
+        pass.insertAdjacentHTML('afterbegin', `<div class="onHeaderBar" style="margin-bottom:10px"><div class="onHeaderTop"><span class="onHeaderCode">🌐 ${attr(code)}</span><span>${spectator ? '👁 Penonton' : 'Kursi P' + (seat + 1)}</span></div></div>`);
         if (seat !== 0) {
           for (const b of pass.querySelectorAll('[data-act="co-next"], [data-act="co-retry"]')) {
             b.disabled = true;
@@ -520,8 +641,8 @@ const OnlineCoop = (() => {
       return;
     }
 
-    const isMine = P?.p === seat;
-    // 1. Remove irrelevant "Tutup tangan" button in Online Mode (each player has their own private device!)
+    const isMine = !spectator && P?.p === seat;
+    const specCount = room.spectatorCount || 0;
     const header = app.querySelector('.coHeader');
     if (header) {
       const lockBtn = header.querySelector('[data-act="co-lock"]');
@@ -530,16 +651,21 @@ const OnlineCoop = (() => {
     const handLockBtn = app.querySelector('.handDeck [data-act="co-lock"]');
     if (handLockBtn) handLockBtn.remove();
 
-    // 2. Customize Right Command Panel with compact Online Room Strip, My Turn vs Waiting panel & Tactical Chat
     const right = app.querySelector('.coRight');
     const decision = app.querySelector('.coRight .decision');
     if (right) {
       right.classList.toggle('onMyTurn', isMine);
-      const pills = room.players.map((pl, i) => `<span class="onSeatChip ${i === seat ? 'me' : ''} ${P?.p === i ? 'acting' : ''}"><i class="onDot ${pl.online ? 'live' : ''}" data-ondot="${i}"></i>P${i + 1}${pl.name ? ' ' + attr(pl.name.slice(0, 10)) : ''}</span>`).join('');
+      const pills = room.players.map((pl, i) => `<span class="onSeatChip ${i === seat ? 'me' : ''} ${P?.p === i ? 'acting' : ''}"><i class="onDot ${pl.online ? 'live' : ''}" data-ondot="${i}"></i>P${i + 1}${pl.name ? ' ' + attr(pl.name.slice(0, 10)) : ''}</span>`).join('')
+        + `<span class="onSeatChip onSpecChip" data-onspec-count="1" ${specCount > 0 ? '' : 'hidden'}>👁 ${specCount} Penonton</span>`;
+      const turnText = spectator ? '👁 Menonton · P' + ((P?.p ?? 0) + 1) : (isMine ? '⚡ Giliranmu' : '⏳ Giliran P' + ((P?.p ?? 0) + 1));
       right.insertAdjacentHTML('afterbegin', `<div class="onHeaderBar">
         <div class="onHeaderTop">
           <span class="onHeaderCode" title="Klik untuk salin kode" data-act="on-copy-code" style="cursor:pointer">🌐 ${attr(code)}</span>
-          <span class="onTurnBadge ${isMine ? 'mine' : 'wait'}">${isMine ? '⚡ Giliranmu' : '⏳ Giliran P' + ((P?.p ?? 0) + 1)}</span>
+          <div class="onMiniBtns">
+            <button type="button" class="onTinyBtn" data-act="on-save-local" title="Simpan sesi online ini ke browser">💾 Simpan</button>
+            <button type="button" class="onTinyBtn" data-act="on-copy-watch" title="Salin link untuk penonton">👁</button>
+            <span class="onTurnBadge ${isMine ? 'mine' : spectator ? 'spec' : 'wait'}">${turnText}</span>
+          </div>
         </div>
         <div class="onSeats">${pills}</div>
       </div>`);
@@ -547,10 +673,10 @@ const OnlineCoop = (() => {
 
     if (decision && !isMine && P) {
       decision.innerHTML = `<div class="onWaitBox">
-        <div class="onPulse"><i></i> Sinkronisasi Online · Room ${attr(code)}</div>
-        <h3>Menunggu ${attr(seatDisplayName(P.p))}</h3>
+        <div class="onPulse"><i></i> ${spectator ? 'Mode Penonton Live · Room ' + attr(code) : 'Sinkronisasi Online · Room ' + attr(code)}</div>
+        <h3>${spectator ? 'Sedang giliran ' + attr(seatDisplayName(P.p)) : 'Menunggu ' + attr(seatDisplayName(P.p))}</h3>
         <p><b>${S.setting ? 'Persiapan awal' : phases[S.phase]}</b> · ${attr(P.title)}</p>
-        <p style="font-size:12px;color:#93b6bd">Tanganmu tetap aman dan hanya terlihat di layarmu. Kamu tetap bisa klik kartu di meja untuk membaca detailnya.</p>
+        <p style="font-size:12px;color:#93b6bd">${spectator ? 'Kamu menyaksikan meja 3D secara langsung. Kartu tangan semua pemain tetap dirahasiakan.' : 'Tanganmu tetap aman dan hanya terlihat di layarmu. Kamu tetap bisa klik kartu di meja untuk membaca detailnya.'}</p>
       </div>`;
     }
 
@@ -572,7 +698,9 @@ const OnlineCoop = (() => {
     if (a === 'on-create') {
       const name = document.getElementById('onHostName')?.value || 'Pemain 1';
       const count = document.getElementById('onHostCount')?.value || '2';
-      createRoom(name, count);
+      const savedIdx = document.getElementById('onHostSaved')?.value;
+      const savedFile = savedIdx !== '' && savedIdx != null ? listSavedCoopFiles()[+savedIdx] : null;
+      createRoom(name, count, null, savedFile);
       return true;
     }
     if (a === 'on-join') {
@@ -581,13 +709,25 @@ const OnlineCoop = (() => {
       joinRoom(joinCode, name);
       return true;
     }
+    if (a === 'on-watch') {
+      const name = document.getElementById('onJoinName')?.value || savedName() || 'Penonton';
+      const watchCode = document.getElementById('onJoinCode')?.value || '';
+      watchRoom(watchCode, name);
+      return true;
+    }
     if (a === 'on-rejoin') {
       const s = readSession();
-      if (s) joinRoom(s.code, s.name, s.token);
+      if (s) {
+        if (s.spectator) watchRoom(s.code, s.name, s.token);
+        else joinRoom(s.code, s.name, s.token);
+      }
       return true;
     }
     if (a === 'on-copy-code') { copyText(code, 'Kode Room ' + code); return true; }
-    if (a === 'on-copy-link') { copyText(inviteUrl(), 'Link undangan'); return true; }
+    if (a === 'on-copy-link') { copyText(inviteUrl(false), 'Link undangan main'); return true; }
+    if (a === 'on-copy-watch') { copyText(inviteUrl(true), 'Link penonton 👁'); return true; }
+    if (a === 'on-save-local') { saveOnlineSnapshot(false); return true; }
+    if (a === 'on-export-snap') { saveOnlineSnapshot(true); return true; }
     if (a === 'on-leave') {
       popup('Keluar dari Room Online?', `<p>Kamu akan terputus dari Room <b>${attr(code)}</b>.</p>${btn('on-leave-yes', 'Keluar Room', 'primary') + btn('close', 'Batal', 'choice')}`);
       return true;
@@ -605,11 +745,13 @@ const OnlineCoop = (() => {
     if (initialUrlHandled || typeof location === 'undefined') return;
     initialUrlHandled = true;
     try {
-      const invite = new URLSearchParams(location.search).get('room');
+      const sp = new URLSearchParams(location.search);
+      const invite = sp.get('room');
+      const watchPref = sp.get('watch') === '1';
       if (invite && canUseOnline()) {
         const clean = invite.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
         if (clean.length >= 4) {
-          setTimeout(() => openOnlineModal(clean), 80);
+          setTimeout(() => openOnlineModal(clean, '', watchPref), 80);
         }
       }
     } catch {}
@@ -635,18 +777,21 @@ const OnlineCoop = (() => {
   function stats() {
     return {
       active,
+      spectator,
       code,
       seat,
       ver: room?.ver || 0,
       status: room?.status || null,
       playersJoined: room ? room.players.filter(p => p.joined).length : 0,
-      myTurn: active && duoPlaying && P?.p === seat,
+      spectatorCount: room?.spectatorCount || 0,
+      myTurn: active && !spectator && duoPlaying && P?.p === seat,
       chatCount: room?.chat?.length || 0
     };
   }
 
   return {
     get active() { return active; },
+    get spectator() { return spectator; },
     get seat() { return seat; },
     get code() { return code; },
     get room() { return room; },
@@ -654,6 +799,8 @@ const OnlineCoop = (() => {
     openOnlineModal,
     createRoom,
     joinRoom,
+    watchRoom,
+    saveOnlineSnapshot,
     pushLobby,
     hostStartMatch,
     submitMove,
@@ -743,7 +890,12 @@ if (typeof window !== 'undefined') window.OnlineCoop = OnlineCoop;
 
     // Intercept Host Start / Retry / Next Chapter -> broadcast to room
     if (op === 'start') {
-      if (OnlineCoop.seat !== 0 || !lobbyValid()) return;
+      if (OnlineCoop.seat !== 0) return;
+      if (OnlineCoop.room?.resumeMeta && OnlineCoop.room?.config) {
+        OnlineCoop.hostStartMatch(structuredClone(OnlineCoop.room.config), [...(OnlineCoop.room.hist || [])]);
+        return;
+      }
+      if (!lobbyValid()) return;
       const b = lobby;
       const camp = b.campaign ? { ...(b.camp || { log: [], fallen: [], items: [], support: !!b.gift, legacyFrom: b.gift }), penalty: penalty2() } : null;
       const config = { seats: structuredClone(b.seats), first: b.first, sc: b.sc, detail: b.detail, easy: b.easy, seed: seed(), camp, id: b.id || chronicleId() };
@@ -773,7 +925,13 @@ if (typeof window !== 'undefined') window.OnlineCoop = OnlineCoop;
       baseDuoAction(a);
       const m = modal;
       if (m && typeof m.innerHTML === 'string' && !m.innerHTML.includes('on-leave')) {
-        m.innerHTML = m.innerHTML.replace(dBtn('home', 'Rombongan baru', 'choice'), btn('on-copy-link', 'Salin link undangan', 'choice') + btn('on-leave', 'Keluar Room Online', 'choice'));
+        m.innerHTML = m.innerHTML.replace(
+          dBtn('home', 'Rombongan baru', 'choice'),
+          btn('on-save-local', '💾 Simpan Sesi Online', 'choice')
+          + btn('on-copy-link', 'Salin link main', 'choice')
+          + btn('on-copy-watch', '👁 Salin link penonton', 'choice')
+          + btn('on-leave', 'Keluar Room Online', 'choice')
+        );
       }
       return;
     }

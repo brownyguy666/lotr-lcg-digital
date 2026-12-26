@@ -1,0 +1,53 @@
+/* Hall of Fame, Official FFG Scoring Records & Achievements */
+.hofModal{max-width:min(95vw,820px)!important}
+.hofTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.hofTabs button{padding:9px 10px;border-radius:9px;background:rgba(8,22,30,.85);border:1px solid rgba(226,189,120,.28);color:#c7dcdd;font-weight:600;font-size:13px;cursor:pointer}
+.hofTabs button[aria-pressed="true"]{background:linear-gradient(135deg,#e5bc69,#b4802a);color:#121819;border-color:#ffeaaf;box-shadow:0 4px 16px rgba(235,190,94,.32)}
+
+.hofSummary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@media(max-width:640px){.hofSummary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hofStat{padding:11px 12px;border-radius:10px;background:rgba(7,20,28,.82);border:1px solid rgba(226,189,120,.26);text-align:center}
+.hofStat b{display:block;font-family:'Cinzel',Georgia,serif;font-size:24px;color:#ffe29a;line-height:1.15}
+.hofStat small{font-size:12px;color:#9fc0c6}
+
+.hofRecords{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@media(max-width:700px){.hofRecords{grid-template-columns:1fr}}
+.hofRecCard{padding:12px;border-radius:10px;background:linear-gradient(150deg,rgba(16,40,50,.88),rgba(8,20,27,.92));border:1px solid rgba(226,189,120,.34);display:flex;flex-direction:column;gap:4px}
+.hofRecCard small{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#9cc4c9}
+.hofRecCard h4{margin:0;font-family:'Cinzel',Georgia,serif;font-size:15px;color:#f5d897}
+.hofRecCard .hofScore{font-family:'Cinzel',Georgia,serif;font-size:22px;font-weight:700;color:#7effc6;margin-top:4px}
+.hofRecCard .hofMeta{font-size:12px;color:#b7d0d3;line-height:1.35}
+
+.hofAchGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:640px){.hofAchGrid{grid-template-columns:1fr}}
+.hofAch{display:flex;gap:11px;align-items:flex-start;padding:11px 12px;border-radius:10px;background:rgba(7,19,27,.72);border:1px solid rgba(255,255,255,.12);opacity:.66}
+.hofAch.done{opacity:1;background:linear-gradient(140deg,rgba(46,38,18,.78),rgba(12,28,36,.92));border-color:rgba(242,204,116,.68);box-shadow:0 6px 20px rgba(0,0,0,.32)}
+.hofBadge{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-size:20px;flex:0 0 40px;background:rgba(4,12,18,.8);border:1px solid rgba(226,189,120,.32)}
+.hofAch.done .hofBadge{background:linear-gradient(135deg,#f0ca78,#9f6d21);color:#14120c;border-color:#fff0bd;box-shadow:0 0 14px rgba(242,202,116,.45)}
+.hofAchInfo{min-width:0;flex:1}
+.hofAchInfo b{display:block;font-size:14px;color:#eef6f5}
+.hofAch.done .hofAchInfo b{color:#ffe49f}
+.hofAchInfo p{margin:2px 0 0;font-size:12px;color:#aac5c9;line-height:1.35}
+.hofAchInfo small{display:block;margin-top:4px;font-size:11px;color:#7ce8bc}
+
+.hofLogList{display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto}
+.hofRun{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-radius:9px;background:rgba(7,19,27,.82);border:1px solid rgba(255,255,255,.14)}
+.hofRun.win{border-left:3px solid #6cf2b3}
+.hofRun.loss{border-left:3px solid #ff7661}
+.hofRunTitle{font-weight:700;font-size:14px;color:#f4e6c8}
+.hofRunSub{font-size:12px;color:#a7c3c7}
+.hofPill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;margin-right:6px}
+.hofPill.win{background:rgba(36,112,78,.55);color:#98ffca;border:1px solid rgba(108,242,179,.45)}
+.hofPill.loss{background:rgba(128,36,36,.5);color:#ffb0a3;border:1px solid rgba(255,118,97,.45)}
+.hofPill.mode{background:rgba(24,54,70,.75);color:#bce6f2;border:1px solid rgba(130,196,214,.35)}
+
+.hofFoot{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid rgba(226,189,120,.22)}
+.hofFootBtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hofImportLbl{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:7px;cursor:pointer;font-size:13px;font-weight:600;background:rgba(16,42,54,.85);border:1px solid rgba(226,189,120,.38);color:#f3dca4;width:auto;margin:0}
+.hofImportLbl input{display:none}
+
+.hofToast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:95;display:flex;align-items:center;gap:12px;padding:12px 18px;border-radius:14px;background:linear-gradient(135deg,rgba(44,34,14,.96),rgba(10,24,32,.97));border:1px solid #f7d683;box-shadow:0 16px 40px rgba(0,0,0,.62),0 0 24px rgba(242,202,116,.3);color:#fff6dc;max-width:92vw;pointer-events:none;transition:opacity .3s ease,transform .3s ease}
+.hofToast .hofToastIcon{font-size:24px}
+.hofToast small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#f3cf7b}
+.hofToast b{display:block;font-family:'Cinzel',Georgia,serif;font-size:15px}
+.hofTitleBtn{margin-top:6px;width:100%}

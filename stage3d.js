@@ -1524,7 +1524,7 @@ const Stage3D = (() => {
       ? [[0, 13.4, 11.2, 0, 0, 0.7], [0, 10.4, 12.6, 0, -0.2, 1.1], [0, 17.2, 4.2, 0, 0, 0.4]]
       : [[0, 11.4, 9.8, 0, 0, 0.95], [0, 8.7, 11.0, 0, -0.1, 1.35], [0, 15.6, 3.4, 0, 0, 0.55]];
     const [px, py, pz, lx, ly, lz] = presets[camPreset] || presets[0];
-    const seatBias = duoPlaying && seenBy != null && S?.players?.length > 1
+    const seatBias = duoPlaying && seenBy != null && seenBy >= 0 && S?.players?.length > 1
       ? ((seenBy / (S.players.length - 1)) - 0.5) * 2.2
       : 0;
     const zScale = wideScale * userZoom;
@@ -1707,14 +1707,14 @@ const Stage3D = (() => {
     // Threat Dial
     dAct.group.visible = true;
     dAct.group.position.set(cfgPos.dial[0], 0.02, cfgPos.dial[1]);
-    const thr = duoPlaying ? (S.players[seenBy ?? S.first]?.threat ?? 0) : S.threat;
+    const thr = duoPlaying ? (S.players[seenBy >= 0 ? seenBy : S.first]?.threat ?? 0) : S.threat;
     dAct.targetAngle = ((thr / 50) - 0.5) * Math.PI * 1.55;
-    const dSig = `${thr}|${duoPlaying ? (seenBy ?? S.first) : 's'}`;
+    const dSig = `${thr}|${duoPlaying ? (seenBy >= 0 ? seenBy : S.first) : 's'}`;
     if (dAct.sig !== dSig) {
       dAct.sig = dSig;
       dAct.faceMat.map?.dispose();
       dAct.faceMat.map = makeBadgeTexture(
-        duoPlaying ? `Ancaman P${(seenBy ?? S.first) + 1}` : 'Ancaman',
+        duoPlaying ? `Ancaman P${(seenBy >= 0 ? seenBy : S.first) + 1}` : 'Ancaman',
         `${thr}`,
         '/ 50 batas kalah',
         thr >= 40 ? '#ff876e' : '#e8c47e',
@@ -1743,7 +1743,7 @@ const Stage3D = (() => {
     // Player Deck
     pDeck.group.visible = true;
     pDeck.group.position.set(cfgPos.deck[0], 0.01, cfgPos.deck[1]);
-    const pSeat = duoPlaying ? S.players[seenBy ?? S.first] : S;
+    const pSeat = duoPlaying ? S.players[seenBy >= 0 ? seenBy : S.first] : S;
     const pLen = pSeat?.deck?.length ?? 0;
     const pBin = (pSeat?.bin?.length ?? 0) + (pSeat?.dead?.length ?? 0);
     const ph = Math.max(0.04, Math.min(0.85, pLen * 0.016));
@@ -1751,11 +1751,11 @@ const Stage3D = (() => {
     pDeck.stack.position.y = ph / 2;
     pDeck.stack.visible = pLen > 0;
     pDeck.cap.position.y = (pLen ? ph : 0.02) + 0.02;
-    const pSig = `${pLen}|${pBin}|${duoPlaying ? (seenBy ?? S.first) : 's'}`;
+    const pSig = `${pLen}|${pBin}|${duoPlaying ? (seenBy >= 0 ? seenBy : S.first) : 's'}`;
     if (pDeck.sig !== pSig) {
       pDeck.sig = pSig;
       pDeck.capMat.map?.dispose();
-      pDeck.capMat.map = makeBadgeTexture(duoPlaying ? `Dek P${(seenBy ?? S.first) + 1}` : 'Dek Pemain', pLen, `Buang ${pBin}`, '#abd9ff');
+      pDeck.capMat.map = makeBadgeTexture(duoPlaying ? `Dek P${(seenBy >= 0 ? seenBy : S.first) + 1}` : 'Dek Pemain', pLen, `Buang ${pBin}`, '#abd9ff');
       pDeck.capMat.needsUpdate = true;
     }
 
@@ -1949,8 +1949,8 @@ const Stage3D = (() => {
       }));
     } else prisonCage.visible = false;
 
-    // PRIVACY INVARIANT: Only render active unlocked player's hand (`seenBy`)!
-    if (seenBy !== null && S.players[seenBy] && !S.end) {
+    // PRIVACY INVARIANT: Only render active unlocked player's hand (`seenBy >= 0`); Spectators (`seenBy === -1`) see ZERO hands!
+    if (seenBy !== null && seenBy >= 0 && S.players[seenBy] && !S.end) {
       const hand = S.players[seenBy].hand;
       const hn = hand.length;
       const step = hn > 1 ? Math.min(1.28, 9.4 / (hn - 1)) : 0;
@@ -1981,7 +1981,7 @@ const Stage3D = (() => {
     S.team?.forEach(c => { prevZones.set(c.u, 'team'); c.a?.forEach(a => prevZones.set(a.u, 'gear')); });
     if (duoPlaying) {
       S.players?.forEach(pl => pl.fight?.forEach(markTrapped));
-      if (seenBy !== null) {
+      if (seenBy !== null && seenBy >= 0) {
         S.players?.[seenBy]?.hand?.forEach(c => {
           prevZones.set(c.u, 'hand');
           prevHandCards.set(c.u, c);
