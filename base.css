@@ -469,3 +469,10 @@ dialog.traceModal{max-width:min(94vw,620px)}
 .heroLine h3{display:flex;align-items:center;flex-wrap:wrap;gap:2px}
 .crest.noPic:before{background:linear-gradient(120deg,var(--base),#09141c)!important}
 .crest.noPic:after,.crest.noPic .ico{display:block!important}
+.journeyMap.fiveCols{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.journeyMap.fiveCols section{padding:9px 11px;min-height:92px}
+.journeyMap.fiveCols section>div:last-child{margin-left:44px}
+.journeyMap.fiveCols h3{font-size:clamp(14px,1.25vw,18px)}
+.journeyMap.twoCols{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:960px){.journeyMap.fiveCols{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){.journeyMap.fiveCols{grid-template-columns:repeat(2,minmax(0,1fr))}.journeyMap.fiveCols section>div:last-child{margin-left:0}}

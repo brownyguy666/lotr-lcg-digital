@@ -444,6 +444,7 @@ function* leave(c,how='dead'){
  let hero=c.type==='Hero',dead=how==='dead',troll=dead&&S.trollHit===c;
  note(c.name+(dead?' gugur.':' meninggalkan permainan.'));
  if(c.i===131&&S.sc<2)finish(false,'Mendor meninggalkan permainan.');
+ if(c.i===131&&S.sc>=3)S.mendorRemoved=true;
  if(dead)for(const a of gear().filter(by(137)))applyEffect(137,()=>threat(1));
  while(c.a.length){let a=c.a.pop();clean(a);if(objective(a)||a.i===167)S.stage.push(a);else if([79,156,178,181].includes(a.i))S.ed.push(a);else if(!permanent(a))S.bin.push(a)}
  pull(S.team,c);clean(c);
@@ -847,12 +848,12 @@ function* do_use(c){
  case 186:{
  let opts=[...(S.phase===2?[opt('Turunkan ancaman 3 & buka 1 pertemuan (singkirkan)',1)]:[]),opt('Tarik 1 kartu',2)];
  let ch=opts.length===1?2:yield* ask(c.name,'Pilih efek No Time to Waste!.',opts);
- if(ch===1){threat(-3);yield* reveal();note(c.name+' disingkirkan dari permainan.');return}
+ if(ch===1){S.removedNoTime=true;threat(-3);yield* reveal();note(c.name+' disingkirkan dari permainan dan kumpulan kampanye.');return}
  draw(1);break}
  case 187:{
  let opts=[...(S.deck.length?[opt('Lihat 4 teratas, ambil 1 & susun sisanya (singkirkan)',1)]:[]),opt('Tarik 1 kartu',2)];
  let ch=opts.length===1?2:yield* ask(c.name,'Pilih efek Ranger Sense.',opts);
- if(ch===1){let top=S.deck.splice(0,4);let z=yield* pick(c.name,'Ambil 1 kartu ke tangan.',top);S.hand.push(pull(top,z));fx('draw',z);let ord=[];while(top.length>1)ord.push(pull(top,yield* pick(c.name,'Susun kembali dari atas ke bawah.',top)));S.deck.unshift(...ord,...top);note(c.name+' disingkirkan dari permainan.');return}
+ if(ch===1){S.removedRanger=true;let top=S.deck.splice(0,4);let z=yield* pick(c.name,'Ambil 1 kartu ke tangan.',top);S.hand.push(pull(top,z));fx('draw',z);let ord=[];while(top.length>1)ord.push(pull(top,yield* pick(c.name,'Susun kembali dari atas ke bawah.',top)));S.deck.unshift(...ord,...top);note(c.name+' disingkirkan dari permainan dan kumpulan kampanye.');return}
  draw(1);break}
  // MEC103-106 Events
  case 206:{
@@ -1388,7 +1389,7 @@ function init(cfg){
  let copies=easy?c.easy:c.copies;
  for(let j=0;j<copies;j++)S.enc.push(card(i))
  }});
- if(camp?.burden&&sc<=2)S.enc.push(card(camp.burden));
+ if(camp?.burden)S.enc.push(card(camp.burden));
  if(camp?.burdens?.length)for(let b of camp.burdens)S.enc.push(card(b));
  if(!sc){for(let i of [87,90])S.stage.push(pull(S.enc,S.enc.find(by(i))))}
  if(sc===2)S.enc=S.enc.filter(c=>c.i!==109&&!objective(c));
@@ -1413,6 +1414,7 @@ function* do_setup(){
  for(let [i,h] of camp.items||[]){let x=heroes().find(by(h));if(x)x.a.push(card(i))}
  yield* attach(yield* pick('Appointed by Fate','Pilih penerima tambahan 1 bekal per ronde.',heroes()),card(134));S.team.push(card(131))
  }else{
+ if((camp.reward||camp.legacy)&&!camp.mendorLost&&!S.team.some(by(131))){S.team.push(card(131));note('Mendor mendampingi rombongan dari kumpulan kampanye!')}
  for(let [i,h] of camp.items||[]){let x=heroes().find(by(h));if(x){let a=card(i);if(camp.usedBoons?.includes(i))a.campUsed=true;x.a.push(a)}}
  if(S.sc===3){
  let boonIds=[182,183,184,185].filter(id=>!gear().some(by(id)));
@@ -1471,9 +1473,9 @@ function* game(cfg){
 
 // Kampanye normal. State of a won scenario is immutable during preparation.
 function chronicleId(){return Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9)}
-function freshCamp(ids,id,legacy=false,mode='core'){
+function freshCamp(ids,id,legacy=false,mode='core',rangerLegacy=false){
  validateHeroes(ids);
- return {id,heroes:[...ids],fallen:[],penalty:0,items:[],log:[],legacy,support:legacy,burden:null,burdens:[],boons:[],usedBoons:[],prison:null,mode}
+ return {id,heroes:[...ids],fallen:[],penalty:0,items:[],log:[],legacy,...(rangerLegacy?{rangerLegacy:true}:{}),support:legacy,burden:null,burdens:[],boons:rangerLegacy?[187]:[],usedBoons:[],prison:null,mode}
 }
 function conclude(state=S){
  if(!state.cfg.camp||!state.end?.win)throw Error('Selesaikan skenario ini dahulu.');
@@ -1482,31 +1484,38 @@ function conclude(state=S){
  const startSc=camp.mode==='mini'?3:0,lastSc=(camp.mode==='mirkwood5'||camp.mode==='mini')?4:2;
  if((camp.log||[]).length!==sc-startSc)throw Error('Urutan bab tidak sesuai dengan jurnal.');
  camp.fallen=[...new Set([...camp.fallen,...dead])];
- camp.items=(camp.items||[]).filter(([,id])=>!camp.fallen.includes(id));
+ const liveIds=new Set(live.map(h=>h.i));
+ const keptRetired=(camp.items||[]).filter(([,id])=>!camp.fallen.includes(id)&&!liveIds.has(id));
+ const liveItems=live.flatMap(h=>h.a.filter(permanent).map(a=>[a.i,h.i]));
+ camp.items=sc>=1?[...keptRetired,...liveItems]:(camp.items||[]).filter(([,id])=>!camp.fallen.includes(id));
  camp.burdens=[...(camp.burdens||[])];
  camp.boons=[...(camp.boons||[])];
+ if(state.removedRanger)camp.boons=camp.boons.filter(id=>id!==187);
  camp.usedBoons=[...new Set([...(camp.usedBoons||[]),...live.flatMap(h=>h.a.filter(a=>a.campUsed).map(a=>a.i))])];
  let gained=[];
  if(sc===0){
  camp.burden=state.q===121?135:136;camp.support=true;
  gained=[132,camp.burden]
  }else if(sc===1){
- camp.items=live.flatMap(h=>h.a.filter(permanent).map(a=>[a.i,h.i]));
  const wounded=live.filter(h=>h.d===Math.max(...live.map(c=>c.d)));
  const next=(Math.imul(1664525,state.seed)+1013904223)>>>0;
  camp.prison=wounded[Math.floor(next/4294967296*wounded.length)].i;
- camp.tied=wounded.length>1;gained=camp.items.map(x=>x[0])
+ camp.tied=wounded.length>1;gained=liveItems.map(x=>x[0])
  }else if(sc===2){
  camp.reward=state.team.some(by(131));
  if(camp.reward)gained.push(131);
  if(lastSc===2)camp.completed=true;
  }else if(sc===3){
- camp.items=live.flatMap(h=>h.a.filter(permanent).map(a=>[a.i,h.i]));
- gained=camp.items.map(x=>x[0]).filter(id=>id>=182&&id<=185);
+ gained=liveItems.map(x=>x[0]).filter(id=>id>=182&&id<=185);
+ if(!camp.burdens.includes(179)){camp.burdens.push(179);gained.push(179)}
  if(state.round>=6&&!camp.burdens.includes(181)){camp.burdens.push(181);gained.push(181)}
+ if(state.mendorRemoved||((camp.reward||camp.legacy)&&!camp.mendorLost&&!state.team.some(by(131))))camp.mendorLost=true;
  }else if(sc===4){
  camp.completed=true;
- if(state.threat<40&&!camp.boons.includes(187)){camp.boons.push(187);gained.push(187)}
+ if(!camp.burdens.includes(180))camp.burdens.push(180);
+ if(!state.removedNoTime&&!camp.boons.includes(186))camp.boons.push(186);
+ if(state.threat<40&&!camp.boons.includes(187)){camp.boons.push(187);camp.rangerReward=true;gained.push(187)}
+ if(state.mendorRemoved||((camp.reward||camp.legacy)&&!camp.mendorLost&&!state.team.some(by(131))))camp.mendorLost=true;
  }
  let points=state.threat+sum(state.dead,c=>c.threat_cost)+sum(live,h=>h.d)+10*(state.round-1)-sum(state.victory,c=>c.victory_points||0);
  const chapter={sc,round:state.round,threat:state.threat,points,dead,gained,heroes:[...base],penalty:camp.penalty,stage:state.q,injuries:live.map(h=>[h.i,h.d]),cards:listFor(cfg).length,attempt:cfg.attempt||1};
@@ -1516,6 +1525,18 @@ function conclude(state=S){
  let id=base[j];ids[j]=id;camp.fallen=camp.fallen.filter(i=>i!==id);fallback.push(id)
  }
  return {camp,ids,fallback,sc:sc+1,base:[...base],list:[...listFor(cfg)],name:cfg.customName||'Dek rombongan',easy:cfg.easy,detail:!!cfg.detail}
+}
+function extendCampaignTo5(r){
+ if(!r||!r.camp||r.sc!==3||r.camp.mode==='mirkwood5')return r;
+ r.camp={...r.camp,mode:'mirkwood5',burdens:[...(r.camp.burdens||[])],boons:[...(r.camp.boons||[])],usedBoons:[...(r.camp.usedBoons||[])]};
+ delete r.camp.completed;
+ let heroPool=campaignHeroIds(r.camp);
+ r.ids=r.base.map((id,j)=>r.ids[j]==null||r.camp.fallen.includes(id)?null:id);
+ r.fallback=r.fallback||[];
+ for(let j=0;j<3;j++)if(r.ids[j]===null&&!heroPool.some(i=>!r.camp.fallen.includes(i)&&!r.ids.includes(i)&&!r.base.includes(i))){
+  let id=r.base[j];r.ids[j]=id;r.camp.fallen=r.camp.fallen.filter(i=>i!==id);r.fallback.push(id)
+ }
+ return r
 }
 function eligible(r,j){
  const hero=r.base[j],dead=r.camp.fallen.includes(hero);
@@ -1581,7 +1602,7 @@ function init2(config){
  config.seats.forEach(({ids,list,support},p)=>{
  if(!deckStatus(ids,list).ready)throw Error('Dek '+label(p)+' belum siap.');
  let a=ids.map(i=>piece(i,p));for(let h of a)h.r=+easy;S.team.push(...a);
- const deck=list.map(i=>piece(i,p));if(camp?.support&&support!==false&&sc<=2)deck.push(piece(132,p));
+ const deck=list.map(i=>piece(i,p));if(camp?.support&&support!==false)deck.push(piece(132,p));
  if(camp?.boons?.includes(187))deck.push(piece(187,p));
  shuffle(deck);S.players.push({deck,hand:deck.splice(0,6),dead:[],bin:[],iron:[],threat:sum(a,c=>c.threat_cost)+(camp?.penalty||0)+(camp?.personal?.[p]||0)})
  });
@@ -1589,7 +1610,7 @@ function init2(config){
  if(c.category!=='encounter'||!data.meta.encounter_decks[scenarios[sc]].sets.includes(c.encounter_set)||sc===2&&(i===109||(i>=115&&i<=117)))return;
  for(let j=0;j<(easy?c.easy:c.copies);j++)S.enc.push(card(i))
  });
- if(camp?.burden&&sc<=2)S.enc.push(card(camp.burden));
+ if(camp?.burden)S.enc.push(card(camp.burden));
  if(camp?.burdens?.length)for(let b of camp.burdens)S.enc.push(card(b));
  if(sc===3){
  let eaves=S.enc.find(by(148));if(eaves)S.stage.push(pull(S.enc,eaves));
@@ -1679,6 +1700,7 @@ function* leave2(c,why='dead',troll=false){
  let p=c.ctrl,s=seat(p),hero=c.type==='Hero',dead=why==='dead',scar=mine(p,gear()).filter(by(137)).length;
  tell(c.name+(dead?' gugur.':' meninggalkan permainan.'));
  if(c.i===131&&S.sc<2)win(false,'Mendor meninggalkan permainan.');
+ if(c.i===131&&S.sc>=3)S.mendorRemoved=true;
  for(let a of c.a.splice(0))drop(a);pull(S.team,c);clean(c);c.ctrl=c.owner;
  if(hero){s.dead.push(c);if(!ownH(p).length)eliminate(p)}
  else if(c.i!==131){
@@ -2082,12 +2104,12 @@ function* use2(p,c){
  case 186:{
  let opts=[...(S.phase===2?[choose('Semua ancaman −3 & buka 1 pertemuan (singkirkan)',1)]:[]),choose('Tarik 1 kartu',2)];
  let ch=opts.length===1?2:yield* ask(p,t,'Pilih efek No Time to Waste!.',opts);
- if(ch===1){for(let q of order())threat2(q,-3,t);yield* reveal2();return}
+ if(ch===1){S.removedNoTime=true;for(let q of order())threat2(q,-3,t);yield* reveal2();return}
  draw2(p,1);break}
  case 187:{
  let opts=[...(s.deck.length?[choose('Lihat 4 teratas, ambil 1 & susun sisanya (singkirkan)',1)]:[]),choose('Tarik 1 kartu',2)];
  let ch=opts.length===1?2:yield* ask(p,t,'Pilih efek Ranger Sense.',opts);
- if(ch===1){let top=s.deck.splice(0,4),z=yield* pick(p,t,'Ambil 1 kartu ke tangan.',top);s.hand.push(pull(top,z));let seq=[];while(top.length>1)seq.push(pull(top,yield* pick(p,t,'Susun kembali dari atas ke bawah.',top)));s.deck.unshift(...seq,...top);return}
+ if(ch===1){S.removedRanger=true;let top=s.deck.splice(0,4),z=yield* pick(p,t,'Ambil 1 kartu ke tangan.',top);s.hand.push(pull(top,z));let seq=[];while(top.length>1)seq.push(pull(top,yield* pick(p,t,'Susun kembali dari atas ke bawah.',top)));s.deck.unshift(...seq,...top);return}
  draw2(p,1);break}
  // MEC103-106 Events
  case 206:{
@@ -2585,7 +2607,7 @@ function* opening(config){
  const {camp,sc}=config;
  if(!sc){for(let i of [87,90])S.stage.push(pull(S.enc,S.enc.find(by(i))));shuffle(S.enc)}
  if(camp){
- if(sc<=2){let m=piece(131,S.first);S.team.push(m)}
+ if(sc<=2||((camp.reward||camp.legacy)&&!camp.mendorLost)){let m=piece(131,S.first);S.team.push(m)}
  for(let [i,id] of camp.items||[]){let h=heroes().find(by(id));if(h){let a=card(i);if(camp.usedBoons?.includes(i))a.campUsed=true;yield* attach2(h,a)}}
  if(sc===2)yield* attach2(yield* pick(S.first,'Appointed by Fate','Pilih satu pahlawan untuk menerima bekal tambahan.',heroes()),card(134));
  if(sc===3){
@@ -2648,23 +2670,31 @@ function summary(){
  if(!S.end?.win||!S.cfg.camp)throw Error('Kampanye belum menang.');
  let c=structuredClone(S.cfg.camp),dead=S.players.flatMap(x=>x.dead.map(h=>h.i));
  c.log.push({sc:S.sc,round:S.round,dead,stage:S.q,threat:S.players.map(x=>x.threat),penalty:c.penalty,heroes:S.cfg.seats.map(x=>x.ids),points:S.players.reduce((n,s)=>n+s.threat+sum(s.dead,h=>h.threat_cost),0)+sum(heroes(),h=>h.d)+10*(S.round-1)-victory()});
- c.fallen.push(...dead);c.items=(c.items||[]).filter(([,i])=>!dead.includes(i));
+ c.fallen.push(...dead);
+ const liveIds=new Set(heroes().map(h=>h.i));
+ const keptRetired=(c.items||[]).filter(([,i])=>!c.fallen.includes(i)&&!liveIds.has(i));
+ const liveItems=heroes().flatMap(h=>h.a.filter(permanent).map(a=>[a.i,h.i]));
+ c.items=S.sc>=1?[...keptRetired,...liveItems]:(c.items||[]).filter(([,i])=>!dead.includes(i));
  c.burdens=[...(c.burdens||[])];c.boons=[...(c.boons||[])];
+ if(S.removedRanger)c.boons=c.boons.filter(id=>id!==187);
  c.usedBoons=[...new Set([...(c.usedBoons||[]),...heroes().flatMap(h=>h.a.filter(a=>a.campUsed).map(a=>a.i))])];
  if(!S.sc){c.support=true;c.burden=S.q===121?135:136}
  if(S.sc===1){
- c.items=heroes().flatMap(h=>h.a.filter(permanent).map(a=>[a.i,h.i]));
  let a=heroes().filter(h=>h.d===Math.max(...heroes().map(x=>x.d)));
  c.prison=a[Math.floor(((Math.imul(1664525,S.seed)+1013904223)>>>0)/4294967296*a.length)].i
  }
  if(S.sc===2)c.reward=S.team.some(by(131));
  if(S.sc===3){
- c.items=heroes().flatMap(h=>h.a.filter(permanent).map(a=>[a.i,h.i]));
- if(S.round>=6&&!c.burdens.includes(181))c.burdens.push(181)
+ if(!c.burdens.includes(179))c.burdens.push(179);
+ if(S.round>=6&&!c.burdens.includes(181))c.burdens.push(181);
+ if(S.mendorRemoved||((c.reward||c.legacy)&&!c.mendorLost&&!S.team.some(by(131))))c.mendorLost=true
  }
  if(S.sc===4){
  c.completed=true;
- if(Math.max(...S.players.map(s=>s.threat))<40&&!c.boons.includes(187))c.boons.push(187)
+ if(!c.burdens.includes(180))c.burdens.push(180);
+ if(!S.removedNoTime&&!c.boons.includes(186))c.boons.push(186);
+ if(Math.max(...S.players.map(s=>s.threat))<40&&!c.boons.includes(187)){c.boons.push(187);c.rangerReward=true}
+ if(S.mendorRemoved||((c.reward||c.legacy)&&!c.mendorLost&&!S.team.some(by(131))))c.mendorLost=true
  }
  return c
 }

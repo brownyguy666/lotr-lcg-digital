@@ -233,7 +233,9 @@ function save(){
  let active=cfg?.camp?.id,session={cfg,hist,sound,time:Date.now(),round:S.round,phase:S.phase,win:S.end?.win??null};
  try{
  if(!duoPlaying)localStorage.removeItem('lotr08-active');if(active){
- const bookmark={...session,reward:!!(S.end?.win&&S.sc===2&&S.team.some(by(131))),time:Date.now(),round:S.round,phase:S.phase,rest,editor:editRest?restDraft:null,outcome:S.end?.win===true?'won':S.end?'lost':'playing'};
+ const reward=!!((S.end?.win&&S.sc===2&&S.team.some(by(131)))||cfg.camp?.reward||rest?.camp?.reward);
+ const rangerReward=!!((S.end?.win&&S.sc===4&&S.threat<40)||cfg.camp?.rangerReward||rest?.camp?.rangerReward);
+ const bookmark={...session,reward,rangerReward,time:Date.now(),round:S.round,phase:S.phase,rest,editor:editRest?restDraft:null,outcome:S.end?.win===true?'won':S.end?'lost':'playing'};
  localStorage.setItem(journeyPrefix+active,JSON.stringify(bookmark));
  localStorage.setItem('lotr09-current-campaign',active)
  }else if(cfg){
@@ -254,7 +256,7 @@ function resumeStory(file){
  P=replayChoices(it,P,hist);
  checkRestoredGame(file);
  rest=file.rest;showRest(false);
- if(file.editor&&rest.sc<3){openRestEditor(file.editor);ed.dirty=true}
+ if(file.editor&&rest.sc<=campLastSc(rest.camp)){openRestEditor(file.editor);ed.dirty=true}
  save();return
  }
  start(file.cfg,file.hist,file)
@@ -278,7 +280,7 @@ function archives(){
 function journeyMap(sc,camp){
  let start=campStartSc(camp),last=campLastSc(camp),idxs=[];
  for(let i=start;i<=last;i++)idxs.push(i);
- return `<div class="journeyMap">${idxs.map((i,k)=>`<section class="area${i} ${sc===i?'current':sc>i?'past':''}"><div class="vista"><span>${icon(sc>i?'check':sceneBrief[i][3])}</span></div><div><small>Bab ${k+1} · ${sc>i?'Selesai':sc===i?'Berikutnya':'Menanti'}</small><h3>${scenarios[i]}</h3></div></section>`).join('')}</div>`
+ return `<div class="journeyMap ${idxs.length===5?'fiveCols':idxs.length===2?'twoCols':''}">${idxs.map((i,k)=>`<section class="area${i} ${sc===i?'current':sc>i?'past':''}"><div class="vista"><span>${icon(sc>i?'check':sceneBrief[i][3])}</span></div><div><small>Bab ${k+1} · ${sc>i?'Selesai':sc===i?'Berikutnya':'Menanti'}</small><h3>${scenarios[i]}</h3></div></section>`).join('')}</div>`
 }
 function journalRows(c){
  let start=campStartSc(c);
@@ -292,11 +294,11 @@ function journalRows(c){
 function poolText(c){
  let text=[];
  if(c.support)text.push([132,c.include===false?'Tersedia di jurnal (tidak dimasukkan ke dek).':'Bantuan (+1 kartu ekstra di dek, tidak mengurangi batas 50 kartu).']);
- if(c.burden)text.push([c.burden,'Beban (masuk ke dek pertemuan bab berikutnya).']);
- for(let b of c.burdens||[])text.push([b,'Beban Kampanye Dark of Mirkwood (masuk ke dek pertemuan).']);
- for(let b of c.boons||[])text.push([b,'Bantuan Kampanye Dark of Mirkwood (masuk ke dek pemain).']);
- for(let [id,h] of c.items||[])text.push([id,'Permanen · '+C[h].name+((rest?.ids||c.heroes).includes(h)?'':' · Tidak ikut bab ini')]);
- if(c.reward)text.push([131,'Hadiah kampanye berikutnya karena Mendor bertahan sampai akhir.']);
+ if(c.burden)text.push([c.burden,'Beban Core (tetap masuk ke dek pertemuan bab-bab berikutnya).']);
+ for(let b of c.burdens||[])text.push([b,'Beban Dark of Mirkwood (masuk ke dek pertemuan bab berikutnya).']);
+ for(let b of c.boons||[])text.push([b,b===187?'Bantuan Dark of Mirkwood (+1 kartu ekstra di dek & bisa dibawa ke kampanye berikutnya).':'Bantuan Dark of Mirkwood dalam kumpulan kampanye.']);
+ for(let [id,h] of c.items||[])text.push([id,'Permanen · '+C[h].name+(c.usedBoons?.includes(id)?' · Aksi 1×/kampanye sudah dipakai':'')+((rest?.ids||c.heroes).includes(h)?'':' · Tidak ikut bab ini')]);
+ if(c.reward||c.legacy)text.push([131,c.mendorLost?'Mendor telah meninggalkan permainan dan disingkirkan dari kumpulan kampanye.':c.mode==='mirkwood5'&&!c.completed?'Mendor bertahan di Dol Guldur dan mendampingi rombongan ke Bab 4–5!':'Hadiah kampanye berikutnya karena Mendor bertahan sampai akhir.']);
  return text.map(([i,d])=>`<div class="poolItem">${icon(i===137||i===c.burden||(c.burdens||[]).includes(i)?'eye':'star')}<div><b>${C[i].name}</b><span>${d}</span><p class="subtle">${plain(C[i].effect_summary)}</p></div></div>`).join('')||'<p class="subtle">Hasil bab pertama menentukan bantuan dan beban.</p>'
 }
 function campaignResolutionText(last){
@@ -306,8 +308,9 @@ function campaignResolutionText(last){
   return `<div class="hint"><b>Resolusi Bab 1:</b> Kalian menyelamatkan Mendor dan memperoleh bantuan <b>Mendor’s Support</b>. ${burdenNote}</div>`
  }
  if(last.sc===1)return `<div class="hint"><b>Resolusi Bab 2:</b> Mendor bertahan menuju Dol Guldur. Pahlawan dengan luka terbanyak di akhir bab dicatat sebagai tawanan pada Bab 3.</div>`;
- if(last.sc===3)return `<div class="hint"><b>Resolusi The Oath:</b> ${last.round>=6?'Karena selesai dalam '+last.round+' ronde (≥ 6), beban <b>Guilty Conscience</b> ditambahkan ke dek pertemuan bab berikutnya.':'Selesai cepat dalam '+last.round+' ronde (< 6) — terhindar dari beban Guilty Conscience!'}</div>`;
- if(last.sc===4)return `<div class="hint"><b>Resolusi The Caves of Nibin-dûm:</b> ${last.threat<40?'Ancaman akhir '+last.threat+' (< 40) — mendapatkan bantuan <b>Ranger Sense</b>!':'Para tawanan berhasil diselamatkan!'}</div>`;
+ if(last.sc===2)return `<div class="hint"><b>Resolusi Bab 3 (Escape from Dol Guldur):</b> ${last.gained?.includes(131)?'<b>Mendor</b> bertahan hidup hingga akhir dan akan terus mendampingi rombongan ke <b>The Oath (Bab 4)</b>!':'Mendor tidak bertahan di Dol Guldur sehingga tidak ikut masuk di Bab 4.'} Seluruh hero, penalti, <b>Valor/Scarred</b>, dan beban Core tetap terbawa ke <b>The Dark of Mirkwood</b>!</div>`;
+ if(last.sc===3)return `<div class="hint"><b>Resolusi Bab 4 (The Oath):</b> <b>Stalking Goblin</b> & <b>Adaptation Boon</b> tercatat di kumpulan kampanye. ${last.round>=6?'Karena selesai dalam '+last.round+' ronde (≥ 6), beban <b>Guilty Conscience</b> juga ditambahkan ke dek pertemuan Bab 5.':'Selesai cepat dalam '+last.round+' ronde (< 6) — terhindar dari beban Guilty Conscience!'}</div>`;
+ if(last.sc===4)return `<div class="hint"><b>Resolusi Bab 5 (The Caves of Nibin-dûm):</b> ${last.threat<40?'Ancaman akhir '+last.threat+' (< 40) — mendapatkan bantuan <b>Ranger Sense</b> untuk kumpulan kampanye & kampanye berikutnya!':'Para tawanan berhasil diselamatkan!'}</div>`;
  return ''
 }
 function openJournal(){
@@ -333,17 +336,20 @@ function showRest(persist=true){
  document.body.classList.remove('editing');document.body.classList.add('settingUp','camping');
  if(persist)save();
  let r=rest,c=r.camp,start=campStartSc(c),lastSc=campLastSc(c),final=c.completed||r.sc>lastSc,base=r.base,ids=r.ids,missing=ids.includes(null),last=c.log.at(-1),pen=final?c.penalty:penaltyFor(r);
+ let canExtend=final&&r.sc===3&&c.mode!=='mirkwood5'&&mec102Active();
  let valid=!final&&!missing?deckStatus(ids,r.list):null;
  buildState={ids:[...ids],step:2,sc:r.sc,campMode:c.mode||'core',style:'custom',detail:r.detail,easy:r.easy,custom:{list:[...r.list],name:r.name}};
- app.innerHTML=`<header class="dbHead">${btn('jr-home',icon('undo')+'Beranda','quiet')}<h1>${c.mode==='mini'?'Mini-Kampanye Dark of Mirkwood':'Kampanye Mirkwood'}</h1>
+ app.innerHTML=`<header class="dbHead">${btn('jr-home',icon('undo')+'Beranda','quiet')}<h1>${c.mode==='mini'?'Mini-Kampanye Dark of Mirkwood':c.mode==='mirkwood5'?'Kampanye Mirkwood Paths · 5 Bab':'Kampanye Mirkwood'}</h1>
  ${btn('jr-book',icon('book')+'Jurnal','quiet')+btn('jr-save',icon('check')+'Simpan','quiet')}</header>
  <div class="journey">
  ${journeyMap(r.sc,c)}
  <div class="journeyTitle"><div><div class="cap">${scenarios[last.sc]} selesai · Skor ${last.points}</div><h1>${final?'Kampanye selesai':'Siapkan rombongan'}</h1></div>
  <span class="${saved?'dbOK':'dbWarn'}">${saved?'Progres tersimpan di browser':'Gagal menyimpan. Periksa ruang browser.'}</span></div>
  ${final?`<div class="deckGrid"><section class="deckPane"><div class="cap">${c.log.length} kemenangan · Skor total ${sum(c.log,x=>x.points)}</div>${journalRows(c)}</section>
- <section class="deckPane"><h3>Akhir perjalanan</h3><p>${c.mode==='mini'?'Kalian telah menuntaskan The Oath dan The Caves of Nibin-dûm!':c.reward?'Mendor masih bersama rombongan. Mendor’s Support bisa dipilih sejak bab pertama kampanye berikutnya.':'Mendor meninggalkan meja. Tidak ada bantuan tambahan untuk kampanye berikutnya.'}</p>
- <p>Gugur · ${partyNames(c.fallen)||'Tidak ada'}</p>${poolText(c)}${btn('jr-home','Kembali ke beranda','primary')}</section></div>`:
+ <section class="deckPane"><h3>Akhir perjalanan</h3><p>${c.mode==='mini'?'Kalian telah menuntaskan The Oath dan The Caves of Nibin-dûm!':c.mode==='mirkwood5'?'Luar biasa! Seluruh 5 bab Kampanye Mirkwood Paths (Core + The Dark of Mirkwood) telah dituntaskan! '+(c.reward&&!c.mendorLost?'Mendor bertahan dan bisa dibawa ke kampanye berikutnya. ':'')+(c.rangerReward?'Bantuan Ranger Sense juga terbuka untuk kampanye berikutnya!':''):c.reward?'Mendor masih bersama rombongan. Mendor’s Support bisa dipilih sejak bab pertama kampanye berikutnya.':'Mendor meninggalkan meja. Tidak ada bantuan tambahan untuk kampanye berikutnya.'}</p>
+ <p>Gugur · ${partyNames(c.fallen)||'Tidak ada'}</p>${poolText(c)}
+ ${canExtend?`<div class="hint"><b>📦 Ekspansi The Dark of Mirkwood (MEC102) aktif!</b> Teruskan progres, pahlawan, Valor/Scarred, Mendor, dan beban dari Bab 1–3 ini langsung ke <b>Bab 4: The Oath</b> & <b>Bab 5: The Caves of Nibin-dûm</b>!</div>${btn('jr-extend5',icon('flag')+'Lanjutkan ke The Dark of Mirkwood (Bab 4–5)'+icon('next'),'dbGold')}`:''}
+ ${btn('jr-home','Kembali ke beranda','primary')}</section></div>`:
  `<div class="deckGrid"><section class="deckPane">
  <div class="countRow"><h3>Pahlawan</h3><span>Penalti +${pen}</span></div>
  ${ids.map((i,j)=>{
@@ -354,16 +360,17 @@ function showRest(persist=true){
  <p class="subtle">Ganti semua yang gugur. Satu pahlawan lain boleh diganti secara sukarela. Setiap penggantian menambah 1 ancaman awal hingga kampanye berakhir.</p>
  ${c.prison!=null&&r.sc===2?`<div class="hint">Tawanan · ${C[c.prison].name}${c.tied?' (undian)':''}. ${ids.includes(c.prison)?'Perlengkapannya tertutup sampai ia dibebaskan.':'Ia tidak ikut. Permainan akan mengundi tawanan dari tim baru.'}</div>`:''}
  </section>
- <section class="deckPane"><div class="countRow"><h3>Dek · ${r.list.length} kartu${c.support&&c.include!==false&&r.sc<=2?' (+1 Mendor’s Support)':''}</h3>${btn('jr-list','Lihat isi '+icon('next'),'textAction')}</div>
+ <section class="deckPane"><div class="countRow"><h3>Dek · ${r.list.length} kartu${c.support&&c.include!==false?' (+1 Mendor’s Support)':''}${c.boons?.includes(187)?' (+1 Ranger Sense)':''}</h3>${btn('jr-list','Lihat isi '+icon('next'),'textAction')}</div>
  <p class="subtle">${missing?'Lengkapi rombongan sebelum menyunting dek.':valid.message+' · '+attr(r.name)}</p>
  ${valid?.outside.length?`<p class="dbWarn">${valid.outside.length} jenis kartu di luar bidang tim ini. Periksa sumber bekalnya.</p>`:''}
  <div class="restTools"><button data-act="jr-edit" class="dbGold" ${missing?'disabled':''}>${icon('cards')}Edit dek</button><button class="quiet" data-act="jr-auto" ${missing?'disabled':''}>Susun otomatis</button></div>
  ${campaignResolutionText(last)}
  <div class="cap">Bantuan dan beban</div>
- ${c.support&&r.sc<=2?btn('jr-support',c.include===false?'Sertakan bonus Mendor’s Support (+1 kartu ekstra)':'Lepas bonus Mendor’s Support dari dek','textAction'):''}
+ ${c.support?btn('jr-support',c.include===false?'Sertakan bonus Mendor’s Support (+1 kartu ekstra)':'Lepas bonus Mendor’s Support dari dek','textAction'):''}
+ ${r.sc>=3&&c.support&&c.include!==false&&!c.reward&&!c.legacy?'<p class="subtle">Catatan: Mendor tidak bertahan di Dol Guldur, jadi Mendor’s Support bisa dilepas dari dek jika diinginkan.</p>':''}
  ${poolText(c)}
  </section></div>
- <div class="journeyGo"><div><b>${missing?'Pilih pengganti dahulu':'Ancaman awal '+squadThreat(ids)+' + '+pen+' = '+(squadThreat(ids)+pen)}</b><small>${r.easy?'Mudah (+1 bekal awal per hero)':'Standar'} · Ancaman, luka, dan bekal diatur ulang sesuai aturan resmi kampanye.${r.sc<2?' Mendor ikut masuk — jika ia meninggalkan permainan, kampanye kalah.':''}</small></div>
+ <div class="journeyGo"><div><b>${missing?'Pilih pengganti dahulu':'Ancaman awal '+squadThreat(ids)+' + '+pen+' = '+(squadThreat(ids)+pen)}</b><small>${r.easy?'Mudah (+1 bekal awal per hero)':'Standar'} · Ancaman, luka, dan bekal diatur ulang sesuai aturan resmi kampanye.${r.sc<2?' Mendor ikut masuk — jika ia meninggalkan permainan, kampanye kalah.':r.sc===3?' Persiapan The Oath: pilih 1 Adaptation Boon permanen & kocok Stalking Goblin ke dek pertemuan.':r.sc===4?' Persiapan Nibin-dûm: No Time to Waste! masuk tangan awal & Shiny Distraction ke dek pertemuan. Ancaman < 40 memberi Ranger Sense!':''}</small></div>
  <button class="primary" data-act="jr-go" ${!valid?.ready?'disabled':''}>Mulai bab ${r.sc-start+1}${icon('next')}</button></div>`}
  </div>`;
  window.scrollTo(0,0)
@@ -391,7 +398,12 @@ function journalAction(a){
  if(a==='save'){save();return popup(saved?'Kampanye tersimpan':'Penyimpanan gagal',`<p>${saved?'Buka Kampanye saya untuk melanjutkan dari sini. Ekspor jika ingin berpindah browser atau memakai versi offline.':'Periksa izin dan ruang penyimpanan browser. Biarkan tab ini terbuka.'}</p>${btn('jr-backup','Ekspor kampanye (.json)','choice')+btn('close','Kembali','primary')}`)}
  if(a==='home'){save();rest=null;editRest=false;cfg=null;P=null;it=null;hist=[];document.body.classList.remove('camping');configPage();return}
  if(a==='next'){rest=conclude();rest.camp.history=[...(cfg.camp.history||[]),encodeChapter(cfg,hist)];return showRest()}
- if(a==='beginLegacy'||a==='beginNormal'){modal.close();return beginCampaign(a==='beginLegacy',buildState.legacyFrom)}
+ if(a==='extend5'){
+  if(!rest&&S?.end?.win&&S.sc===2&&cfg?.camp){rest=conclude();rest.camp.history=[...(cfg.camp.history||[]),encodeChapter(cfg,hist)]}
+  if(rest&&rest.sc===3){extendCampaignTo5(rest);return showRest()}
+  return
+ }
+ if(a==='beginLegacy'||a==='beginNormal'){modal.close();return beginCampaign(a==='beginLegacy',buildState.legacyFrom,a==='beginLegacy'&&!!buildState.rangerLegacy)}
  if(!rest||rest.camp?.completed||rest.sc>campLastSc(rest.camp))return;
  if(a.startsWith('seat-'))return restChoice(+a.split('-')[1]);
  if(a.startsWith('pick-')){let [,j,i]=a.split('-');chooseMember(rest,+j,+i);return showRest()}
@@ -403,14 +415,20 @@ function journalAction(a){
  if(a==='go'){const next=nextConfig(rest,seed());start(next)}
  }catch(e){popup('Periksa kampanye','<p>'+attr(e.message)+'</p>'+btn('close','Tutup','choice'))}
 }
-function beginCampaign(legacy=false,legacyFrom=null){
+function beginCampaign(legacy=false,legacyFrom=null,rangerLegacy=false){
  let b=buildState,ids=[...b.ids],mode=b.campMode||'core',startSc=mode==='mini'?3:0;
- start(setupRoster({party:ids,build:b.style,...(b.style==='custom'?{list:[...currentDeck()],customName:b.custom.name}:{}),sc:startSc,easy:b.easy,detail:b.detail,seed:seed(),camp:{...freshCamp(ids,chronicleId(),legacy,mode),legacyFrom},attempt:1}))
+ start(setupRoster({party:ids,build:b.style,...(b.style==='custom'?{list:[...currentDeck()],customName:b.custom.name}:{}),sc:startSc,easy:b.easy,detail:b.detail,seed:seed(),camp:{...freshCamp(ids,chronicleId(),legacy,mode,rangerLegacy),legacyFrom},attempt:1}))
 }
 function beginJourney(){
- let files=campaignCopies(),unlocked=files.find(f=>(f.rest?.camp.reward||f.reward)&&!files.some(y=>y.cfg.camp.legacyFrom===f.cfg.camp.id));buildState.legacyFrom=unlocked?.cfg.camp.id;
+ let files=campaignCopies();
+ let unlockedMendor=files.find(f=>(f.rest?.camp?.reward||f.reward)&&!files.some(y=>y.cfg.camp.legacyFrom===f.cfg.camp.id));
+ let unlockedRanger=files.find(f=>(f.rest?.camp?.rangerReward||f.rangerReward)&&!files.some(y=>y.cfg.camp.legacyFrom===f.cfg.camp.id));
+ let unlocked=unlockedMendor||unlockedRanger;
+ buildState.legacyFrom=unlocked?.cfg.camp.id;
+ buildState.rangerLegacy=!!unlockedRanger;
  if(!unlocked)return beginCampaign();
- popup('Hadiah kampanye sebelumnya','<p>Mendor kembali. Kamu boleh menyertakan satu Mendor’s Support sejak bab pertama. Kesempatan ini berlaku untuk kampanye berikutnya saja. Kartu bantuan ini tidak mengurangi jumlah kartu dek biasa.</p>'+btn('jr-beginLegacy','Sertakan bantuan','primary')+btn('jr-beginNormal','Mulai tanpa bantuan','choice'))
+ let gifts=[unlockedMendor?'<b>Mendor & Mendor’s Support</b>':'',unlockedRanger?'<b>Ranger Sense</b>':''].filter(Boolean).join(' serta ');
+ popup('Hadiah kampanye sebelumnya',`<p>Hadiah dari kampanye sebelumnya tersedia: ${gifts}. Kamu boleh menyertakannya sejak bab pertama. Kesempatan ini berlaku untuk kampanye berikutnya saja dan tidak mengurangi batas kartu dek biasa.</p>`+btn('jr-beginLegacy','Sertakan bantuan','primary')+btn('jr-beginNormal','Mulai tanpa bantuan','choice'))
 }
 
 function play(k){
@@ -509,7 +527,12 @@ function guide(){
  <p>Aksi tersedia lewat kartu berpendar dan tombol Kemampuan. Respons muncul saat terpicu. Beberapa manfaat langsung, seperti bekal Glóin dan kemajuan Legolas, diterapkan otomatis. Urungkan mengembalikan pilihan terakhir, termasuk kartu yang sudah terbuka.</p>
  <p>Permainan solo berdasarkan panduan dan ringkasan kartu yang kamu berikan. Beberapa kesempatan aksi antarlangkah digabung. Kampanye menyimpan progres setiap selesai memilih. Ganti pahlawan gugur dan sunting dek di antara bab. Setiap penggantian, termasuk satu pertukaran sukarela per jeda, menambah 1 ancaman awal untuk sisa kampanye.</p>`)
 }
-function activeList(){return cfg.camp?.support&&cfg.camp.include!==false?[...listFor(cfg),132]:listFor(cfg)}
+function activeList(){
+ let l=[...listFor(cfg)];
+ if(cfg.camp?.support&&cfg.camp.include!==false)l.push(132);
+ if(cfg.camp?.boons?.includes(187))l.push(187);
+ return l
+}
 function menu(){
  popup('Menu permainan',`<div class="cap">${cfg.camp?'Kampanye':'Solo'} · ${S.easy?'Mudah':'Standar'}</div><h3>${scenarios[S.sc]}</h3><p>${deckTitle(cfg)} · Ronde ${S.round} · ${phases[S.phase]}</p>
  ${(cfg.camp?btn('jr-book','Jurnal kampanye','choice')+btn('jr-save','Simpan kampanye','choice'):'')+hubControls()+btn('co-home','Kooperatif · 2–4 pemain','choice')+btn('jr-archive','Kampanye saya','choice')+btn('new','Permainan baru'+icon('next'),'primary')+btn('decklist','Susunan dek · '+activeList().length+' kartu','choice')+btn('db-session','Edit salinan dek untuk permainan baru','choice')+btn('retry','Ulangi skenario','choice')+btn('library','Koleksi kartu · '+libraryCards().length,'choice')+btn('guide','Panduan bermain','choice')+btn('traceAll','Jejak efek','choice')+btn('log','Riwayat permainan','choice')+btn('sound',sound?'Matikan suara':'Aktifkan suara','choice')}
@@ -522,7 +545,7 @@ function endPage(){
  popup(w?'Menang · Misi berhasil':'Kalah · Permainan berakhir',`<div class="verdict9 ${w?'won9':''}">${icon(w?'star':'shield')}<div><h3>${scenarios[S.sc]}</h3><p>${attr(S.end.msg)}</p></div></div>${cfg.camp&&!w?'<p>Ulangi bab ini tanpa penalti tambahan dan tanpa batas ulangan. Pahlawan yang gugur dalam percobaan ini boleh digunakan lagi.</p>':''}
  <p>Ronde ${S.round} · Ancaman ${S.threat} · Poin kemenangan ${victory()}</p>
  ${w?`<h3>Skor bab ${chapScore}${campTotal!=null?' · Total kampanye '+campTotal:''}</h3><p>Rumus: Ancaman + biaya pahlawan gugur + luka pahlawan + 10 per ronde selesai − poin kemenangan. Skor lebih rendah lebih baik.</p>`:''}
- ${w&&cfg.camp?btn('jr-next',S.sc>=lastSc?'Lihat akhir kampanye':'Siapkan bab berikutnya','primary'):btn(cfg.lesson?'redoLesson':'retry',cfg.lesson?'Ulangi latihan':cfg.camp?'Ulangi bab ini':'Main lagi','primary')}
+ ${w&&cfg.camp?btn('jr-next',S.sc>=lastSc?'Lihat akhir kampanye':'Siapkan bab berikutnya','primary')+(S.sc===2&&lastSc===2&&mec102Active()?btn('jr-extend5',icon('flag')+'Lanjutkan ke The Dark of Mirkwood (Bab 4–5)','dbGold'):''):btn(cfg.lesson?'redoLesson':'retry',cfg.lesson?'Ulangi latihan':cfg.camp?'Ulangi bab ini':'Main lagi','primary')}
  ${btn('new','Permainan baru','choice')+btn('traceAll','Mengapa hasilnya begitu?','choice')+btn('log','Lihat riwayat','choice')+btn('undo','Urungkan langkah terakhir','choice')+btn('v8-home','Menu utama','choice')}`,'resultDialog9')
 }
 function listPage(title,list,info=''){
@@ -711,7 +734,7 @@ function rawHero(i){return {...C[i],i,b:{},a:[],d:0,r:0,p:0}}
 function badge(i){return `<span class="artNo${i} crest ${C[i].sphere} ${typeof painted!=='undefined'&&painted.includes(i)?'':'noPic'}">${icon(heroMark(i))}</span>`}
 function configPage(campaign=false){forgetScenes();document.body.classList.remove('dplaying','dlobby');duoEdit=null;rest=null;editRest=false;document.body.classList.remove('camping','editing');
  hideTip();modal.close();selecting=true;
- buildState={step:0,ids:[],sc:campaign?3:0,campMode:campaign?'core':null,easy:true,detail:false,style:'auto'};
+ buildState={step:0,ids:[],sc:campaign?3:0,campMode:campaign?(mec102Active()?'mirkwood5':'core'):null,easy:true,detail:false,style:'auto'};
  document.body.classList.add('settingUp');
  showSetup(true)
 }
@@ -1213,7 +1236,7 @@ function encodeChapter(cfg,hist){
 }
 function encodeCampaign(file){
  const c=file.cfg.camp,r=file.rest;
- return {format:'lotr-campaign-06',easy:!!file.cfg.easy,legacy:!!c.legacy,mode:c.mode||'core',
+ return {format:'lotr-campaign-06',easy:!!file.cfg.easy,legacy:!!c.legacy,...(c.rangerLegacy?{rangerLegacy:true}:{}),mode:r?.camp?.mode||c.mode||'core',
  chapters:[...(c.history||[]),encodeChapter(file.cfg,file.hist)],
  prep:r?{ids:r.ids,list:r.list,name:r.name,include:r.camp.include!==false,editor:file.editor}:null}
 }
@@ -1240,7 +1263,7 @@ function readCampaign(x){
  for(const [sc,d] of x.chapters.entries()){
  validateHeroes(d.heroes);check(Number.isInteger(d.seed)&&d.seed>=0&&d.seed<4294967296);
  check(Array.isArray(d.hist)&&d.hist.length<=10000&&Number.isSafeInteger(d.attempt)&&d.attempt>0);
- if(!sc)conf=setupRoster({sc:startSc,seed:d.seed,easy:!!x.easy,build:'custom',party:d.heroes,camp:freshCamp(d.heroes,id,!!x.legacy,mode),list:readDeck(d.heroes,d).list,customName:d.name});
+ if(!sc)conf=setupRoster({sc:startSc,seed:d.seed,easy:!!x.easy,build:'custom',party:d.heroes,camp:freshCamp(d.heroes,id,!!x.legacy,mode,!!x.rangerLegacy),list:readDeck(d.heroes,d).list,customName:d.name});
  else{changeParty(between,d);conf=nextConfig(between,d.seed)}
  Object.assign(conf,{explain:true,detail:!!d.detail,attempt:d.attempt});
  choices=d.hist;
