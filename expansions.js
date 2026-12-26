@@ -34,34 +34,34 @@ const ExpansionPack = (() => {
     {
       id: 'mec103', sku: 'MEC103', name: 'Dwarves of Durin',
       category: 'hero', tags: ['starter', 'hero', 'player'],
-      status: 'next', required: false,
-      heroes: 4, scenarios: 0, uniqueCards: 31,
+      status: 'installed', required: false,
+      heroes: 4, scenarios: 0, uniqueCards: 28,
       desc: 'Dek pemula bertema Dwarf (53 kartu siap main + kartu tambahan) dengan sinergi penambangan dek & bonus pasukan Dwarf.',
-      detail: '<b>Hero (4):</b> Dáin Ironfoot (Leadership) · Ori (Lore) · Bifur (Lore) · Nori (Spirit) · 27 jenis kartu pemain.'
+      detail: '<b>Hero (4):</b> Dáin Ironfoot (Leadership) · Ori (Lore) · Bifur (Lore) · Nori (Spirit) · 24 kartu pemain baru + dek 50 kartu resmi.'
     },
     {
       id: 'mec104', sku: 'MEC104', name: 'Elves of Lórien',
       category: 'hero', tags: ['starter', 'hero', 'player'],
-      status: 'next', required: false,
-      heroes: 4, scenarios: 0, uniqueCards: 31,
+      status: 'installed', required: false,
+      heroes: 4, scenarios: 0, uniqueCards: 28,
       desc: 'Dek pemula bertema Silvan / Wood-elves yang lincah — memicu efek masuk meja lalu menarik sekutu kembali ke tangan.',
-      detail: '<b>Hero (4):</b> Celeborn (Leadership) · Galadriel (Spirit) · Haldir of Lórien (Lore) · Elrond (Lore) · 27 jenis kartu pemain.'
+      detail: '<b>Hero (4):</b> Celeborn (Leadership) · Galadriel (Spirit) · Haldir of Lórien (Lore) · Elrond (Lore) · 24 kartu pemain baru + dek 50 kartu resmi.'
     },
     {
       id: 'mec105', sku: 'MEC105', name: 'Defenders of Gondor',
       category: 'hero', tags: ['starter', 'hero', 'player'],
-      status: 'next', required: false,
-      heroes: 5, scenarios: 0, uniqueCards: 34,
+      status: 'installed', required: false,
+      heroes: 5, scenarios: 0, uniqueCards: 28,
       desc: 'Dek pemula bertema Gondor dengan mekanik pertahanan kokoh dan efek Valour yang menguat saat ancaman ≥ 40.',
-      detail: '<b>Hero (5):</b> Boromir · Prince Imrahil (Leadership) · Mablung · Beregond (Tactics) · Faramir (Lore) · 29 jenis kartu pemain.'
+      detail: '<b>Hero (5):</b> Boromir · Prince Imrahil (Leadership) · Mablung · Beregond (Tactics) · Faramir (Lore) · 23 kartu pemain baru + dek 50 kartu resmi.'
     },
     {
       id: 'mec106', sku: 'MEC106', name: 'Riders of Rohan',
       category: 'hero', tags: ['starter', 'hero', 'player'],
-      status: 'next', required: false,
-      heroes: 4, scenarios: 0, uniqueCards: 32,
+      status: 'installed', required: false,
+      heroes: 4, scenarios: 0, uniqueCards: 28,
       desc: 'Dek pemula bertema kavaleri Rohan yang agresif — memanggil sekutu cepat dan memicu bonus saat sekutu meninggalkan meja.',
-      detail: '<b>Hero (4):</b> Éomer · Hirgon (Tactics) · Lothíriel · Fastred (Spirit) · 28 jenis kartu pemain.'
+      detail: '<b>Hero (4):</b> Éomer · Hirgon (Tactics) · Lothíriel · Fastred (Spirit) · 24 kartu pemain baru + dek 50 kartu resmi.'
     },
     {
       id: 'mec107', sku: 'MEC107', name: 'Angmar Awakened Hero Expansion',
@@ -140,7 +140,7 @@ const ExpansionPack = (() => {
   let filterTab = 'all';
 
   function loadEnabled() {
-    const base = { mec101: true, mec102: true };
+    const base = { mec101: true, mec102: true, mec103: true, mec104: true, mec105: true, mec106: true };
     try {
       const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
       if (saved && typeof saved === 'object') Object.assign(base, saved);
@@ -166,7 +166,31 @@ const ExpansionPack = (() => {
         if (typeof buildState !== 'undefined' && buildState && (buildState.campMode === 'mirkwood5' || buildState.campMode === 'mini')) buildState.campMode = 'core';
         if (typeof lobby !== 'undefined' && lobby && !lobby.previous && lobby.sc >= 3) { lobby.sc = 0; lobby.campaign = false; }
       }
-      if (typeof selecting !== 'undefined' && selecting && !inHub && typeof showSetup === 'function' && !duoPlaying && !lobby) showSetup();
+      if (typeof buildState !== 'undefined' && buildState && Array.isArray(buildState.ids) && typeof packEnabled === 'function') {
+        const kept = buildState.ids.filter(id => id != null && C[id] && packEnabled(C[id].pack));
+        if (kept.length !== buildState.ids.length) {
+          buildState.ids = kept;
+          if (buildState.step > 0 && kept.length < 3) buildState.step = 0;
+          if (buildState.style !== 'custom') buildState.style = 'auto';
+        }
+      }
+      if (typeof lobby !== 'undefined' && lobby && !lobby.previous && Array.isArray(lobby.seats) && typeof packEnabled === 'function') {
+        const pool = typeof allHeroIds === 'function' ? allHeroIds() : C.slice(0, 12).map((_, i) => i);
+        const used = new Set();
+        for (const seat of lobby.seats) {
+          let changed = false;
+          seat.ids = seat.ids.map(id => {
+            if (id != null && C[id] && packEnabled(C[id].pack) && !used.has(id)) { used.add(id); return id; }
+            changed = true;
+            const rep = pool.find(k => !used.has(k));
+            if (rep != null) used.add(rep);
+            return rep ?? 0;
+          });
+          if (changed && typeof rebuildSeat === 'function') { seat.auto = true; seat.name = 'Otomatis'; rebuildSeat(seat); }
+        }
+      }
+      if (typeof ed !== 'undefined' && ed && typeof renderPool === 'function') renderPool();
+      else if (typeof selecting !== 'undefined' && selecting && !inHub && typeof showSetup === 'function' && !duoPlaying && !lobby) showSetup();
       else if (typeof lobby !== 'undefined' && lobby && !duoPlaying && !inHub && typeof renderLobby === 'function') renderLobby();
     } catch {}
   }
@@ -182,7 +206,7 @@ const ExpansionPack = (() => {
   }
 
   function applyPreset(kind) {
-    const map = { mec101: true, mec102: false };
+    const map = { mec101: true, mec102: false, mec103: false, mec104: false, mec105: false, mec106: false };
     if (kind === 'nextwave') {
       for (const id of ['mec102', 'mec103', 'mec104', 'mec105', 'mec106']) map[id] = true;
     } else if (kind === 'all') {
@@ -250,7 +274,7 @@ const ExpansionPack = (() => {
     }).join('')}</div>`;
 
     const intro = `<div class="expIntro">
-      <p>Klasifikasi resmi <b>MEC101–MEC115</b> dari koleksi Google Drive-mu. Aktifkan toggle untuk memilih paket yang ikut masuk ke pool Hero, Dek, Skenario, dan Kampanye. Paket <b>MEC102–106</b> siap dipasang pada tahap implementasi berikutnya.</p>
+      <p>Klasifikasi resmi <b>MEC101–MEC115</b> dari koleksi Google Drive-mu. Aktifkan toggle untuk memilih paket yang ikut masuk ke pool Hero, Dek, Skenario, dan Kampanye. <b>MEC102 (The Dark of Mirkwood)</b> dan <b>MEC103–106 (4 Dek Starter)</b> sudah terpasang penuh dan siap dimainkan!</p>
       <div class="expQuickBtns">
         ${btn('exp-preset-nextwave', '⭐ Aktifkan MEC102–106', 'dbGold')}
         ${btn('exp-preset-core', 'Hanya Core Set', 'choice')}

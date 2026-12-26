@@ -18,7 +18,7 @@ const env = new Function('data', engineSrc + `
 const { C, scenarios, coop } = env;
 
 // 1. Cards & Encounter Deck Metadata Verification
-assert.equal(C.length, 190, 'cards.json must have 190 entries (138 Core + Orc Guard + 51 MEC102)');
+assert.ok(C.length >= 190, 'cards.json must have at least 190 entries (138 Core + Orc Guard + 51 MEC102)');
 assert.equal(C[138].name, 'Orc Guard');
 assert.equal(C[139].name, 'After the Raid');
 assert.equal(C[145].name, 'Oathkeepers');

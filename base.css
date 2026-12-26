@@ -462,3 +462,10 @@ dialog.traceModal{max-width:min(94vw,620px)}
 .journey{gap:12px;padding:14px 0}.journeyMap section{min-height:78px}.journeyTitle h1{font-size:23px}.journey .deckPane{padding:14px 17px}.campSlot{padding:8px 12px;margin:7px 0}.poolItem{padding-top:7px}.poolItem .sourceText{padding:5px 0;margin-top:4px}.restTools{margin:5px 0 9px;padding-bottom:7px}.journeyGo{padding:9px 16px}
 }
 @media(max-height:540px){.journeyGo{position:static}}
+.packPill{display:inline-block;margin-left:5px;padding:1px 5px;border-radius:4px;background:#ffd87a24;border:1px solid #e6c17366;color:#ffe4a0;font:700 9.5px/1.3 var(--ui);letter-spacing:.05em;vertical-align:middle}
+.presetGroupHead{margin:12px 0 6px;color:#e6c586;font-size:11px;letter-spacing:.1em}
+.coHeroes .packPill{font-size:9px;padding:1px 4px}
+.dbRead .packPill{font-size:9px;padding:1px 4px}
+.heroLine h3{display:flex;align-items:center;flex-wrap:wrap;gap:2px}
+.crest.noPic:before{background:linear-gradient(120deg,var(--base),#09141c)!important}
+.crest.noPic:after,.crest.noPic .ico{display:block!important}

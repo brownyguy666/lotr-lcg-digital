@@ -41,11 +41,17 @@ const Stage3D = (() => {
     168: { color: 0xff4029, label: '🪨 Great Cave-troll', accent: '#ff9e8f', shake: 0.26 }
   };
   const RELIC_CONFIG = {
-    19: { color: 0xffd766, label: '✦ Steward of Gondor', accent: '#fff0b3' },
-    20: { color: 0x6ce8ff, label: "✦ Celebrían's Stone", accent: '#c2f5ff' },
-    56: { color: 0xff8a47, label: '✦ Horn of Gondor', accent: '#ffd0a8' },
-    71: { color: 0x80d4ff, label: '✦ Unexpected Courage', accent: '#d1f0ff' },
-    167: { color: 0xffb84d, label: '🔥 Cave Torch', accent: '#ffe0a3' }
+    19:  { color: 0xffd766, label: '✦ Steward of Gondor', accent: '#fff0b3' },
+    20:  { color: 0x6ce8ff, label: "✦ Celebrían's Stone", accent: '#c2f5ff' },
+    56:  { color: 0xff8a47, label: '✦ Horn of Gondor', accent: '#ffd0a8' },
+    71:  { color: 0x80d4ff, label: '✦ Unexpected Courage', accent: '#d1f0ff' },
+    167: { color: 0xffb84d, label: '🔥 Cave Torch', accent: '#ffe0a3' },
+    202: { color: 0xffc857, label: '👑 King Under the Mountain', accent: '#ffebb3' },
+    217: { color: 0xffe066, label: '💍 Magic Ring', accent: '#fff4c2' },
+    231: { color: 0x9ef0ff, label: '💍 Nenya', accent: '#d6f9ff' },
+    244: { color: 0x7ab8ff, label: '💍 Vilya', accent: '#cfe4ff' },
+    287: { color: 0xff9b4a, label: '🐎 Firefoot', accent: '#ffd6b0' },
+    289: { color: 0xff5a47, label: '🏹 The Red Arrow', accent: '#ffb5ab' }
   };
   const ICONIC_EVENTS = { 48: 'feint', 64: 'testofwill', 24: 'sneak', 40: 'search', 41: 'hospitality' };
 
@@ -441,7 +447,7 @@ const Stage3D = (() => {
       ctx.beginPath(); ctx.arc(256, 265, 128, 0, Math.PI * 2); ctx.stroke();
       ctx.beginPath(); ctx.arc(256, 265, 106, 0, Math.PI * 2); ctx.stroke();
 
-      const mid = c.type === 'Hero' ? heroMarks[c.i] : trait(c, 'Spider') ? 'spider' : emblem(c.type);
+      const mid = c.type === 'Hero' ? heroMark(c.i) : trait(c, 'Spider') ? 'spider' : emblem(c.type);
       const filled = ['tree', 'heart', 'star'].includes(mid);
       drawSvgPath(ctx, mid, 256, 268, 170, filled ? pal.accent + 'bb' : null, filled ? null : pal.accent + 'cc', 1.85);
     }

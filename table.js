@@ -34,7 +34,7 @@ function resizeParty(n){
  let b=lobby;
  while(b.seats.length<n){
  const used=b.seats.flatMap(s=>s.ids),preferred=b.seats.length===2?[3,5,7]:[2,8,10];
- const ids=[...new Set([...preferred,...C.slice(0,12).map((_,i)=>i)])].filter(i=>!used.includes(i)).slice(0,3);
+ const ids=[...new Set([...preferred,...allHeroIds()])].filter(i=>!used.includes(i)).slice(0,3);
  b.seats.push(newDuoSeat(ids,b.sc))
  }
  b.seats.length=n;b.focus=Math.min(b.focus,n-1);if(b.first>=n)b.first=0;renderLobby()
@@ -51,7 +51,7 @@ function reserveFallback(){
  if(!previous)return;
  camp.personal??=seats.map(()=>0);
  const occupied=seats.flatMap(s=>s.ids);
- if(C.slice(0,12).some((_,i)=>!occupied.includes(i)&&!previous.flat().includes(i)&&!camp.fallen.includes(i)))return;
+ if(campaignHeroIds(camp).some(i=>!occupied.includes(i)&&!previous.flat().includes(i)&&!camp.fallen.includes(i)))return;
  seats.forEach((s,p)=>s.ids.forEach((v,j)=>{
  if(v!=null)return;
  let id=previous[p][j];s.ids[j]=id;camp.fallen=camp.fallen.filter(k=>k!==id);camp.personal[p]++;
@@ -86,7 +86,7 @@ function drawSeat(p){
  let old=lobby.previous?.[p][j],c=C[i];
  return `<div class="heroChip artNo${i} ${c?.sphere||'red'}"><button data-act="co-choose-${p}-${j}" aria-label="${i==null?'Ganti '+C[old].name:'Ganti '+c.name}">${i==null?icon('heart'):badge(i)}${frame}<b>${c?.name||C[old].name}</b><small>${c?c.sphere:'Gugur · ganti'}</small>${c?stats(rawHero(i)):''}<span>${icon('swap')} Ganti</span></button>${c?util('co-bio-'+i,'info','Detail '+c.name):''}</div>`}).join('')}</div>
  <div class="deckRow"><div><b>${icon('cards')} ${attr(s.name)} · ${s.list.length} kartu</b><small>${missing?'Ganti pahlawan gugur sebelum mulai.':st.message+(st.outside.length?' · '+st.outside.length+' jenis di luar bidang':'')+' · Ancaman '+squadThreat(s.ids)+(pen?' + '+pen+' = '+(squadThreat(s.ids)+pen):'')}</small></div>${!missing?dBtn('edit-'+p,'Edit dek','dbGold'):''}</div>
- <div class="miniTools">${!missing?dBtn('list-'+p,'Lihat isi')+dBtn('auto-'+p,'Susun otomatis')+dBtn('load-'+p,'Dek saya'):''}</div>
+ <div class="miniTools">${!missing?dBtn('list-'+p,'Lihat isi')+dBtn('auto-'+p,'Susun otomatis')+(!lobby.previous&&enabledStarterDecks().length?dBtn('starter-'+p,'Dek Starter'):'')+dBtn('load-'+p,'Dek saya'):''}</div>
  ${(lobby.camp?.support||lobby.gift&&lobby.campaign)?dBtn('support-'+p,(s.support?'✓ ':'＋ ')+'Mendor’s Support','textAction'):''}
  </section>`
 }
@@ -121,8 +121,8 @@ function renderLobby(){
  <p class="dNote">${prep&&!coSaved?'Penyimpanan browser gagal.':b.campaign?'Tiga bab berurutan · Progres, bantuan, dan beban tersimpan di browser.':'Pemain pertama memutuskan pilihan tim dan berganti setiap ronde. Pilih bendera untuk mengubah urutan awal.'}</p></div>`
 }
 function chooseHero2(p,j){
- let i=lobby.seats[p].ids[j];
- popup('Pemain '+(p+1)+' · '+(i!=null?'Ganti '+C[i].name:'Pilih pengganti'),`<p>Setiap hero hanya boleh dipakai satu pemain. ${lobby.previous?'Selesaikan penggantian hero gugur terlebih dahulu.':'Pilih hero rekan untuk bertukar. Dek otomatis kedua pemain akan menyesuaikan.'}</p><div class="coHeroes">${C.slice(0,12).map((c,k)=>`<button data-act="co-pick-${p}-${j}-${k}" class="${c.sphere}" ${legalHero(p,j,k)||bench(p,j,k)?'':'disabled'}>${badge(k)}<span><b>${c.name}</b><small>${c.sphere} · ${c.threat_cost} ancaman</small><small>${lobby.camp?.fallen.includes(k)?'Gugur':lobby.seats.some(s=>s.ids.includes(k))?(bench(p,j,k)?'Tukar dengan P':'Dipakai P')+(1+lobby.seats.findIndex(s=>s.ids.includes(k))):roles[k]}</small></span></button>`).join('')}</div>`,'coWide')
+ let i=lobby.seats[p].ids[j],pool=campaignHeroIds(lobby.camp);
+ popup('Pemain '+(p+1)+' · '+(i!=null?'Ganti '+C[i].name:'Pilih pengganti'),`<p>Setiap hero hanya boleh dipakai satu pemain. ${lobby.previous?'Selesaikan penggantian hero gugur terlebih dahulu.':'Pilih hero rekan untuk bertukar. Dek otomatis kedua pemain akan menyesuaikan.'}</p><div class="coHeroes">${pool.map(k=>{let c=C[k];return `<button data-act="co-pick-${p}-${j}-${k}" class="${c.sphere}" ${legalHero(p,j,k)||bench(p,j,k)?'':'disabled'}>${badge(k)}<span><b>${c.name}${packTag(k)}</b><small>${c.sphere} · ${c.threat_cost} ancaman</small><small>${lobby.camp?.fallen.includes(k)?'Gugur':lobby.seats.some(s=>s.ids.includes(k))?(bench(p,j,k)?'Tukar dengan P':'Dipakai P')+(1+lobby.seats.findIndex(s=>s.ids.includes(k))):heroRole(k)}</small></span></button>`}).join('')}</div>`,'coWide')
 }
 function duoArchive(){return archive8()}
 function duoLoad(file){
@@ -257,8 +257,8 @@ function duoAction(a){
  <p>Mode Ringkas menggabungkan beberapa jeda aksi. Mode Rinci memberi kesempatan tambahan. Penyimpanan lokal melindungi giliran dari pandangan sekilas, tanpa kata sandi.</p>${dBtn('close','Mengerti','primary')}`);
  if(op==='close'){modal.close();return}
  if(op==='menu')return popup('Menu kooperatif',`<p>${scenarios[S.sc]} · Ronde ${S.round} · Pemain pertama P${S.first+1}</p><p>${coSaved?'Setiap pilihan tersimpan di browser ini.':'Penyimpanan browser gagal.'}</p>
- ${dBtn('close','Kembali','primary')+hubControls()+dBtn('help','Cara bermain','choice')+(S.campaign?dBtn('journal','Jurnal kampanye','choice'):'')+dBtn('log','Riwayat dan efek','choice')+dBtn('book','Koleksi 138 kartu','choice')+dBtn('again','Ulangi skenario','choice')+dBtn('home','Rombongan baru','choice')+dBtn('solo','Ke mode solo','choice')}`);
- if(op==='book')return popup('Koleksi 138 kartu',C.slice(0,138).map((c,i)=>`<details><summary>${c.name}</summary>${desc2(rawHero(i))}</details>`).join(''));
+ ${dBtn('close','Kembali','primary')+hubControls()+dBtn('help','Cara bermain','choice')+(S.campaign?dBtn('journal','Jurnal kampanye','choice'):'')+dBtn('log','Riwayat dan efek','choice')+dBtn('book','Koleksi '+libraryCards().length+' kartu','choice')+dBtn('again','Ulangi skenario','choice')+dBtn('home','Rombongan baru','choice')+dBtn('solo','Ke mode solo','choice')}`);
+ if(op==='book')return popup('Koleksi '+libraryCards().length+' kartu',libraryCards().map(c=>`<details><summary>${c.name}</summary>${desc2(rawHero(c.i))}</details>`).join(''));
  if(op==='bio')return popup(C[p].name,inspect(rawHero(p),desc2(rawHero(p)),'inspect'),'inspect8');
  if(op==='log')return coLog();
  if(op==='lock')return lockDuo();
@@ -309,6 +309,18 @@ function duoAction(a){
  if(op==='list')return showList(s.list,s.ids);
  if(op==='auto'&&!s.auto)return popup('Susun ulang dek?',`<p>Ganti dek Pemain ${p+1} dengan susunan yang sesuai dengan pahlawan dan skenario ini?</p>${dBtn('fill-'+p,'Susun otomatis','primary')+dBtn('close','Batal')}`);
  if(op==='auto'||op==='fill')Object.assign(s,newDuoSeat(s.ids,b.sc));
+ if(op==='starter'&&!b.previous){
+  const otherUsed=b.seats.flatMap((x,q)=>q===p?[]:x.ids);
+  return popup('Dek Starter · Pemain '+(p+1),'<p>Memuat 3 pahlawan & dek resmi 50 kartu dari ekspansi MEC103–106.</p>'+starterDecks.map((d,idx)=>{
+   if(!packEnabled(d.id))return '';
+   const conflict=d.heroes.filter(h=>otherUsed.includes(h));
+   return `<button class="choice" data-act="co-usestarter-${p}-${idx}" ${conflict.length?'disabled':''}><div><b>${d.name}</b> <span class="packPill">${d.id.toUpperCase()}</span><br><small>${d.heroes.map(h=>C[h].name).join(' · ')}${conflict.length?' · Dipakai rekan':''}</small></div><small>${d.list.length} kartu</small></button>`
+  }).join('')+dBtn('close','Batal','secondary'));
+ }
+ if(op==='usestarter'&&!b.previous){
+  const d=starterDecks[j],otherUsed=b.seats.flatMap((x,q)=>q===p?[]:x.ids);
+  if(d&&packEnabled(d.id)&&!d.heroes.some(h=>otherUsed.includes(h)))Object.assign(s,{ids:[...d.heroes],list:[...d.list],auto:false,name:d.name+' · Starter'});
+ }
  if(op==='load')return popup('Dek saya · Pemain '+(p+1),'<p>Memuat isi dek tanpa mengganti pahlawan. Sesuaikan kartu yang berbeda bidang di Edit dek.</p>'+dbRead().map((x,j)=>dBtn('use-'+p+'-'+j,attr(x.name)+' · '+x.list.length+' kartu','choice')).join('')+dBtn('edit-'+p,'Edit dan simpan dek sendiri','primary'));
  if(op==='use'){let x=dbRead()[j];Object.assign(s,{list:[...x.list],auto:false,name:x.name})}
  if(op==='edit'){
