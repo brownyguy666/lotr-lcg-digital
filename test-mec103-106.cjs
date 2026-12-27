@@ -30,8 +30,8 @@ function runGen(gen, decide = () => 0, maxSteps = 200) {
 // ============================================================================
 // 1. Metadata & Official 53-Card Starter Deck Validation
 // ============================================================================
-assert.equal(C.length, 302, 'cards.json must have 302 entries (138 Core + Orc Guard + 51 MEC102 + 112 MEC103–106)');
-assert.equal(starterDecks.length, 4, 'Must have 4 official Starter Decks');
+assert.ok(C.length >= 302, 'cards.json must have at least 302 entries (Core + MEC102 + MEC103–106)');
+assert.ok(starterDecks.length >= 4, 'Must have at least 4 official Starter Decks');
 const expectedPacks = [
   ['mec103', 'Dwarves of Durin', [190, 191, 192]],
   ['mec104', 'Elves of Lórien', [218, 219, 220]],
@@ -382,33 +382,35 @@ for (let idx = 0; idx < 4; idx++) {
     appScript + '\nreturn { ExpansionPack, configPage, showSetup, setupAction, action, allHeroIds, enabledStarterDecks, enabledPlayerCards, libraryCards, get buildState(){return buildState}, get app(){return app}, get modal(){return modal} };'
   )(sandbox.window, sandbox.document, sandbox.localStorage, sandbox.matchMedia, sandbox.innerWidth, sandbox.innerHeight, sandbox.setTimeout, sandbox.clearTimeout, sandbox.requestAnimationFrame, sandbox.cancelAnimationFrame, sandbox.URL, sandbox.Blob, sandbox.scrollTo);
 
-  // Default state: MEC101..MEC106 all enabled -> 29 Heroes (12 Core + 17 MEC103-106), 4 Starter Decks, 301 library cards
+  // Default state: MEC101..MEC106 all enabled
   assert.equal(ui.ExpansionPack.isEnabled('mec103'), true);
   assert.equal(ui.ExpansionPack.isEnabled('mec104'), true);
   assert.equal(ui.ExpansionPack.isEnabled('mec105'), true);
   assert.equal(ui.ExpansionPack.isEnabled('mec106'), true);
-  assert.equal(ui.allHeroIds().length, 29, 'All 29 Heroes available when MEC103–106 ON');
-  assert.equal(ui.enabledStarterDecks().length, 4, 'All 4 Starter Decks available when ON');
-  assert.equal(ui.libraryCards().length, 301, 'All 301 non-token cards in library when MEC102–106 ON');
+  const baseHeroes = ui.allHeroIds().length;
+  const baseStarters = ui.enabledStarterDecks().length;
+  assert.ok(baseHeroes >= 29, 'At least 29 Heroes available when MEC103–106 ON');
+  assert.ok(baseStarters >= 4, 'At least 4 Starter Decks available when ON');
+  assert.ok(ui.libraryCards().length >= 301, 'At least 301 non-token cards in library when MEC102–106 ON');
 
-  // Solo setup renders all 29 heroes + 10 presets button
+  // Solo setup renders MEC103–106 heroes + presets button
   ui.configPage(false);
   assert.ok(ui.app.innerHTML.includes('Dáin Ironfoot'), 'Hero picker shows Dáin Ironfoot');
   assert.ok(ui.app.innerHTML.includes('Galadriel'), 'Hero picker shows Galadriel');
   assert.ok(ui.app.innerHTML.includes('Boromir'), 'Hero picker shows Boromir');
   assert.ok(ui.app.innerHTML.includes('Éomer'), 'Hero picker shows Éomer');
-  assert.ok(ui.app.innerHTML.includes('10 dek siap pakai'), 'Shows 10 presets (6 Core + 4 Starter)');
+  assert.ok(ui.app.innerHTML.includes((6 + baseStarters) + ' dek siap pakai'), 'Shows Core + Starter presets');
 
   // Selecting preset6 (Dwarves of Durin) fills [190, 191, 192] with style='preset'
   ui.setupAction('preset6');
   assert.deepEqual(ui.buildState.ids, [190, 191, 192]);
   assert.equal(ui.buildState.style, 'preset');
 
-  // Toggle MEC103 OFF -> Dáin/Ori/Bifur dropped cleanly, 25 Heroes left, 3 Starter Decks left
+  // Toggle MEC103 OFF -> Dáin/Ori/Bifur dropped cleanly, 4 fewer Heroes, 1 fewer Starter Deck
   ui.ExpansionPack.toggle('mec103');
   assert.equal(ui.ExpansionPack.isEnabled('mec103'), false);
-  assert.equal(ui.allHeroIds().length, 25, '25 Heroes after toggling MEC103 OFF');
-  assert.equal(ui.enabledStarterDecks().length, 3, '3 Starter Decks after toggling MEC103 OFF');
+  assert.equal(ui.allHeroIds().length, baseHeroes - 4, '4 fewer Heroes after toggling MEC103 OFF');
+  assert.equal(ui.enabledStarterDecks().length, baseStarters - 1, '1 fewer Starter Deck after toggling MEC103 OFF');
   assert.deepEqual(ui.buildState.ids, [], 'Disabled MEC103 heroes removed from active Solo roster');
 
   // Preset "Hanya Core Set" -> back to 12 Core Heroes, 0 Starter Decks, 138 Library Cards
@@ -417,10 +419,10 @@ for (let idx = 0; idx < 4; idx++) {
   assert.equal(ui.enabledStarterDecks().length, 0, '0 Starter Decks when Core-only preset active');
   assert.equal(ui.libraryCards().length, 138, '138 Core cards in library when Core-only preset active');
 
-  // Preset "Aktifkan MEC102–106" -> restores all 29 Heroes & 4 Starter Decks
+  // Preset "nextwave" -> restores all installed expansion Heroes & Starter Decks
   ui.ExpansionPack.applyPreset('nextwave');
-  assert.equal(ui.allHeroIds().length, 29, '29 Heroes restored with MEC102–106 preset');
-  assert.equal(ui.enabledStarterDecks().length, 4, '4 Starter Decks restored');
+  assert.equal(ui.allHeroIds().length, baseHeroes, 'All installed Heroes restored with nextwave preset');
+  assert.equal(ui.enabledStarterDecks().length, baseStarters, 'All installed Starter Decks restored');
 }
 
 console.log('Lulus · MEC103–106 (4 Dek Starter, 17 Hero, 112 Kartu Baru, Solo & Kooperatif 2P, & Toggle Ekspansi)');

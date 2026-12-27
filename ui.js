@@ -84,7 +84,7 @@ function activeMods(c,key){
 
 
 function header(){
- return `<header><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO · V1.0</small></div></div><nav>${phases.map((n,i)=>`<button data-act="guide" class="step ${S.phase===i?'now':S.phase>i?'past':''}"><i>${icon(phaseIcons[i])}</i>${n}</button>`).join('')}</nav><div class="utils">${(cfg.camp?util('jr-book','book','Jurnal kampanye'):'')+util('sound',sound?'sound':'mute','Suara')+sceneButton()+util('guide','book','Panduan bermain')+util('log','log','Riwayat permainan')+util('menu','menu','Menu permainan')}</div></header>`
+ return `<header><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO · V1.3</small></div></div><nav>${phases.map((n,i)=>`<button data-act="guide" class="step ${S.phase===i?'now':S.phase>i?'past':''}"><i>${icon(phaseIcons[i])}</i>${n}</button>`).join('')}</nav><div class="utils">${(cfg.camp?util('jr-book','book','Jurnal kampanye'):'')+util('sound',sound?'sound':'mute','Suara')+sceneButton()+util('guide','book','Panduan bermain')+util('log','log','Riwayat permainan')+util('menu','menu','Menu permainan')}</div></header>`
 }
 function stats(c){
  let stat=(i,v,t)=>stat9(c,i,v,t),v='';
@@ -98,7 +98,7 @@ function colour(c){return c.sphere||({Enemy:'red',Location:'green',Treachery:'re
 function tile(c,hand=false){
  let selected=P?.sel?.includes(c),lit=optionFor(c)>=0,host=c.a.some(k=>optionFor(k)>=0);
  let badge=c.type==='Hero'?c.r:hand?c.cost:c.engagement_cost,mid=c.type==='Hero'?heroMark(c.i):trait(c,'Spider')?'spider':emblem(c.type);
- let tags=[c.eng||duoPlaying&&S.fight.includes(c)?'Terlibat':'',S.loc===c?'Lokasi aktif · 0 ancaman':'',c.q?'Misi':'',c.t?'Lelah':'',c.temp?'Sementara':'',c.guard?'Dijaga':'',c.sh.length?'Bayangan ×'+c.sh.length:'',c.i===81&&c.r?'+'+c.r*2:'',has(c,32)||(duoPlaying?c.b.feint!=null&&c.b.feint===c.ctrl:c.b.feint)?'Terjerat':''].filter(Boolean);
+ let tags=[c.eng||duoPlaying&&S.fight.includes(c)?'Terlibat':'',S.loc===c?'Lokasi aktif · 0 ancaman':'',S.currentQuest===c?'Misi aktif':'',c.battle?'Battle':'',c.q?'Misi':'',c.t?'Lelah':'',c.temp?'Sementara':'',c.guard?'Dijaga':'',c.sh.length?'Bayangan ×'+c.sh.length:'',c.i===81&&c.r?'+'+c.r*2:'',has(c,32)||(duoPlaying?c.b.feint!=null&&c.b.feint===c.ctrl:c.b.feint)?'Terjerat':''].filter(Boolean);
  return `<button data-u="${storeCard(c)}" data-act="c${c.u}" aria-label="${attr(cardLabel9(c,hand,tags,selected,lit||host))}" class="card face8 artNo${c.i} type${c.type} ${S.loc===c?"activeLoc":""} ${c.d?"wounded":""} ${c.q?"onQuest":""} ${colour(c)} ${lit||host?'lit':''} ${selected?'picked':''} ${c.t?'spent':''} ${P?.enemy===c||S.attacking===c?'marked':''}">${portrait(c)}${frame}
  <div class="kind">${label(c)}</div>${badge!=null?`<div class="cost ${c.type==='Enemy'?'foe':hand?'paid':'gold'}" title="${hand?'Biaya':c.type==='Enemy'?'Ambang pertemuan':'Bekal'}">${c.type==="Hero"?icon("coin"):""}${badge}</div>`:''}
  <div class="art">${hasImage(c)?"":icon(mid)}${tags.length?`<b>${tags.join(' · ')}</b>`:''}</div>
@@ -114,8 +114,8 @@ function pile(red){
  return `<button class="pile ${red?'red':'back'}" data-act="${red?'enc':'deck'}"><div class="backcard" id="${red?'enemyDeck':'myDeck'}">${frame}${seal(red?'eye':'tree')}<b>${count}</b></div><small>${red?'Pertemuan':'Dek pemain'}</small></button>`
 }
 function questBox(){
- let q=C[S.q],g=goal(),noMeter=S.q===144||!g,shown=noMeter?0:Math.min(S.progress,g),over=!noMeter&&S.progress>g?S.progress-g:0;
- return `<button class="questbox artNo${S.q}" data-act="quest">${frame}<div class="scenic"><span>Tahap ${roman()} / ${totalStages()}</span></div><div class="questtext"><small>${scenarios[S.sc]}</small><h3>${q.name.replace('A Chosen Path: ','')}</h3>
+ let q=C[S.q],g=goal(),noMeter=S.q===144||!g,shown=noMeter?0:Math.min(S.progress,g),over=!noMeter&&S.progress>g?S.progress-g:0,sq=S.currentQuest;
+ return `<button class="questbox artNo${S.q}" data-act="quest">${frame}<div class="scenic"><span>Tahap ${roman()} / ${totalStages()}</span></div><div class="questtext"><small>${scenarios[S.sc]}${sq?` · Misi aktif: ${sq.name} (${sq.p}/${sq.quest_points})`:''}</small><h3>${q.name.replace('A Chosen Path: ','')}</h3>
  ${!noMeter?`<div class="meter">${Array.from({length:Math.min(g,20)},(_,i)=>`<i class="${i<S.progress?'full':''}"></i>`).join('')}</div><div class="between"><span>Kemajuan</span><b>${shown} / ${g}${over?' (+'+over+')':''}</b></div>`:`<small>${S.q===120?'0 kemajuan · Kalahkan Ungoliant’s Spawn':S.q===144?'Jelajahi Cracked Pillar (4 luka → perjalanan)':'Kalahkan semua musuh'}</small>`}</div></button>`
 }
 function dial(){
@@ -128,7 +128,7 @@ function controls(){
  let choice=(o,i,cls='')=>btn('o'+i,o.label+(i===0&&['window','start','select'].includes(P.mode)?icon('next'):''),cls);
  if(P.mode==='select'){
  if(P.job==='quest'){
- let v=sum(P.sel,wp);desc=`Tekad <b>${v}</b> melawan <b>${danger()}</b> ancaman sebelum kartu baru dibuka. Pilih peserta di meja.`
+ let bt=!!S.currentQuest?.battle,v=sum(P.sel,bt?c=>atk(c):wp);desc=`${bt?'Serang (Battle)':'Tekad'} <b>${v}</b> melawan <b>${danger()}</b> ancaman sebelum kartu baru dibuka. Pilih peserta di meja.`
  }else desc=`${sum(P.sel,c=>atk(c,P.enemy))} serang − ${def(P.enemy)} pertahanan. <b>${Math.max(0,sum(P.sel,c=>atk(c,P.enemy))-def(P.enemy))} luka</b> untuk ${P.enemy.name}.`;
  actions=choice(P.opts[0],0,'primary')
  }else if(P.mode==='window'||P.mode==='start'){
@@ -687,7 +687,9 @@ const expHeroMarks={
  190:'axe',191:'book',192:'anvil',211:'hammer',
  218:'king',219:'sunflower',220:'bow',245:'star',
  246:'shield',247:'horse',248:'spear',266:'tower',267:'bow',
- 274:'spear',275:'horse',276:'crown',296:'horse'
+ 274:'spear',275:'horse',276:'crown',296:'horse',
+ 302:'shield',303:'compass',304:'sunblade',305:'axe',
+ 306:'sunflower',307:'feather',308:'book',309:'leaf'
 };
 const expHeroRoles={
  190:'Siap: semua Dwarf +1 tekad & +1 serang',
@@ -706,7 +708,15 @@ const expHeroRoles={
  274:'+2 serang saat sekutu meninggalkan meja',
  275:'Misi berhasil: mainkan sekutu Tactics −1 biaya',
  276:'Kirim sekutu dari tangan langsung ke misi',
- 296:'Bertahan: kembalikan musuh ke area & −2 ancaman'
+ 296:'Bertahan: kembalikan musuh ke area & −2 ancaman',
+ 302:'≥1 musuh: ikon Tactics · ≥2 musuh: +1 bekal/ronde',
+ 303:'Terlibat musuh: tak lelah saat ikut misi',
+ 304:'Musuh terlibat −1 DEF; kalahkan musuh → tarik musuh lain',
+ 305:'Sentinel · Lelah: tambah pertahanan Dori ke pembela lain',
+ 306:'Buang 1 kartu tangan → +1 bekal ke hero Noldor/Arwen',
+ 307:'Tahan musuh: buang Merry atau kurangi ancaman sebesar ancamannya',
+ 308:'Tarik 3 kartu tambahan tiap ronde; buang semua sisa tangan akhir ronde',
+ 309:'+2 WP/+2 DEF sesuai trait lokasi/musuh di Victory Display'
 };
 const heroMark=i=>heroMarks[i]||expHeroMarks[i]||sphereMarks[sphereKey(i)]||'king';
 const heroRole=i=>roles[i]||expHeroRoles[i]||C[i]?.effect_summary||'';
@@ -745,7 +755,7 @@ function dismissSetup(){
 function caps(n,label){return `<span class="num">${n}</span> ${label}`}
 function setupNav(){
  let {step,ids}=buildState;
- return `<div class="setupbar"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO &nbsp; • &nbsp; V1.0</small></div></div>
+ return `<div class="setupbar"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO &nbsp; • &nbsp; V1.3</small></div></div>
  <div class="trail" aria-label="Tahap persiapan">${['Pahlawan','Skenario','Dek'].map((s,i)=>`<button data-act="step${i}" class="${i===step?'active':i<step?'finished':''}" ${ids.length<3&&i?'disabled':''} ${i===step?'aria-current="step"':''}>${caps(i<step?icon('check'):i+1,s)}</button>`).join('<i></i>')}</div>
  <div class="toptools">${util("v8-home","home8","Menu utama")}${btn("co-home",icon("swap")+"Kooperatif · 2–4 pemain","dbGold coEntry")}${cfg?btn('returnTable',icon('undo')+'Lanjutkan','quiet','Kembali ke permainan yang sedang berlangsung'):btn('trainIntro',icon('book')+'Latihan','quiet','Latihan satu ronde')}${util('setupHelp','info','Cara bermain')}</div></div>`
 }
@@ -796,8 +806,8 @@ function scenePage(){
 function seg(prefix,labels,value){return `<div class="seg">${labels.map((s,i)=>`<button aria-pressed="${i===value}" data-act="${prefix}${i}">${s}</button>`).join('')}</div>`}
 function showList(list,ids){
  let rows='';
- for(let type of ['Ally','Attachment','Event']){
- let all=list.filter(i=>C[i].type===type);rows+=`<div class="cap listGroup">${types[type]} · ${all.length}</div>`;
+ for(let type of ['Ally','Attachment','Event','Player Side Quest']){
+ let all=list.filter(i=>C[i].type===type);if(!all.length&&type==='Player Side Quest')continue;rows+=`<div class="cap listGroup">${types[type]} · ${all.length}</div>`;
  for(let i of [...new Set(all)].sort((a,b)=>C[a].name.localeCompare(C[b].name))){
  let c=C[i];rows+=`<details><summary><b>${all.filter(x=>x===i).length}×</b> ${c.name} <small>· ${c.sphere} · ${c.cost} bekal</small></summary><p>${plain(c.effect_summary)}</p>${sourceText(i)}</details>`
  }}
@@ -818,7 +828,7 @@ function deckNotes(ids,list){
 function currentDeck(){let b=buildState;return b.style==='custom'?b.custom.list:buildDeck(b.ids,targetScenario(b),b.style)}
 function deckPage(){
  let {ids,sc,campMode,easy,style,detail}=buildState,groups=groupIds(ids),mono=groups.length===1&&ids.every(i=>i<12),p=presetFor(ids),list=currentDeck(),base=style==='preset'||mono;
- let kinds=['Ally','Attachment','Event'].map(type=>[types[type],list.filter(i=>C[i].type===type).length]);
+ let kinds=['Ally','Attachment','Event','Player Side Quest'].map(type=>[types[type],list.filter(i=>C[i].type===type).length]).filter(([k,n],idx)=>idx<3||n>0);
  let total=list.length,manual=style==='custom',status=deckStatus(ids,list);
  let scTitle=campMode==='mini'?'Mini-Kampanye · '+scenarios[3]:campMode==='mirkwood5'?'Kampanye 5 Bab · '+scenarios[0]:campMode?'Kampanye · '+scenarios[0]:scenarios[sc];
  const presetOpt=p>=6?[['preset','Dek Starter · '+starterDecks[p-6].name,'Susunan resmi 50 kartu dari paket '+starterDecks[p-6].id.toUpperCase()+'.']]:p>=4?[['preset','Dek siap pakai','Susunan '+decks[p]+' dari panduan permainan.']]:[];
@@ -861,7 +871,7 @@ function setupAction(a){
  if(a==='legend'||a==='setupHelp')return popup('Menyusun rombongan',`<p>Pilih tiga pahlawan, tentukan skenario, lalu periksa dek. Klik ikon informasi pada kartu untuk membaca kemampuannya.</p><div class="legend">${['star','sword','shield','heart','eye','coin'].map((x,k)=>`<span class="${x}">${icon(x)}${['Tekad misi','Serangan','Pertahanan','Nyawa','Ancaman','Bekal'][k]}</span>`).join('')}</div><p>Angka mata ketiga hero dijumlahkan menjadi ancaman awal. Kamu kalah jika mencapai 50 atau seluruh pahlawan gugur.</p><p>Setiap pahlawan menghasilkan 1 bekal per ronde untuk kartu sebidang atau netral. Dua pahlawan Leadership menghasilkan dua bekal Leadership.</p><div class="hint">Untuk percobaan pertama, pilih rekomendasi pemula, Passage Through Mirkwood dan mode Mudah.</div>${btn('close','Mengerti','primary')}`);
  if(a==='presets'){
   const sds=starterDecks.map((d,idx)=>[d,idx]).filter(([d])=>packEnabled(d.id));
-  const starterHtml=sds.length?`<div class="cap presetGroupHead">Dek Starter Resmi (MEC103–106)</div>`+sds.map(([d,idx])=>btn('preset'+(6+idx),`<div><b>${d.name}</b> <span class="packPill">${d.id.toUpperCase()}</span><br><small>${d.heroes.map(h=>C[h].name).join(' · ')}</small></div><small>${d.list.length} kartu</small>`,'choice')).join(''):'';
+  const starterHtml=sds.length?`<div class="cap presetGroupHead">Dek Starter &amp; Rekomendasi (MEC103–107)</div>`+sds.map(([d,idx])=>btn('preset'+(6+idx),`<div><b>${d.name}</b> <span class="packPill">${d.id.toUpperCase()}</span><br><small>${d.heroes.map(h=>C[h].name).join(' · ')}</small></div><small>${d.list.length} kartu</small>`,'choice')).join(''):'';
   return popup('Dek siap pakai',`<p>Pilih satu dek untuk langsung mengisi tiga tempat di rombongan.</p>${starterHtml}<div class="cap presetGroupHead">Dek Revised Core Set</div>${trios.map((t,j)=>btn('preset'+j,`<div>${decks[j]}<br><small>${t.map(h=>C[h].name).join(' · ')}</small></div><small>${deckList(j).length} kartu</small>`,'choice')).join('')}`);
  }
  if(a.startsWith('bio'))return heroInfo(i);
@@ -900,7 +910,7 @@ function setupAction(a){
 
 
 // Deck workshop. The stored library is independent of the active game and its replay log.
-const libraryKey='lotr-solo-decks-v1',dbTypes=['Ally','Attachment','Event'],dbSpheres=[...decks.slice(0,4),'Neutral'];
+const libraryKey='lotr-solo-decks-v1',dbTypes=['Ally','Attachment','Event','Player Side Quest'],dbSpheres=[...decks.slice(0,4),'Neutral'];
 let ed=null;
 const recommendations=[
  [0,20,'Aragorn mendapat +2 tekad dan bisa membayar kartu Spirit.'],

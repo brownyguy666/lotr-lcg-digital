@@ -66,15 +66,15 @@ const ExpansionPack = (() => {
     {
       id: 'mec107', sku: 'MEC107', name: 'Angmar Awakened Hero Expansion',
       category: 'hero', tags: ['hero', 'player'],
-      status: 'planned', required: false,
-      heroes: 8, scenarios: 0, uniqueCards: 82,
-      desc: 'Ekspansi Hero & kartu pemain untuk arketipe Dúnedain (menahan musuh terlibat), Noldor (buang kartu), dan Side Quest pemain.',
-      detail: '<b>Isi:</b> 8 Hero & puluhan kartu pemain baru (tidak termasuk skenario).'
+      status: 'installed', required: false,
+      heroes: 8, scenarios: 0, uniqueCards: 75,
+      desc: 'Ekspansi Hero & kartu pemain untuk arketipe Dúnedain (menahan musuh terlibat), Noldor (buang kartu & main dari tumpukan buang), Valour, dan Misi Sampingan Pemain (Player Side Quest).',
+      detail: '<b>Hero (8):</b> Amarthiúl · Halbarad (Leadership) · Aragorn · Dori (Tactics) · Arwen Undómiel · Merry (Spirit) · Erestor · Rossiel (Lore) · 5 Misi Sampingan · 2 Dek Rekomendasi (Dúnedain Rangers & Elves of Rivendell).'
     },
     {
       id: 'mec108', sku: 'MEC108', name: 'Angmar Awakened Campaign Expansion',
       category: 'scenario', tags: ['scenario', 'campaign'],
-      status: 'planned', required: false,
+      status: 'next', required: false,
       heroes: 0, scenarios: 9, uniqueCards: 110,
       desc: 'Ekspansi Kampanye 9 skenario penuh di wilayah Utara melawan kebangkitan bayangan Angmar.',
       detail: '<b>Isi:</b> 9 skenario penuh + kartu Kampanye, Boon, Burden, dan Side Quest pertemuan.'
@@ -140,7 +140,7 @@ const ExpansionPack = (() => {
   let filterTab = 'all';
 
   function loadEnabled() {
-    const base = { mec101: true, mec102: true, mec103: true, mec104: true, mec105: true, mec106: true };
+    const base = { mec101: true, mec102: true, mec103: true, mec104: true, mec105: true, mec106: true, mec107: true };
     try {
       const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
       if (saved && typeof saved === 'object') Object.assign(base, saved);
@@ -206,9 +206,9 @@ const ExpansionPack = (() => {
   }
 
   function applyPreset(kind) {
-    const map = { mec101: true, mec102: false, mec103: false, mec104: false, mec105: false, mec106: false };
+    const map = { mec101: true, mec102: false, mec103: false, mec104: false, mec105: false, mec106: false, mec107: false };
     if (kind === 'nextwave') {
-      for (const id of ['mec102', 'mec103', 'mec104', 'mec105', 'mec106']) map[id] = true;
+      for (const id of ['mec102', 'mec103', 'mec104', 'mec105', 'mec106', 'mec107']) map[id] = true;
     } else if (kind === 'all') {
       for (const item of CATALOG) map[item.id] = true;
     }
@@ -246,7 +246,7 @@ const ExpansionPack = (() => {
 
     const tabs = [
       ['all', `Semua (${CATALOG.length})`],
-      ['next', '⭐ Core + MEC102–106 (6)'],
+      ['next', '⭐ Terpasang & Berikutnya (8)'],
       ['scenario', '🗺️ Skenario & Kampanye'],
       ['hero', '⚔️ Hero & Dek Pemula'],
       ['saga', '📖 Saga (3)']
@@ -274,9 +274,9 @@ const ExpansionPack = (() => {
     }).join('')}</div>`;
 
     const intro = `<div class="expIntro">
-      <p>Klasifikasi resmi <b>MEC101–MEC115</b> dari koleksi Google Drive-mu. Aktifkan toggle untuk memilih paket yang ikut masuk ke pool Hero, Dek, Skenario, dan Kampanye. <b>MEC102 (The Dark of Mirkwood)</b> dan <b>MEC103–106 (4 Dek Starter)</b> sudah terpasang penuh dan siap dimainkan!</p>
+      <p>Klasifikasi resmi <b>MEC101–MEC115</b> dari koleksi Google Drive-mu. Aktifkan toggle untuk memilih paket yang ikut masuk ke pool Hero, Dek, Skenario, dan Kampanye. <b>MEC102 (The Dark of Mirkwood)</b>, <b>MEC103–106 (4 Dek Starter)</b>, dan <b>MEC107 (Angmar Awakened Hero Expansion)</b> sudah terpasang penuh dan siap dimainkan!</p>
       <div class="expQuickBtns">
-        ${btn('exp-preset-nextwave', '⭐ Aktifkan MEC102–106', 'dbGold')}
+        ${btn('exp-preset-nextwave', '⭐ Aktifkan MEC102–107', 'dbGold')}
         ${btn('exp-preset-core', 'Hanya Core Set', 'choice')}
       </div>
     </div>`;

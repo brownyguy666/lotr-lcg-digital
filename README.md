@@ -1,34 +1,102 @@
-# The Lord of the Rings · The Card Game · v1.0
+# The Lord of the Rings · The Card Game Digital · v1.3
 
-Prototipe privat berbahasa Indonesia untuk 1–4 pemain di satu perangkat. Tersedia mode solo, kooperatif bergantian, meja 3D interaktif berbasis **Three.js** (dengan opsi beralih seketika ke tampilan 2D klasik), tiga skenario, kampanye, penyusun dek, dan latihan satu ronde.
+Adaptasi digital berbahasa Indonesia untuk **The Lord of the Rings: The Card Game (Revised Edition)** yang mendukung **1–4 pemain** (Solo, Kooperatif lokal bergantian, Kooperatif Online lintas perangkat, dan Mode Penonton), dilengkapi **meja 3D interaktif berbasis Three.js**, **32 berkas audio offline**, **Penyusun Dek**, **Hall of Fame & Pencapaian**, serta **Sistem Toggle Ekspansi modular (`MEC101–MEC115`)**.
 
-## Mulai
+🌐 **Mainkan langsung (Online):** https://lotr.alkhoirifamily.my.id  
+📦 **Mainkan offline:** Unduh berkas tunggal [dist/LOTR-v1.0.html](dist/LOTR-v1.0.html) dan buka langsung di browser.
 
-Unduh [HTML siap main](dist/LOTR-v1.0.html) dan buka di browser. Gambar, font, logika, dan efek audio sudah disematkan. Gunakan **Pengaturan → Uji efek** untuk pratinjau, atau ikuti [panduan latihan](PANDUAN.md). Data permainan tersimpan di browser pada alamat yang dipakai. Mengganti port atau membuka berkas HTML lain dapat membuat simpanan lama tidak terlihat.
+---
 
-## Uji rilis v1.0
+## Status Konten Terpasang (v1.3)
 
-Dialog menang dan kalah ditampilkan sebelum penataan baris kartu solo. Bilah hasil tetap terlihat saat dialog ditutup. Navigasi keyboard, label statistik, penanda perubahan dan pemisahan slot latihan ada di `release.js` dan `release.css`. Lihat [panduan](PANDUAN.md) untuk pintasan dan cara membuka simpanan v0.8.1.
+| Kategori | Jumlah Saat Ini | Cakupan Paket Aktif |
+| :--- | :---: | :--- |
+| **Total Kartu Unik** | **377 kartu** | `MEC101` Core Set (138) + `MEC102` (51) + `MEC103–106` (112) + `MEC107` (75) + 1 Token |
+| **Hero Tersedia** | **37 Hero** | 12 Core + 17 Dek Starter (`MEC103–106`) + 8 *Angmar Awakened* (`MEC107`) |
+| **Dek Starter & Rekomendasi Resmi** | **6 Dek (50 kartu)** | *Dwarves of Durin*, *Elves of Lórien*, *Defenders of Gondor*, *Riders of Rohan*, *Dúnedain Rangers*, *Elves of Rivendell* |
+| **Skenario & Arena 3D** | **5 Skenario** | *Passage Through Mirkwood*, *Journey Along the Anduin*, *Escape from Dol Guldur*, *The Oath*, *The Caves of Nibin-dûm* |
+| **Mode Kampanye** | **3 Mode** | **Mirkwood Paths 5 Bab** (Core + Dark of Mirkwood), Kampanye Core 3 Bab, & Mini-Kampanye 2 Bab |
+| **Audio & Visual** | **32 MP3 + 3D Three.js** | 5 BGM orkestra, 3 ambience, 24 SFX Web Audio, VFX sinematik kartu ikonik, serta mode 2D klasik |
 
-## Pengembangan
+---
 
-Jalankan dari direktori proyek dengan Node.js modern. Tidak memerlukan paket tambahan.
+## Riwayat Progres Pengembangan (`v0.8` → `v1.3`)
+
+### `v0.8 – v0.9` · Fondasi Mesin Aturan Core Set (`MEC101`)
+- Mesin aturan deterministik penuh (7 fase resmi, jendela aksi Ringkas/Rinci, PRNG deterministik, simpan/muat berbasis riwayat pilihan, dan latihan terpandu 1 ronde).
+- 138 kartu **Revised Core Set** (12 Hero, 3 skenario, Kampanye 3 Bab *Mirkwood Paths* lengkap dengan Mendor, Boon, & Burden).
+- Mode Solo & Kooperatif lokal 2–4 pemain (*pass-and-play*) beserta Penyusun Dek (*Deck Workshop*).
+
+### `v1.0` · Meja 3D Three.js, Ilustrasi Kartu & Audio Penuh
+- **Meja 3D Interaktif (`stage3d.js`)**: Kartu fisik 3D bertekstur kanvas tajam, rotasi lelah 90°, kipas kartu tangan melengkung, koin bekal / kristal luka / batu kemajuan 3D, pemutar ancaman mekanis, kamera sinematik, serta tema arena khusus Mirkwood, Anduin, dan Dol Guldur.
+- **Ilustrasi & Audio Offline**: Seluruh ilustrasi kartu Core Set, latar arena kustom, dan 32 berkas audio MP3 (5 BGM *crossfade*, 3 ambience lingkungan, 24 SFX polifonik).
+- **Publikasi Web & Domain**: Deploy ke Vercel dengan domain kustom `lotr.alkhoirifamily.my.id`.
+
+### `v1.1` · VFX Sinematik, Online Co-op 2–4P, Mobile UI, Mode Penonton & Hall of Fame
+- **VFX & Animasi 3D**: Koreografi masuknya Boss (*Hill Troll*, *Nazgûl*, *Ungoliant’s Spawn*), kartu ikonik (*Gandalf*, *Feint*, *Forest Snare*, *A Test of Will*, *Sneak Attack*), dan artefak legendaris.
+- **Online Co-op Lintas Perangkat (`online.js` + `api/room.js`)**: Bermain 2–4 pemain real-time antar browser lewat kode ruang, lengkap dengan simpan/muat sesi online, tombol bayar otomatis tersinkronisasi, dan **Mode Penonton (Spectator)** dengan privasi tangan pemain terjaga.
+- **Tata Letak Mobile & Sentuh**: Dukungan *pinch-to-zoom*, *drag-pan*, *long-press inspect*, dan HUD lipat di layar vertikal/horizontal.
+- **Hall of Fame & Pencapaian (`hof.js`)**: Statistik kemenangan per skenario/hero, sistem skor resmi LOTR LCG, dan lencana pencapaian.
+- **Perbaikan Aturan Kampanye & Kartu**: Validasi penuh *Faramir*, efek pemulihan luka, serta aturan kampanye *Escape from Dol Guldur*.
+
+### `v1.2` · Sistem Ekspansi Modular, *The Dark of Mirkwood* (`MEC102`), 4 Dek Starter (`MEC103–106`), & Kampanye 5 Bab
+- **Manajer & Toggle Ekspansi (`expansions.js`)**: Katalog resmi 15 produk Revised (`MEC101–MEC115`) dengan filter kategori (Skenario, Kampanye, Hero, Dek Pemula, Saga) dan toggle aktif/nonaktif instan.
+- **`MEC102` — *The Dark of Mirkwood***: 2 skenario penuh (*The Oath* & *The Caves of Nibin-dûm* dengan mekanik *Cave Torch* dan *Surprise Attack*), 51 kartu baru (6 Boon, 3 Burden, musuh & lokasi baru), dan **Kampanye 5 Bab *Mirkwood Paths*** yang meneruskan seluruh progres Core Bab 1–3 ke Bab 4–5 (termasuk tombol lanjut 1-klik untuk kampanye Core yang sudah tamat).
+- **`MEC103–106` — 4 Dek Starter Resmi**: 17 Hero baru + 95 kartu pemain unik + 4 Dek Starter 50 kartu resmi (*Dwarves of Durin*, *Elves of Lórien*, *Defenders of Gondor*, *Riders of Rohan*) lengkap dengan mekanik *Secrecy*, *Valour*, *Silvan bounce*, dan *Rohan leave-play*.
+
+### `v1.3` · *Angmar Awakened Hero Expansion* (`MEC107`) ← **Versi Saat Ini**
+- **75 Kartu Pemain Unik Baru (`#302–#376`)**:
+  - **8 Hero Baru**: *Amarthiúl*, *Halbarad* (Leadership), *Aragorn*, *Dori* (Tactics), *Arwen Undómiel*, *Merry* (Spirit), *Erestor*, *Rossiel* (Lore).
+  - **2 Dek Rekomendasi Resmi 50 Kartu**: *Dúnedain Rangers* & *Elves of Rivendell*.
+- **Mekanik Baru di Mesin Solo & Kooperatif**:
+  - **Misi Sampingan Pemain (*Player Side Quest*)**: Limit 1 per dek, pemilihan misi aktif tiap Fase Misi, efek penyelesaian ke *Victory Display* (*Send for Aid*, *Delay the Enemy*, *Double Back*, *Scout Ahead*, *Gather Information*), serta dukungan tampilan 2D & kristal kemajuan 3D.
+  - **Kata Kunci `Battle` Quest**: Menggunakan **ATK** (bukan WP) saat menjalankan misi *Delay the Enemy*.
+  - **Kata Kunci `Encounter` & Set-Aside**: *Ranger Summons* menyisihkan 3× *Ranger of the North* dan mengocoknya ke dek pertemuan sebagai efek tak terbatal saat terungkap.
+  - **Mesin Noldor & Buang Kartu**: Pemicu *discard-from-hand* (*Arwen*, *Silver Harp*, *Galdor of the Havens*, *Erestor*, *Elven Jeweler*) serta bermain langsung dari tumpukan buang (*Elven-light*, *Lords of the Eldar*).
+  - **Mekanik Khusus Lainnya**: *Favor of the Valar* (terpasang pada dial ancaman untuk menyelamatkan dari ancaman 50 → 45), *Sword-thain* (promosi sekutu unik menjadi Hero), *Valour (40+)*, serta penskalaan musuh terlibat (*Dúnedain*).
+
+---
+
+## Roadmap Pengembangan Selanjutnya (`v1.4` → `v2.5`)
+
+Seluruh 15 buku aturan resmi dan daftar kartu `MEC101–MEC115` telah terklasifikasi di katalog ekspansi dan siap dikembangkan secara berurutan:
+
+| Versi | Kode | Ekspansi / Fokus | Sorotan Fitur & Mekanik Utama | Status |
+| :---: | :---: | :--- | :--- | :---: |
+| **`v1.4`** | `MEC108` | **Angmar Awakened Campaign Expansion** | 9 skenario penuh di Utara (*Intruders in Chetwood* s.d. *The Dread Realm*), *Encounter Side Quests*, mekanik *Time X*, *Weather*, & Kampanye 9 Bab Angmar | 🔨 Berikutnya |
+| **`v1.5`** | `MEC109` | **The Fellowship of the Ring (Saga 1)** | 6 skenario novel (*A Shadow of the Past* s.d. *Breaking of the Fellowship*), 6 Hero Hobbit/Fellowship, mekanik *The One Ring* & *Baggins/Fellowship Sphere* | 📋 Direncanakan |
+| **`v1.6`** | `MEC110` | **Dream-chaser Hero Expansion** | 8 Hero baru (*Círdan*, *Denethor*, *Na’asiyah*, *Glorfindel*, dll.) & kartu pelaut/Noldor Grey Havens | 📋 Direncanakan |
+| **`v1.7`** | `MEC111` | **Dream-chaser Campaign Expansion** | 9 skenario pelayaran samudra, *Ship-Objective*, navigasi *Sailing Tests*, & Kampanye 9 Bab | 📋 Direncanakan |
+| **`v1.8`** | `MEC112` | **The Two Towers (Saga 2)** | 6 skenario (*Helm’s Deep*, *Isengard*, *Shelob’s Lair*, dll.), Hero Ent/Rohan/Gondor, & lanjutan Kampanye Saga | 📋 Direncanakan |
+| **`v1.9`** | `MEC113` | **The Return of the King (Saga 3)** | 6 skenario penutup (*Pelennor Fields*, *Mount Doom*, dll.), Hero legendaris, & penutupan Kampanye Trilogi Saga | 📋 Direncanakan |
+| **`v2.0`** | `MEC114` | **Ered Mithrin Hero Expansion** | 8 Hero Dale/Woodmen/Beorning, kata kunci *Guarded (X)*, & 2 dek rekomendasi resmi | 📋 Direncanakan |
+| **`v2.1`** | `MEC115` | **Ered Mithrin Campaign Expansion** | 9 skenario ekspedisi Pegunungan Kelabu melawan naga & gua kuno + Kampanye 9 Bab Wilderland | 📋 Direncanakan |
+| **`v2.2+`** | *Visual* | **Ilustrasi Ekspansi & Arena 3D Baru** | Penambahan ilustrasi kartu `MEC102–MEC115` serta arena meja 3D bertema Angmar, Samudra Barat, Mordor, dan Ered Mithrin | 🎨 Berkelanjutan |
+
+---
+
+## Pengembangan Lokal & Pengujian
+
+Jalankan dari direktori `lotr-lcg/` dengan Node.js modern (tanpa dependensi eksternal):
 
 ```sh
 node build.cjs
 node live.cjs
 ```
 
-Buka [server lokal](http://127.0.0.1:5197/). Jalankan kembali perintah build setelah mengubah sumber, lalu muat ulang halaman.
+Buka `http://127.0.0.1:5197/`. Jalankan kembali `node build.cjs` setiap kali mengubah berkas sumber agar bundel offline `dist/LOTR-v1.0.html` dan aset web ikut terbarui.
 
-- `engine.js` menjalankan aturan dan mengirim hasil aksi ke tampilan. `cards.json` memuat data kartu.
-- `ui.js`, `table.js` dan `hub.js` menangani permainan solo, kooperatif, dan menu.
-- `scenes.js` dan `scenes.css` mengatur adegan, putar ulang, dan sintesis suara Web Audio. Efek memakai salinan informasi publik selama satu aksi. Menarik kartu hanya mengirim jumlahnya.
-- `stage3d.js`, `stage3d.css`, dan `assets/vendor/three.min.js` merender meja kayu 3D Middle-earth berbasis Three.js (kartu fisik 3D bertekstur kanvas tajam, rotasi lelah 90°, kipas kartu tangan melengkung, koin bekal / kristal luka / batu kemajuan 3D, pemutar ancaman mekanis, suasana Mirkwood / Anduin / Dol Guldur, serta koreografi serangan, panah *Ranged*, dan perisai *Sentinel*) tanpa mengubah determinisme mesin aturan.
-- `audio.js`, `audio.cjs`, dan `assets/audio/` menyematkan 32 berkas MP3 offline (5 BGM orkestra dengan *crossfade* skenario & pertempuran, 3 ambience lingkungan, dan 24 SFX Web Audio polifonik).
-- `assets/heroes` memuat potret. Tambahkan ilustrasi lain sesuai [daftar berkas](assets/illustrations/index.csv).
+### Struktur Sumber Utama
+- `cards.json` — Basis data seluruh kartu & dek starter/rekomendasi resmi (`MEC101–MEC107`).
+- `engine.js` — Mesin aturan deterministik Solo & Kooperatif 2–4P.
+- `ui.js`, `table.js`, `hub.js` — Antarmuka Solo, Kooperatif, Penyusun Dek, dan Menu Utama.
+- `expansions.js` — Katalog klasifikasi & toggle ekspansi `MEC101–MEC115`.
+- `stage3d.js`, `stage3d.css`, `assets/vendor/three.min.js` — Renderer meja 3D Three.js & VFX sinematik.
+- `online.js`, `api/room.js` — Sinkronisasi Online Co-op 2–4P & Mode Penonton.
+- `hof.js` — Hall of Fame, riwayat skor, & sistem pencapaian.
+- `audio.js`, `audio.cjs`, `assets/audio/` — 32 berkas audio MP3 offline & mixer Web Audio.
 
-## Pengujian setelah build
+### Rangkaian Pengujian Otomatis (14 Suite)
 
 ```sh
 node check.cjs
@@ -39,12 +107,14 @@ node test-bugs.cjs
 node test-3d.cjs
 node test-audio.cjs
 node test-release.cjs
+node test-mec102.cjs
+node test-mec103-106.cjs
+node test-mirkwood5.cjs
+node test-mec107.cjs
 node test-ui.cjs 2
 node test-ui.cjs 3
 node test-ui.cjs 4
 node random.cjs 40
 ```
-
-Pengujian meliputi aturan, urutan aksi, privasi tangan, simpan dan muat, perpindahan ronde, adegan dan kampanye. Periksa juga animasi serta keluaran suara di browser dengan **Uji efek**.
 
 Proyek pribadi dengan materi kartu dan gambar yang disediakan untuk proyek ini. Lisensi font disimpan di `assets/fonts`.

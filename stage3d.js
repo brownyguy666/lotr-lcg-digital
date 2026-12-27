@@ -51,7 +51,13 @@ const Stage3D = (() => {
     231: { color: 0x9ef0ff, label: '💍 Nenya', accent: '#d6f9ff' },
     244: { color: 0x7ab8ff, label: '💍 Vilya', accent: '#cfe4ff' },
     287: { color: 0xff9b4a, label: '🐎 Firefoot', accent: '#ffd6b0' },
-    289: { color: 0xff5a47, label: '🏹 The Red Arrow', accent: '#ffb5ab' }
+    289: { color: 0xff5a47, label: '🏹 The Red Arrow', accent: '#ffb5ab' },
+    317: { color: 0xd9b8ff, label: '⚔ Sword of Númenor', accent: '#f0e0ff' },
+    332: { color: 0xff8052, label: '🔱 Elven Spear', accent: '#ffc4ad' },
+    347: { color: 0x80e0ff, label: '🎵 Silver Harp', accent: '#d6f5ff' },
+    348: { color: 0xffe484, label: '✦ Star Brooch', accent: '#fff4c7' },
+    372: { color: 0xffe999, label: '🌟 Favor of the Valar', accent: '#fff6d1' },
+    373: { color: 0xffc866, label: '👑 Sword-thain', accent: '#ffebb8' }
   };
   const ICONIC_EVENTS = { 48: 'feint', 64: 'testofwill', 24: 'sneak', 40: 'search', 41: 'hospitality' };
 
@@ -892,7 +898,7 @@ const Stage3D = (() => {
   function updateCardTokens(actor, c, faceDown) {
     const coins = !faceDown && (c.type === 'Hero' || c.i === 81) ? Math.min(12, c.r || 0) : 0;
     const wounds = !faceDown ? Math.min(12, c.d || 0) : 0;
-    const progs = !faceDown && c.type === 'Location' ? Math.min(12, c.p || 0) : 0;
+    const progs = !faceDown && (c.type === 'Location' || c.quest_points != null) ? Math.min(12, c.p || 0) : 0;
     const tSig = `${coins}|${wounds}|${progs}`;
     if (actor.tokenSig === tSig) return;
     actor.tokenSig = tSig;
@@ -1657,6 +1663,8 @@ const Stage3D = (() => {
     const tags = opts.faceDown ? [] : [
       c.eng || (duoPlaying && S?.fight?.includes(c)) ? 'Terlibat' : '',
       S?.loc === c ? 'Aktif' : '',
+      S?.currentQuest === c ? 'Misi aktif' : '',
+      c.battle ? 'Battle' : '',
       c.q ? 'Misi' : '',
       c.t ? 'Lelah' : '',
       c.temp ? 'Sementara' : '',
