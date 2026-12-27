@@ -140,6 +140,8 @@ export function createEmptyGameState(config: {
     sharedZones,
     entities: {},
     activeQuestTargetId: null,
+    attackingEnemyId: null,
+    combatTargetEnemyId: null,
     heading: config.initialHeading ?? null,
     perilSeat: null,
     actionWindowsForbidden: false,

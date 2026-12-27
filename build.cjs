@@ -45,6 +45,7 @@ const grain=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="150" hei
 const cssBundle=['base.css','table.css','hub.css','scenes.css','release.css','stage3d.css','online.css','chronicle.css','expansions.css'].map(read).join('\n');
 const gameScript=`${engineV2Browser}
 const data=${JSON.stringify(require('./cards.json')).replaceAll('<','\\u003c')};
+if(typeof globalThis!=="undefined")globalThis.data=data;
 ${read('engine.js')}
 ${read('art.js')}
 ${read('coach.js')}

@@ -55,7 +55,7 @@ Adaptasi digital berbahasa Indonesia untuk **The Lord of the Rings: The Card Gam
   - **Mesin Noldor & Buang Kartu**: Pemicu *discard-from-hand* (*Arwen*, *Silver Harp*, *Galdor of the Havens*, *Erestor*, *Elven Jeweler*) serta bermain langsung dari tumpukan buang (*Elven-light*, *Lords of the Eldar*).
   - **Mekanik Khusus Lainnya**: *Favor of the Valar* (terpasang pada dial ancaman untuk menyelamatkan dari ancaman 50 → 45), *Sword-thain* (promosi sekutu unik menjadi Hero), *Valour (40+)*, serta penskalaan musuh terlibat (*Dúnedain*).
 
-### `v1.3.5` (`v1.4-arch1`) · Fondasi Arsitektur Engine V2 (`TypeScript strict: true`) ← **Versi Saat Ini**
+### `v1.3.5` (`v1.4-arch1`) · Fondasi Arsitektur Engine V2 (`TypeScript strict: true`)
 Fondasi arsitektur full-otomasi untuk skala penuh **1.193 kartu unik (`MEC101–MEC115`, 16 tipe kartu)** di `src/engine/`:
 - **5 Pilar Inti Engine V2**:
   1. **Flat Serializable `GameState` (`src/engine/state.ts`)**: Berbasis `EntityId` tanpa variabel global, menyatukan `1–4 kursi` dalam satu model seragam, sensor privasi (*State Redaction* untuk Online Co-op, `Peril`, & Penonton), serta **`EpicCoordinator`** untuk sinkronisasi **2 meja paralel** (*Epic Multiplayer* `MEC113`).
@@ -63,6 +63,15 @@ Fondasi arsitektur full-otomasi untuk skala penuh **1.193 kartu unik (`MEC101–
   3. **4-Tier Event Resolution Pipeline (`src/engine/pipeline.ts`)**: Gerbang `Cannot/Immune` → `Cancel/Replacement ('instead')` → `Mutasi Atomik + Antrean Forced (urutan First Player)` → `Jendela Response/Action` searah jarum jam + kunci `Peril`.
   4. **Modular Step-Queue Scheduler & Explicit `PendingPrompt` (`src/engine/scheduler.ts`)**: Mendukung injeksi sub-fase dinamis (`Sailing Test` & kompas `Heading` `MEC111`, `Time X` `MEC108`, `Battle/Siege`), simulasi *Dry-Run* legalitas kartu via *state cloning*, dan *Deterministic Event-Sourcing Replay* (`seed + actionLog[]`).
   5. **Declarative Card & Scenario DSL (`src/engine/dsl.ts` & `exemplars.ts`)**: Penulisan skrip kartu deklaratif (`defineCard` / `defineScenario`) dengan kompilasi ketat `tsc --noEmit` + bundling `esbuild` otomatis di `build.cjs`.
+
+### `v1.3.6` (`v1.4-arch2`) · Katalog DSL `MEC101–107` & View Projection Bridge ← **Versi Saat Ini**
+- **Migrasi 377 Kartu & 5 Skenario ke Modul TypeScript DSL (`src/cards/`)**:
+  - `catalog.ts` & `helpers.ts` — Hidrasi ketat seluruh **377 kartu (`0..376`)** & **6 Dek Starter/Rekomendasi** dengan pemetaan dua arah `numericId ↔ CardCode` (`MEC101-000` .. `MEC107-376`).
+  - `mec101.ts`, `mec102.ts`, `mec103_106.ts`, `mec107.ts` — Aturan lapisan, aura, mutasi tipe/bidang/trait, pembatas `Cannot`/`Immune`, interupsi `Cancel`, dan efek pengganti `instead` deklaratif untuk seluruh paket terpasang.
+  - `scenarios.ts` — Definisi skenario `ScenarioDefinition` untuk 5 skenario (*Passage Through Mirkwood* s.d. *The Caves of Nibin-dûm*) beserta struktur **Kampanye 5 Bab *Mirkwood Paths***.
+- **View Projection & Runtime Bridge (`src/engine/bridge.ts`)**:
+  - Menyinkronkan meja aktif Solo (`1 kursi`) maupun Kooperatif (`2–4 kursi`, termasuk Online Co-op & Mode Penonton dengan sensor privasi) secara *real-time* ke `GameState` Engine V2 pada UI 2D (`ui.js`, `table.js`) dan Meja 3D (`stage3d.js`).
+  - Menampilkan rincian **Kalkulasi 5-Lapis (Engine V2 · TS)** pada dialog inspeksi kartu, serta lulus uji paritas 100% antara kalkulator V1 dan V2 (`test-v2-catalog-bridge.cjs`).
 
 ---
 
@@ -72,8 +81,7 @@ Seluruh 15 buku aturan resmi dan daftar kartu `MEC101–MEC115` telah terklasifi
 
 | Versi | Kode | Ekspansi / Fokus | Sorotan Fitur & Mekanik Utama | Status |
 | :---: | :---: | :--- | :--- | :---: |
-| **`v1.4-arch2`** | *Engine V2* | **Migrasi `MEC101–107` ke DSL TypeScript** | Porting 377 kartu & 5 skenario yang ada ke modul DSL TypeScript (`src/cards/`) + *View Adapter* ke UI 2D & Meja 3D Three.js | 🔨 Berikutnya |
-| **`v1.4`** | `MEC108` | **Angmar Awakened Campaign Expansion** | 9 skenario penuh di Utara (*Intruders in Chetwood* s.d. *The Dread Realm*), *Encounter Side Quests*, mekanik *Time X*, *Weather*, & Kampanye 9 Bab Angmar | 📋 Direncanakan |
+| **`v1.4`** | `MEC108` | **Angmar Awakened Campaign Expansion** | 9 skenario penuh di Utara (*Intruders in Chetwood* s.d. *The Dread Realm*), *Encounter Side Quests*, mekanik *Time X*, *Weather*, & Kampanye 9 Bab Angmar | 🔨 Berikutnya |
 | **`v1.5`** | `MEC109` | **The Fellowship of the Ring (Saga 1)** | 6 skenario novel (*A Shadow of the Past* s.d. *Breaking of the Fellowship*), 6 Hero Hobbit/Fellowship, mekanik *The One Ring* & *Baggins/Fellowship Sphere* | 📋 Direncanakan |
 | **`v1.6`** | `MEC110` | **Dream-chaser Hero Expansion** | 8 Hero baru (*Círdan*, *Denethor*, *Na’asiyah*, *Glorfindel*, dll.) & kartu pelaut/Noldor Grey Havens | 📋 Direncanakan |
 | **`v1.7`** | `MEC111` | **Dream-chaser Campaign Expansion** | 9 skenario pelayaran samudra, *Ship-Objective*, navigasi *Sailing Tests*, & Kampanye 9 Bab | 📋 Direncanakan |
@@ -98,7 +106,8 @@ node live.cjs
 Buka `http://127.0.0.1:5197/`. Jalankan kembali `node build.cjs` setiap kali mengubah berkas sumber agar kompilator TypeScript `strict` mengecek tipe serta bundel offline `dist/LOTR-v1.0.html` dan aset web ikut terbarui.
 
 ### Struktur Sumber Utama
-- `src/engine/` — **Rules Engine V2 (`TypeScript strict: true`)**: `types.ts`, `state.ts`, `layers.ts`, `pipeline.ts`, `scheduler.ts`, `dsl.ts`, `exemplars.ts`.
+- `src/engine/` — **Rules Engine V2 (`TypeScript strict: true`)**: `types.ts`, `state.ts`, `layers.ts`, `pipeline.ts`, `scheduler.ts`, `dsl.ts`, `exemplars.ts`, `bridge.ts`.
+- `src/cards/` — **Modul Katalog & Skrip Kartu Deklaratif (`TypeScript strict: true`)**: `catalog.ts`, `helpers.ts`, `mec101.ts`, `mec102.ts`, `mec103_106.ts`, `mec107.ts`, `scenarios.ts`.
 - `cards.json` — Basis data seluruh kartu & dek starter/rekomendasi resmi (`MEC101–MEC107`).
 - `engine.js` — Mesin aturan V1 aktif (Solo & Kooperatif 2–4P) yang sedang dimigrasikan bertahap ke Engine V2.
 - `ui.js`, `table.js`, `hub.js` — Antarmuka Solo, Kooperatif, Penyusun Dek, dan Menu Utama.
@@ -108,11 +117,12 @@ Buka `http://127.0.0.1:5197/`. Jalankan kembali `node build.cjs` setiap kali men
 - `chronicle.js` — Hall of Fame, riwayat skor, & sistem pencapaian.
 - `audio.js`, `audio.cjs`, `assets/audio/` — 32 berkas audio MP3 offline & mixer Web Audio.
 
-### Rangkaian Pengujian Otomatis (15 Suite)
+### Rangkaian Pengujian Otomatis (16 Suite)
 
 ```sh
 npm run typecheck
 node test-engine-v2.cjs
+node test-v2-catalog-bridge.cjs
 node check.cjs
 node test8.cjs
 node test9.cjs

@@ -75,7 +75,8 @@ function explainStats(c){
  else compare('Ancaman area',c.threat,risk(c),[['Power in the Earth',-count(c,70)],...activeMods(c,'r')])
  }
  if((duoPlaying?c.b.feint!=null&&c.b.feint===c.ctrl:c.b.feint)||has(c,32)||S.spears&&S.fight.includes(c))lines.push((has(c,32)?'Forest Snare':c.b.feint?'Feint':'Thicket of Spears')+' mencegah serangan.');
- return lines.length?`<div class="whyStats"><div class="cap">Status & efek aktif</div>${lines.map(t=>'<p>'+t+'</p>').join('')}</div>`:''
+ const v2Html=typeof EngineV2!=='undefined'&&EngineV2.renderV2LayerSummaryHtml?EngineV2.renderV2LayerSummaryHtml(S,c,{combatTarget:P?.enemy||null,isCoop:!!duoPlaying}):'';
+ return (lines.length?`<div class="whyStats"><div class="cap">Status & efek aktif</div>${lines.map(t=>'<p>'+t+'</p>').join('')}</div>`:'')+v2Html
 }
 function activeMods(c,key){
  let a=c.b.sources?.[key]||{};

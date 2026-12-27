@@ -7,3 +7,5 @@ export * from './pipeline';
 export * from './scheduler';
 export * from './dsl';
 export * from './exemplars';
+export * from '../cards';
+export * from './bridge';

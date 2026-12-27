@@ -28,6 +28,7 @@ const Stage3D = (() => {
   let fallbackTableMap = null, backPlayerTex = null, backEncTex = null, edgeMat = null;
   let prevZones = new Map(); // uid -> 'deck'|'enc'|'hand'|'stage'|'fight'|'team'|'loc'
   let prevBoardActive = false, prevTrappedUids = new Set(), prevHandCards = new Map(), cineCount = 0;
+  let lastV2Projection = null;
 
   const BOSS_CONFIG = {
     93:  { color: 0xff4b24, label: '⚔ Hill Troll', accent: '#ff9c75', shake: 0.25 },
@@ -3318,11 +3319,24 @@ const Stage3D = (() => {
       userZoom: +userZoom.toFixed(3),
       userPanX: +userPanX.toFixed(3),
       userPanZ: +userPanZ.toFixed(3),
-      hudFolded
+      hudFolded,
+      v2Entities: lastV2Projection ? Object.keys(lastV2Projection.state.entities).length : 0
     };
   }
 
-  return { boot, sync, enqueueEvents, playSoloFx, previewCinematic, setHudFolded, isBoard3D, isReady: () => ready, stats };
+  function syncV2Bridge() {
+    if (typeof EngineV2 !== 'undefined' && EngineV2.projectLiveTableToV2 && S) {
+      lastV2Projection = EngineV2.projectLiveTableToV2(S, {
+        combatTarget: P?.enemy || null,
+        isCoop: typeof duoPlaying !== 'undefined' && !!duoPlaying
+      });
+    } else {
+      lastV2Projection = null;
+    }
+    return lastV2Projection;
+  }
+
+  return { boot, sync: () => { syncV2Bridge(); return sync(); }, enqueueEvents, playSoloFx, previewCinematic, setHudFolded, isBoard3D, isReady: () => ready, getV2Projection: () => lastV2Projection || syncV2Bridge(), stats };
 })();
 if (typeof window !== 'undefined') window.Stage3D = Stage3D;
 

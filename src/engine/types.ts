@@ -68,7 +68,7 @@ export type Sphere =
   | 'Baggins'
   | 'Fellowship';
 
-export type CardCategory = 'player' | 'encounter' | 'quest' | 'campaign' | 'boon' | 'burden';
+export type CardCategory = 'hero' | 'player' | 'encounter' | 'quest' | 'campaign' | 'boon' | 'burden' | 'token';
 
 export type Keyword =
   | 'Surge'
@@ -184,6 +184,10 @@ export interface StatModification {
   readonly threatDelta?: number;
   readonly questPointsDelta?: number;
   readonly costDelta?: number;
+  readonly setAttack?: number;
+  readonly setDefense?: number;
+  readonly setThreat?: number;
+  readonly minWillpowerFloor?: number;
   readonly addKeywords?: readonly Keyword[];
   readonly addTraits?: readonly string[];
   readonly addSpheres?: readonly Sphere[];
@@ -427,6 +431,8 @@ export interface GameState {
   readonly sharedZones: Record<SharedZone, EntityId[]>;
   readonly entities: Record<EntityId, CardEntity>;
   activeQuestTargetId: EntityId | null;
+  attackingEnemyId: EntityId | null;
+  combatTargetEnemyId: EntityId | null;
   heading: CompassHeading | null;
   perilSeat: SeatId | null;
   actionWindowsForbidden: boolean;
@@ -525,10 +531,18 @@ export interface CardActionRule {
 
 export interface CardDefinition extends PrintedCardStats {
   readonly code: CardCode;
+  readonly numericId?: number;
+  readonly pack?: string;
   readonly title: string;
   readonly type: CardType;
   readonly category?: CardCategory;
   readonly unique?: boolean;
+  readonly copies?: number;
+  readonly dynamicAttackX?: boolean;
+  readonly dynamicDefenseX?: boolean;
+  readonly dynamicThreatX?: boolean;
+  readonly dynamicCostX?: boolean;
+  readonly effectSummary?: string;
   readonly traits?: readonly string[];
   readonly keywords?: readonly Keyword[];
   readonly keywordValues?: Readonly<Record<string, number>>;

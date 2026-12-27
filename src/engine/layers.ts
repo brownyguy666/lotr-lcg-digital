@@ -215,6 +215,17 @@ export function getEffectiveCard(
   let questPoints = def.questPoints ?? 0;
   const victoryPoints = def.victoryPoints ?? 0;
 
+  let baseAttack = def.attack ?? 0;
+  let baseDefense = def.defense ?? 0;
+  let baseThreat = def.threat ?? 0;
+  let wpDeltaSum = 0;
+  let atkDeltaSum = 0;
+  let defDeltaSum = 0;
+  let hpDeltaSum = 0;
+  let thrDeltaSum = 0;
+  let qpDeltaSum = 0;
+  let costDeltaSum = 0;
+
   let questMode: QuestMode = keywords.has('Battle')
     ? 'Battle'
     : keywords.has('Siege')
@@ -223,16 +234,30 @@ export function getEffectiveCard(
 
   const restrictions = new Set<RestrictionKind>();
   const virtualEngagedSeats = new Set<SeatId>();
+  let minWpFloor: number | null = null;
+  let forceZeroThreat = false;
 
   const l3Mods = collectLayerModifications(state, registry, entity, 'STAT_AND_KEYWORD');
   for (const m of l3Mods) {
-    willpower += m.willpowerDelta ?? 0;
-    attack += m.attackDelta ?? 0;
-    defense += m.defenseDelta ?? 0;
-    hitPoints += m.hitPointsDelta ?? 0;
-    threat += m.threatDelta ?? 0;
-    questPoints += m.questPointsDelta ?? 0;
-    resourceCost += m.costDelta ?? 0;
+    if (m.setAttack !== undefined) baseAttack = m.setAttack;
+    if (m.setDefense !== undefined) baseDefense = m.setDefense;
+    if (m.setThreat !== undefined) {
+      if (m.setThreat === 0 && (def.threat ?? 0) > 0) {
+        forceZeroThreat = true;
+      } else {
+        baseThreat = m.setThreat;
+      }
+    }
+    wpDeltaSum += m.willpowerDelta ?? 0;
+    atkDeltaSum += m.attackDelta ?? 0;
+    defDeltaSum += m.defenseDelta ?? 0;
+    hpDeltaSum += m.hitPointsDelta ?? 0;
+    thrDeltaSum += m.threatDelta ?? 0;
+    qpDeltaSum += m.questPointsDelta ?? 0;
+    costDeltaSum += m.costDelta ?? 0;
+    if (m.minWillpowerFloor !== undefined) {
+      minWpFloor = minWpFloor === null ? m.minWillpowerFloor : Math.max(minWpFloor, m.minWillpowerFloor);
+    }
     for (const kw of m.addKeywords ?? []) keywords.add(kw);
     for (const sp of m.addSpheres ?? []) spheres.add(sp);
     for (const tr of m.addTraits ?? []) traits.add(tr);
@@ -241,9 +266,24 @@ export function getEffectiveCard(
     if (m.setQuestMode !== undefined) questMode = m.setQuestMode;
   }
 
+  willpower += wpDeltaSum;
+  attack = baseAttack + atkDeltaSum;
+  defense = baseDefense + defDeltaSum;
+  hitPoints += hpDeltaSum;
+  threat = forceZeroThreat ? 0 : baseThreat + thrDeltaSum;
+  questPoints += qpDeltaSum;
+  resourceCost += costDeltaSum;
+
   // --- Layer 4: Floors (>= 0), Keyword-Derived Restrictions, & 'Cannot' Rules ---
   const l4Mods = collectLayerModifications(state, registry, entity, 'FLOOR_CAP_CANNOT');
   for (const m of l4Mods) {
+    if (m.setThreat === 0) {
+      threat = 0;
+      forceZeroThreat = true;
+    }
+    if (m.minWillpowerFloor !== undefined) {
+      minWpFloor = minWpFloor === null ? m.minWillpowerFloor : Math.max(minWpFloor, m.minWillpowerFloor);
+    }
     for (const r of m.addRestrictions ?? []) restrictions.add(r);
     for (const s of m.virtualEngagedWithSeats ?? []) virtualEngagedSeats.add(s);
   }
@@ -258,10 +298,13 @@ export function getEffectiveCard(
   }
 
   willpower = Math.max(0, willpower);
+  if (minWpFloor !== null) {
+    willpower = Math.max(minWpFloor, willpower);
+  }
   attack = Math.max(0, attack);
   defense = Math.max(0, defense);
   hitPoints = Math.max(0, hitPoints);
-  threat = Math.max(0, threat);
+  threat = forceZeroThreat ? 0 : Math.max(0, threat);
   resourceCost = Math.max(0, resourceCost);
   questPoints = Math.max(0, questPoints);
   const remainingHitPoints = Math.max(0, hitPoints - entity.damage);
