@@ -1,6 +1,26 @@
-const fs=require('fs'),path=require('path'),crypto=require('crypto'),read=p=>fs.readFileSync(p,'utf8');
+const fs=require('fs'),path=require('path'),crypto=require('crypto'),{execFileSync}=require('child_process'),esbuild=require('esbuild'),read=p=>fs.readFileSync(p,'utf8');
 process.chdir(__dirname);
 fs.mkdirSync('dist',{recursive:true});
+
+// 0. Compile & typecheck TypeScript strict Engine V2 (`src/engine/index.ts`)
+execFileSync(process.execPath,[path.join(__dirname,'node_modules','typescript','bin','tsc'),'--noEmit'],{stdio:'inherit'});
+esbuild.buildSync({
+ entryPoints:['src/engine/index.ts'],
+ bundle:true,
+ platform:'node',
+ format:'cjs',
+ target:'es2022',
+ outfile:'dist/engine-v2.cjs'
+});
+const engineV2Browser=esbuild.buildSync({
+ entryPoints:['src/engine/index.ts'],
+ bundle:true,
+ platform:'browser',
+ format:'iife',
+ globalName:'EngineV2',
+ target:'es2022',
+ write:false
+}).outputFiles[0].text+'\nif(typeof globalThis!=="undefined")globalThis.EngineV2=EngineV2;';
 
 const pictures=require('./pictures.cjs'),lessons=require('./route.cjs'),audio=require('./audio.cjs');
 const webDir=path.join('dist','web');
@@ -23,7 +43,8 @@ license+='Three.js\n'+read('./assets/vendor/three-LICENSE')+'\n';
 
 const grain=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150"><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".77" numOctaves="3"/></filter><rect width="100%" height="100%" filter="url(#grain)"/></svg>').toString('base64');
 const cssBundle=['base.css','table.css','hub.css','scenes.css','release.css','stage3d.css','online.css','chronicle.css','expansions.css'].map(read).join('\n');
-const gameScript=`const data=${JSON.stringify(require('./cards.json')).replaceAll('<','\\u003c')};
+const gameScript=`${engineV2Browser}
+const data=${JSON.stringify(require('./cards.json')).replaceAll('<','\\u003c')};
 ${read('engine.js')}
 ${read('art.js')}
 ${read('coach.js')}

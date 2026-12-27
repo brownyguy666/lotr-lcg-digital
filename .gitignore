@@ -3,6 +3,7 @@ dist/index.html
 dist/web/
 dist/sw.js
 dist/manifest.webmanifest
+dist/engine-v2.cjs
 *.log
 .env
 .env.*
