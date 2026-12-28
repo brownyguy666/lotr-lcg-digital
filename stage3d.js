@@ -39,7 +39,15 @@ const Stage3D = (() => {
     74:  { color: 0xffb833, label: '⚔ Hummerhorns', accent: '#ffe08a', shake: 0.19 },
     157: { color: 0xff6b2b, label: '🔥 Goblin Troop', accent: '#ffb380', shake: 0.24 },
     165: { color: 0x2ef2c2, label: '👑 Goblin Chieftain', accent: '#a8ffe8', shake: 0.27 },
-    168: { color: 0xff4029, label: '🪨 Great Cave-troll', accent: '#ff9e8f', shake: 0.26 }
+    168: { color: 0xff4029, label: '🪨 Great Cave-troll', accent: '#ff9e8f', shake: 0.26 },
+    409: { color: 0xff5a2e, label: '⚔ Orc War Party', accent: '#ffad8f', shake: 0.24 },
+    425: { color: 0x9b4dff, label: '💀 Thaurdir', accent: '#dec2ff', shake: 0.27 },
+    460: { color: 0xff9436, label: '🐺 Pack Leader', accent: '#ffd0a3', shake: 0.23 },
+    471: { color: 0xd94638, label: '⛓ Jailor Gornákh', accent: '#ffb3ab', shake: 0.25 },
+    501: { color: 0x8f3dff, label: '💀 Thaurdir · Rhudaur', accent: '#d8b5ff', shake: 0.27 },
+    515: { color: 0xb030ff, label: '👑 Thaurdir · Captain', accent: '#e6b8ff', shake: 0.28 },
+    407: { color: 0xff2b55, label: '🔥 Thaurdir · Champion', accent: '#ff9eb2', shake: 0.30 },
+    527: { color: 0x7a1cff, label: '👁 Daechanar', accent: '#d9a8ff', shake: 0.30 }
   };
   const RELIC_CONFIG = {
     19:  { color: 0xffd766, label: '✦ Steward of Gondor', accent: '#fff0b3' },
@@ -58,7 +66,11 @@ const Stage3D = (() => {
     347: { color: 0x80e0ff, label: '🎵 Silver Harp', accent: '#d6f5ff' },
     348: { color: 0xffe484, label: '✦ Star Brooch', accent: '#fff4c7' },
     372: { color: 0xffe999, label: '🌟 Favor of the Valar', accent: '#fff6d1' },
-    373: { color: 0xffc866, label: '👑 Sword-thain', accent: '#ffebb8' }
+    373: { color: 0xffc866, label: '👑 Sword-thain', accent: '#ffebb8' },
+    540: { color: 0x88e6ff, label: '✦ Ranger of the North', accent: '#d1f6ff' },
+    565: { color: 0xffcc66, label: '⚔ Troll-bane', accent: '#ffebba' },
+    569: { color: 0x99d6ff, label: '🗡 Ancient Blade', accent: '#d6efff' },
+    575: { color: 0xff884d, label: '👑 Champion of Arnor', accent: '#ffd4bd' }
   };
   const ICONIC_EVENTS = { 48: 'feint', 64: 'testofwill', 24: 'sneak', 40: 'search', 41: 'hospitality' };
 
@@ -69,7 +81,11 @@ const Stage3D = (() => {
     42: .26, 43: .26, 44: .30, 45: .24, 46: .38, 47: .46, 48: .40,
     72: .22, 87: .44, 90: .52, 93: .36, 109: .36
   };
-  const realmNames = ['Hutan Mirkwood', 'Sungai Anduin', 'Benteng Dol Guldur', 'Reruntuhan Sumpah · Mirkwood', 'Gua Nibin-dûm'];
+  const realmNames = [
+    'Hutan Mirkwood', 'Sungai Anduin', 'Benteng Dol Guldur', 'Reruntuhan Sumpah · Mirkwood', 'Gua Nibin-dûm',
+    'Hutan Chetwood', 'Bukit Weather Hills', 'Reruntuhan Fornost · Deadmen’s Dike', 'Gurun Eriador',
+    'Penjara Mount Gram', 'Pegunungan Ettenmoors', 'Reruntuhan Rhudaur', 'Medan Perang Carn Dûm', 'Alam Kegelapan · Dread Realm'
+  ];
   const locationFxMap = {
     76:  { name: 'Great Forest Web', tag: 'Jaring Raksasa', fog: 0x08171c, fogD: 0.025, amb: 0x80a6ab, ambI: 0.9, key: 0xdff5ff, keyI: 1.55, rim: 0x7ef2ff, rimI: 1.15, mote: 0xd8f8ff, fx: 'web', tint: 0x8be8ff, tintOp: 0.14, drift: 0 },
     77:  { name: 'Mountains of Mirkwood', tag: 'Puncak Berkabut', fog: 0x0b1824, fogD: 0.029, amb: 0x7a96ad, ambI: 0.9, key: 0xd9e8ff, keyI: 1.5, rim: 0x6ea8e8, rimI: 1.1, mote: 0xcbe2ff, fx: 'crag', tint: 0x6995cc, tintOp: 0.12, drift: 0.35 },
@@ -154,6 +170,14 @@ const Stage3D = (() => {
     return img;
   }
 
+  function baseArenaSc(sc) {
+    if (arenaUrls.has(sc)) return sc;
+    if (sc === 3 || sc === 5) return 0;
+    if (sc === 6 || sc === 8 || sc === 10) return 1;
+    if (sc === 4 || sc === 7 || sc === 9 || sc >= 11) return 2;
+    return sc >= 0 && sc <= 2 ? sc : 0;
+  }
+
   function ensureArena(sc) {
     if (arenaImgs.has(sc)) return arenaImgs.get(sc);
     const url = arenaUrls.get(sc);
@@ -163,7 +187,7 @@ const Stage3D = (() => {
     img.onload = () => {
       arenaTableTex.get(sc)?.dispose();
       arenaTableTex.delete(sc);
-      if (ready && tableTopMat && (activeTheme === sc || (activeTheme === 3 && sc === 0 && !arenaUrls.has(3)) || (activeTheme === 4 && sc === 2 && !arenaUrls.has(4)))) {
+      if (ready && tableTopMat && (activeTheme === sc || baseArenaSc(activeTheme) === sc)) {
         arenaTableTex.get(activeTheme)?.dispose();
         arenaTableTex.delete(activeTheme);
         tableTopMat.map = getArenaTableTexture(activeTheme);
@@ -178,7 +202,7 @@ const Stage3D = (() => {
 
   function getArenaTableTexture(sc) {
     if (arenaTableTex.has(sc)) return arenaTableTex.get(sc);
-    const baseSc = arenaUrls.has(sc) ? sc : (sc === 3 ? 0 : sc === 4 ? 2 : sc);
+    const baseSc = baseArenaSc(sc);
     const img = ensureArena(baseSc);
     if (!img || !img.complete || !img.naturalWidth) return fallbackTableMap;
 
@@ -188,11 +212,21 @@ const Stage3D = (() => {
     const scale = Math.max(1536 / img.naturalWidth, 1024 / img.naturalHeight);
     const dw = img.naturalWidth * scale, dh = img.naturalHeight * scale;
     ctx.drawImage(img, (1536 - dw) / 2, (1024 - dh) / 2, dw, dh);
-    if (sc === 3 && !arenaUrls.has(3)) {
-      ctx.fillStyle = 'rgba(130, 52, 16, 0.26)';
-      ctx.fillRect(0, 0, 1536, 1024);
-    } else if (sc === 4 && !arenaUrls.has(4)) {
-      ctx.fillStyle = 'rgba(10, 74, 82, 0.32)';
+    const tints = {
+      3: 'rgba(130, 52, 16, 0.26)',
+      4: 'rgba(10, 74, 82, 0.32)',
+      5: 'rgba(18, 66, 48, 0.24)',
+      6: 'rgba(78, 92, 118, 0.28)',
+      7: 'rgba(64, 28, 98, 0.32)',
+      8: 'rgba(116, 78, 36, 0.26)',
+      9: 'rgba(72, 24, 24, 0.30)',
+      10: 'rgba(44, 88, 122, 0.30)',
+      11: 'rgba(54, 40, 92, 0.32)',
+      12: 'rgba(118, 22, 34, 0.32)',
+      13: 'rgba(34, 12, 62, 0.38)'
+    };
+    if (!arenaUrls.has(sc) && tints[sc]) {
+      ctx.fillStyle = tints[sc];
       ctx.fillRect(0, 0, 1536, 1024);
     }
 
@@ -1468,6 +1502,29 @@ const Stage3D = (() => {
       waterMesh.visible = false;
       motes.material.color.setHex(0x6effe0);
       moteDriftX = 0.08;
+    } else if (sc >= 5 && sc <= 13) {
+      // Angmar Awakened Campaign (MEC108) — Northern Arnor / Angmar Atmospheres
+      const angmarThemes = {
+        5:  [0x061414, 0x091c1a, 0x024, 0x86b59f, 0.96, 0xf2e3be, 1.78, 0x52d6a0, 0.95, 0, 0xc4ffba, 0.15],
+        6:  [0x0c131d, 0x131d2b, 0x026, 0x8ca2bd, 0.92, 0xe8e4d8, 1.68, 0x6ea8e6, 1.05, 0, 0xcce0ff, 0.45],
+        7:  [0x0e0817, 0x170d26, 0x030, 0x7d6b99, 0.80, 0xd8c4ff, 1.38, 0xa852ff, 1.25, 2.2, 0xd19eff, 0.2],
+        8:  [0x16110a, 0x20180e, 0x025, 0xa88f6c, 0.94, 0xffd9a3, 1.75, 0xe08e45, 1.0, 0, 0xffcc88, 0.75],
+        9:  [0x14090a, 0x1d0e10, 0x031, 0x8c6868, 0.78, 0xffc7a6, 1.35, 0xff5a36, 1.15, 2.8, 0xff9466, 0.1],
+        10: [0x091520, 0x102233, 0x028, 0x85a8c4, 0.90, 0xdff0ff, 1.62, 0x5ec2ff, 1.15, 0, 0xc4e8ff, 0.55],
+        11: [0x0c0b18, 0x141326, 0x029, 0x7e80a8, 0.84, 0xd6d4ff, 1.45, 0x8d6eff, 1.18, 1.8, 0xbdb5ff, 0.25],
+        12: [0x17060a, 0x240b11, 0x029, 0x995c66, 0.82, 0xffb3a1, 1.50, 0xff3b4d, 1.30, 3.2, 0xff7082, 0.65],
+        13: [0x080412, 0x120824, 0x033, 0x6b5694, 0.74, 0xc9b0ff, 1.28, 0x9e3bff, 1.35, 3.0, 0xc780ff, 0.3]
+      };
+      const t = angmarThemes[sc] || angmarThemes[5];
+      scene.background = new THREE.Color(t[0]);
+      scene.fog = new THREE.FogExp2(t[1], t[2] / 1000);
+      ambientLight.color.setHex(t[3]); ambientLight.intensity = t[4];
+      keyLight.color.setHex(t[5]); keyLight.intensity = t[6];
+      rimLight.color.setHex(t[7]); rimLight.intensity = t[8];
+      torchA.intensity = t[9]; torchB.intensity = t[9];
+      waterMesh.visible = false;
+      motes.material.color.setHex(t[10]);
+      moteDriftX = t[11];
     } else {
       // Passage Through Mirkwood — Moonlit Emerald Forest Clearing
       scene.background = new THREE.Color(0x051218);
@@ -1480,13 +1537,14 @@ const Stage3D = (() => {
       motes.material.color.setHex(0xc8ffad);
       moteDriftX = 0;
     }
-    scenarioProps.forEach((grp, idx) => { grp.visible = idx === sc; });
+    const propSc = sc < scenarioProps.length ? sc : baseArenaSc(sc);
+    scenarioProps.forEach((grp, idx) => { grp.visible = idx === propSc; });
     if (tableTopMat) {
       tableTopMat.map = getArenaTableTexture(sc);
       tableTopMat.needsUpdate = true;
     }
     if (typeof document !== 'undefined' && document.body?.classList) {
-      const baseTexSc = arenaUrls.has(sc) ? sc : (sc === 3 ? 0 : sc === 4 ? 2 : sc);
+      const baseTexSc = baseArenaSc(sc);
       for (let i = 0; i < 3; i++) document.body.classList.toggle('arenaTex' + i, i === baseTexSc);
     }
   }

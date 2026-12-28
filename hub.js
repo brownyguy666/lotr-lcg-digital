@@ -102,10 +102,12 @@ function load8(i){
 }
 function new8(){
  const hasM2=typeof mec102Active==='function'&&mec102Active();
+ const hasM8=typeof mec108Active==='function'&&mec108Active();
+ const totalSc=3+(hasM2?2:0)+(hasM8?9:0);
  const modes=[
   ['train','book','Latihan satu ronde','Pelajari tujuh fase dengan petunjuk langkah demi langkah.'],
-  ['single','flag','Permainan mandiri',hasM2?'Pilih satu dari 5 skenario (Core + Dark of Mirkwood) dan siapkan dekmu.':'Pilih satu dari tiga skenario dan siapkan dekmu.'],
-  ['story','mount','Kampanye',hasM2?'Tempuh Kampanye Mirkwood Paths 5 Bab (Core + Dark of Mirkwood) atau pilih 3 Bab / Mini-Kampanye.':'Tempuh tiga skenario berurutan. Atur kembali rombongan dan dek di antara bab.']
+  ['single','flag','Permainan mandiri',totalSc>3?`Pilih satu dari ${totalSc} skenario (Core${hasM2?' + Dark of Mirkwood':''}${hasM8?' + Angmar Awakened':''}) dan siapkan dekmu.`:'Pilih satu dari tiga skenario dan siapkan dekmu.'],
+  ['story','mount','Kampanye',hasM8?'Tempuh Kampanye Angmar Awakened 9 Bab (MEC108), Mirkwood Paths 5 Bab, 3 Bab Core, atau Mini-Kampanye 2 Bab.':hasM2?'Tempuh Kampanye Mirkwood Paths 5 Bab (Core + Dark of Mirkwood) atau pilih 3 Bab / Mini-Kampanye.':'Tempuh tiga skenario berurutan. Atur kembali rombongan dan dek di antara bab.']
  ];
  const choices=modes.map(([action,mark,title,description])=>
   btn('v8-'+action,icon(mark)+'<span><strong>'+title+'</strong><small>'+description+'</small></span>'+icon('next'),'modeChoice')
@@ -115,15 +117,18 @@ function new8(){
 
 function partyList(campaign){
  const hasM2=typeof mec102Active==='function'&&mec102Active();
+ const hasM8=typeof mec108Active==='function'&&mec108Active();
  const names=['Solo','Dua pemain','Tiga pemain','Empat pemain'];
  const prefix=campaign?'v8-camp-':'v8-party-';
  const choices=names.map((name,i)=>btn(prefix+(i+1),icon(seatIcons[i])+name+icon('next'),'choice')).join('');
  const description=campaign
-  ?(hasM2
+  ?(hasM8
+    ?'Pilih kampanye berurutan di langkah Skenario: <b>Kampanye Angmar Awakened (9 Bab MEC108)</b>, <b>Mirkwood Paths (5 Bab Core + MEC102)</b>, <b>3 Bab Core</b>, atau <b>Mini-Kampanye 2 Bab</b>! Seluruh hero gugur, penalti, bantuan (boon), & beban (burden) terbawa antar bab.'
+    :hasM2
     ?'Tempuh <b>5 bab berurutan Mirkwood Paths</b>: <b>Passage Through Mirkwood → Journey Along the Anduin → Escape from Dol Guldur → The Oath → The Caves of Nibin-dûm</b> (bisa juga pilih 3 Bab Core atau Mini-Kampanye 2 Bab di langkah Skenario). Seluruh hero gugur, penalti, bantuan (Mendor, Valor, Adaptation Boons), & beban Core tetap terbawa antar bab!'
     :'Tempuh tiga bab berurutan: <b>Passage Through Mirkwood → Journey Along the Anduin → Escape from Dol Guldur</b>. Di Bab 1 & 2, lindungi <b>Mendor</b> (jika ia meninggalkan permainan, kampanye kalah). Bantuan (boon), beban (burden), dan pahlawan gugur terbawa antar bab, sedangkan luka & ancaman awal diatur ulang tiap bab. Progres tersimpan otomatis di browser ini.')
   :'Pilih jumlah pemain. Setiap pemain memakai tiga pahlawan dan satu dek.';
- popup(campaign?(hasM2?'Kampanye · 5 Bab Mirkwood Paths':'Kampanye · 3 Bab'):'Permainan mandiri','<div class="modes8"><p>'+description+'</p>'+choices+'</div>'+btn('v8-play','Kembali','textAction'),'setup8')
+ popup(campaign?(hasM8?'Kampanye · Mirkwood & Angmar':hasM2?'Kampanye · 5 Bab Mirkwood Paths':'Kampanye · 3 Bab'):'Permainan mandiri','<div class="modes8"><p>'+description+'</p>'+choices+'</div>'+btn('v8-play','Kembali','textAction'),'setup8')
 }
 
 function openParty(count,campaign){
@@ -217,6 +222,6 @@ function main8(){
  <nav>${entries.map(([a,i,t])=>btn('v8-'+a,icon(i)+'<span>'+t+'</span>'+icon('next'),'mainItem8')).join('')}</nav>
  ${btn('v8-train',icon('book')+' Latihan satu ronde','practice8')}
  </section>
- <footer><span>Core + MEC102–107</span><span>V1.3 &nbsp; · &nbsp; 1–4 pemain</span></footer>
+ <footer><span>Core + MEC102–108</span><span>V1.4 &nbsp; · &nbsp; 1–4 pemain</span></footer>
  </main>`
 }

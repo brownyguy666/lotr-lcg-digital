@@ -20,7 +20,11 @@ const HallOfFame = (() => {
     { id: 'campaign_clear', icon: '📖', title: 'Tamat Kampanye Mirkwood', desc: 'Selesaikan Bab 3 dalam mode Kampanye.' },
     { id: 'mendor_hero', icon: '🌿', title: 'Pelindung Mendor', desc: 'Tamatkan Bab 3 Kampanye dengan Mendor tetap bertahan.' },
     { id: 'oath_clear', icon: '🔥', title: 'Penjaga Sumpah', desc: 'Menangkan skenario The Oath (The Dark of Mirkwood).' },
-    { id: 'nibindum_clear', icon: '💎', title: 'Penakluk Nibin-dûm', desc: 'Menangkan skenario The Caves of Nibin-dûm (The Dark of Mirkwood).' }
+    { id: 'nibindum_clear', icon: '💎', title: 'Penakluk Nibin-dûm', desc: 'Menangkan skenario The Caves of Nibin-dûm (The Dark of Mirkwood).' },
+    { id: 'angmar_first_clear', icon: '🗡️', title: 'Penjaga Arnor', desc: 'Menangkan skenario mana saja dari ekspansi Angmar Awakened (MEC108).' },
+    { id: 'carn_dum_clear', icon: '⚔️', title: 'Pahlawan Carn Dûm', desc: 'Kalahkan Thaurdir di The Battle of Carn Dûm.' },
+    { id: 'dread_realm_clear', icon: '👁️', title: 'Penakluk Dread Realm', desc: 'Kalahkan Daechanar dan menangkan The Dread Realm.' },
+    { id: 'angmar_campaign_clear', icon: '👑', title: 'Legenda Angmar Awakened', desc: 'Selesaikan Bab 9 dalam Kampanye Angmar Awakened.' }
   ];
 
   let lastRecordedKey = '';
@@ -95,6 +99,10 @@ const HallOfFame = (() => {
       if (run.sc === 2 && run.mode === 'solo') grant('dolguldur_solo');
       if (run.sc === 3) grant('oath_clear');
       if (run.sc === 4) grant('nibindum_clear');
+      if (run.sc >= 5 && run.sc <= 13) grant('angmar_first_clear');
+      if (run.sc === 12) grant('carn_dum_clear');
+      if (run.sc === 13) grant('dread_realm_clear');
+      if (run.campaign && run.sc === 13) grant('angmar_campaign_clear');
       if (!run.easy) grant('standard_victor');
       if (run.deadCount === 0) grant('flawless_party');
       if (run.score < 80) grant('gold_score');
@@ -168,7 +176,7 @@ const HallOfFame = (() => {
     const wins = prof.games.filter(g => g.win).length;
     const winRate = played ? Math.round((wins / played) * 100) : 0;
     const unlockedCount = Object.keys(prof.unlocked).length;
-    const bestBySc = [0, 1, 2].map(sc => {
+    const bestBySc = scenarios.map((_, sc) => {
       const scWins = prof.games.filter(g => g.win && g.sc === sc);
       if (!scWins.length) return null;
       return scWins.reduce((best, g) => (g.score < best.score ? g : best), scWins[0]);
@@ -200,12 +208,13 @@ const HallOfFame = (() => {
     let body = '';
     if (tab === 'overview') {
       const showMec102 = (typeof ExpansionPack !== 'undefined' && ExpansionPack.isEnabled('mec102')) || st.bestBySc[3] || st.bestBySc[4];
-      const scList = showMec102 ? [0, 1, 2, 3, 4] : [0, 1, 2];
+      const showMec108 = (typeof ExpansionPack !== 'undefined' && ExpansionPack.isEnabled('mec108')) || st.bestBySc.slice(5, 14).some(Boolean);
+      const scList = [0, 1, 2, ...(showMec102 ? [3, 4] : []), ...(showMec108 ? [5, 6, 7, 8, 9, 10, 11, 12, 13] : [])];
       const recCards = scList.map(sc => {
         const best = st.bestBySc[sc];
         const heroNames = best ? (best.heroes || []).slice(0, 3).map(id => C[id]?.name).filter(Boolean).join(' · ') : '';
         return `<article class="hofRecCard">
-          <small>${sc >= 3 ? 'MEC102 · Skenario ' + (sc - 2) : 'Skenario ' + (sc + 1)}</small>
+          <small>${sc >= 5 ? 'MEC108 · Bab ' + (sc - 4) : sc >= 3 ? 'MEC102 · Skenario ' + (sc - 2) : 'Skenario ' + (sc + 1)}</small>
           <h4>${scenarios[sc]}</h4>
           ${best
             ? `<div class="hofScore">${best.score} <small style="font-size:12px;color:#9edbc0">poin FFG</small></div>

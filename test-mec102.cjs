@@ -27,7 +27,7 @@ assert.equal(C[165].name, 'Goblin Chieftain');
 assert.equal(C[166].name, 'Cracked Pillar');
 assert.equal(C[167].name, 'Cave Torch');
 assert.equal(C[189].name, 'The Caves of Nibin-Dûm');
-assert.deepEqual(scenarios.slice(3), ['The Oath', 'The Caves of Nibin-Dûm']);
+assert.deepEqual(scenarios.slice(3, 5), ['The Oath', 'The Caves of Nibin-Dûm']);
 
 // Helper to drive a generator until done or predicate
 function runGen(gen, decide = () => 0, maxSteps = 200) {

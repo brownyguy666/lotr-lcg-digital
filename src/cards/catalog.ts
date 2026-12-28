@@ -55,6 +55,14 @@ export interface RawJsonCard {
   readonly battle?: boolean;
   readonly valour?: boolean;
   readonly secrecy?: number;
+  readonly time_x?: number;
+  readonly capture_x?: number;
+  readonly safe?: boolean;
+  readonly guarded?: boolean;
+  readonly indestructible?: boolean;
+  readonly permanent?: boolean;
+  readonly surge?: boolean;
+  readonly doomed?: number;
   readonly source?: RawJsonCardSource;
 }
 
@@ -124,10 +132,26 @@ function parseKeywordsFromRaw(raw: RawJsonCard, numericId: number): {
   if (raw.restricted || [20, 53, 54, 55, 56, 115, 116, 117, 167].includes(numericId)) {
     kwSet.add('Restricted');
   }
-  if ([133, 137, 182, 183, 184, 185].includes(numericId)) kwSet.add('Permanent');
+  if ([133, 137, 182, 183, 184, 185].includes(numericId) || raw.permanent) kwSet.add('Permanent');
   if (raw.encounter || numericId === 323) kwSet.add('Encounter');
   if (raw.battle || numericId === 340) kwSet.add('Battle');
   if (raw.valour) kwSet.add('Valour');
+  if (raw.safe) kwSet.add('Safe');
+  if (raw.guarded) kwSet.add('Guarded');
+  if (raw.indestructible) kwSet.add('Indestructible');
+  if (raw.surge) kwSet.add('Surge');
+  if (typeof raw.doomed === 'number' && raw.doomed > 0) {
+    kwSet.add('Doomed');
+    kwValues['Doomed'] = raw.doomed;
+  }
+  if (typeof raw.time_x === 'number' && raw.time_x > 0) {
+    kwSet.add('Time');
+    kwValues['Time'] = raw.time_x;
+  }
+  if (typeof raw.capture_x === 'number' && raw.capture_x > 0) {
+    kwSet.add('Capture');
+    kwValues['Capture'] = raw.capture_x;
+  }
   if (typeof raw.secrecy === 'number') {
     kwSet.add('Secrecy');
     kwValues['Secrecy'] = raw.secrecy;

@@ -74,15 +74,15 @@ const ExpansionPack = (() => {
     {
       id: 'mec108', sku: 'MEC108', name: 'Angmar Awakened Campaign Expansion',
       category: 'scenario', tags: ['scenario', 'campaign'],
-      status: 'next', required: false,
-      heroes: 0, scenarios: 9, uniqueCards: 110,
-      desc: 'Ekspansi Kampanye 9 skenario penuh di wilayah Utara melawan kebangkitan bayangan Angmar.',
-      detail: '<b>Isi:</b> 9 skenario penuh + kartu Kampanye, Boon, Burden, dan Side Quest pertemuan.'
+      status: 'installed', required: false,
+      heroes: 0, scenarios: 9, uniqueCards: 201,
+      desc: 'Ekspansi Kampanye 9 skenario penuh di wilayah Utara melawan kebangkitan bayangan Angmar — lengkap dengan Time X, Orc Deck, Siang/Malam, Capture X, lokasi Safe, Thaurdir, dan Reanimated Dead.',
+      detail: '<b>Skenario (9):</b> Intruders in Chetwood · The Weather Hills · Deadmen’s Dike · The Wastes of Eriador · Escape from Mount Gram · Across the Ettenmoors · The Treachery of Rhudaur · The Battle of Carn Dûm · The Dread Realm · <b>Kampanye 9 Bab</b> + 39 kartu Boon/Burden.'
     },
     {
       id: 'mec109', sku: 'MEC109', name: 'The Fellowship of the Ring (Saga)',
       category: 'saga', tags: ['saga', 'scenario', 'campaign', 'hero', 'player'],
-      status: 'planned', required: false,
+      status: 'next', required: false,
       heroes: 6, scenarios: 6, uniqueCards: 95,
       desc: 'Ekspansi Saga Bagian 1: mengikuti kisah novel dari Shire, Weathertop, Moria hingga Amon Hen dengan Frodo sebagai Ring-bearer.',
       detail: '<b>Isi:</b> 6 skenario Saga + Hero & kartu Hobbit/Fellowship + mekanik The One Ring.'
@@ -140,7 +140,7 @@ const ExpansionPack = (() => {
   let filterTab = 'all';
 
   function loadEnabled() {
-    const base = { mec101: true, mec102: true, mec103: true, mec104: true, mec105: true, mec106: true, mec107: true };
+    const base = { mec101: true, mec102: true, mec103: true, mec104: true, mec105: true, mec106: true, mec107: true, mec108: true };
     try {
       const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
       if (saved && typeof saved === 'object') Object.assign(base, saved);
@@ -162,9 +162,14 @@ const ExpansionPack = (() => {
   function refreshHostView() {
     try {
       if (!isEnabled('mec102')) {
-        if (typeof buildState !== 'undefined' && buildState && !buildState.campMode && buildState.sc >= 3) buildState.sc = 0;
+        if (typeof buildState !== 'undefined' && buildState && !buildState.campMode && (buildState.sc === 3 || buildState.sc === 4)) buildState.sc = 0;
         if (typeof buildState !== 'undefined' && buildState && (buildState.campMode === 'mirkwood5' || buildState.campMode === 'mini')) buildState.campMode = 'core';
-        if (typeof lobby !== 'undefined' && lobby && !lobby.previous && lobby.sc >= 3) { lobby.sc = 0; lobby.campaign = false; }
+        if (typeof lobby !== 'undefined' && lobby && !lobby.previous && (lobby.sc === 3 || lobby.sc === 4)) { lobby.sc = 0; lobby.campaign = false; }
+      }
+      if (!isEnabled('mec108')) {
+        if (typeof buildState !== 'undefined' && buildState && !buildState.campMode && buildState.sc >= 5) buildState.sc = 0;
+        if (typeof buildState !== 'undefined' && buildState && buildState.campMode === 'angmar9') { buildState.campMode = 'core'; buildState.sc = 0; }
+        if (typeof lobby !== 'undefined' && lobby && !lobby.previous && (lobby.sc >= 5 || lobby.campMode === 'angmar9')) { lobby.sc = 0; lobby.campaign = false; lobby.campMode = null; }
       }
       if (typeof buildState !== 'undefined' && buildState && Array.isArray(buildState.ids) && typeof packEnabled === 'function') {
         const kept = buildState.ids.filter(id => id != null && C[id] && packEnabled(C[id].pack));
@@ -206,9 +211,9 @@ const ExpansionPack = (() => {
   }
 
   function applyPreset(kind) {
-    const map = { mec101: true, mec102: false, mec103: false, mec104: false, mec105: false, mec106: false, mec107: false };
+    const map = { mec101: true, mec102: false, mec103: false, mec104: false, mec105: false, mec106: false, mec107: false, mec108: false };
     if (kind === 'nextwave') {
-      for (const id of ['mec102', 'mec103', 'mec104', 'mec105', 'mec106', 'mec107']) map[id] = true;
+      for (const id of ['mec102', 'mec103', 'mec104', 'mec105', 'mec106', 'mec107', 'mec108']) map[id] = true;
     } else if (kind === 'all') {
       for (const item of CATALOG) map[item.id] = true;
     }
@@ -246,7 +251,7 @@ const ExpansionPack = (() => {
 
     const tabs = [
       ['all', `Semua (${CATALOG.length})`],
-      ['next', '⭐ Terpasang & Berikutnya (8)'],
+      ['next', '⭐ Terpasang & Berikutnya (9)'],
       ['scenario', '🗺️ Skenario & Kampanye'],
       ['hero', '⚔️ Hero & Dek Pemula'],
       ['saga', '📖 Saga (3)']
@@ -274,9 +279,9 @@ const ExpansionPack = (() => {
     }).join('')}</div>`;
 
     const intro = `<div class="expIntro">
-      <p>Klasifikasi resmi <b>MEC101–MEC115</b> dari koleksi Google Drive-mu. Aktifkan toggle untuk memilih paket yang ikut masuk ke pool Hero, Dek, Skenario, dan Kampanye. <b>MEC102 (The Dark of Mirkwood)</b>, <b>MEC103–106 (4 Dek Starter)</b>, dan <b>MEC107 (Angmar Awakened Hero Expansion)</b> sudah terpasang penuh dan siap dimainkan!</p>
+      <p>Klasifikasi resmi <b>MEC101–MEC115</b> dari koleksi Google Drive-mu. Aktifkan toggle untuk memilih paket yang ikut masuk ke pool Hero, Dek, Skenario, dan Kampanye. <b>MEC102–108</b> (<i>The Dark of Mirkwood</i>, 4 Dek Starter, <i>Angmar Awakened Hero</i>, &amp; <i>Angmar Awakened Campaign 9 Skenario</i>) sudah terpasang penuh!</p>
       <div class="expQuickBtns">
-        ${btn('exp-preset-nextwave', '⭐ Aktifkan MEC102–107', 'dbGold')}
+        ${btn('exp-preset-nextwave', '⭐ Aktifkan MEC102–108', 'dbGold')}
         ${btn('exp-preset-core', 'Hanya Core Set', 'choice')}
       </div>
     </div>`;

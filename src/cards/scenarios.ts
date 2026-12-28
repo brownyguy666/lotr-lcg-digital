@@ -4,8 +4,8 @@ import { CardRegistry, defineScenario } from '../engine/dsl';
 import { ScenarioDefinition } from '../engine/types';
 
 export interface InstalledScenarioMeta extends ScenarioDefinition {
-  readonly scenarioIndex: 0 | 1 | 2 | 3 | 4;
-  readonly pack: 'mec101' | 'mec102';
+  readonly scenarioIndex: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
+  readonly pack: 'mec101' | 'mec102' | 'mec108';
   readonly difficultyRating: number;
   readonly questCardIndices: readonly number[];
 }
@@ -66,12 +66,93 @@ export const TheCavesOfNibinDumScenario: InstalledScenarioMeta = {
   questCardIndices: [142, 143, 144, 145],
 };
 
+export const IntrudersInChetwoodScenario: InstalledScenarioMeta = {
+  ...defineScenario({ code: 'MEC108-SC5-CHETWOOD', title: 'Intruders in Chetwood' }),
+  scenarioIndex: 5,
+  pack: 'mec108',
+  difficultyRating: 6,
+  questCardIndices: [377],
+};
+
+export const TheWeatherHillsScenario: InstalledScenarioMeta = {
+  ...defineScenario({ code: 'MEC108-SC6-WEATHER-HILLS', title: 'The Weather Hills' }),
+  scenarioIndex: 6,
+  pack: 'mec108',
+  difficultyRating: 5,
+  questCardIndices: [378, 379],
+};
+
+export const DeadmensDikeScenario: InstalledScenarioMeta = {
+  ...defineScenario({ code: 'MEC108-SC7-DEADMENS-DIKE', title: "Deadmen's Dike" }),
+  scenarioIndex: 7,
+  pack: 'mec108',
+  difficultyRating: 7,
+  questCardIndices: [380, 381],
+};
+
+export const TheWastesOfEriadorScenario: InstalledScenarioMeta = {
+  ...defineScenario({ code: 'MEC108-SC8-WASTES-ERIADOR', title: 'The Wastes of Eriador' }),
+  scenarioIndex: 8,
+  pack: 'mec108',
+  difficultyRating: 7,
+  questCardIndices: [382, 383, 384],
+};
+
+export const EscapeFromMountGramScenario: InstalledScenarioMeta = {
+  ...defineScenario({ code: 'MEC108-SC9-MOUNT-GRAM', title: 'Escape from Mount Gram' }),
+  scenarioIndex: 9,
+  pack: 'mec108',
+  difficultyRating: 4,
+  questCardIndices: [385, 386, 387],
+};
+
+export const AcrossTheEttenmoorsScenario: InstalledScenarioMeta = {
+  ...defineScenario({ code: 'MEC108-SC10-ETTENMOORS', title: 'Across the Ettenmoors' }),
+  scenarioIndex: 10,
+  pack: 'mec108',
+  difficultyRating: 4,
+  questCardIndices: [388, 389, 390],
+};
+
+export const TheTreacheryOfRhudaurScenario: InstalledScenarioMeta = {
+  ...defineScenario({ code: 'MEC108-SC11-RHUDAUR', title: 'The Treachery of Rhudaur' }),
+  scenarioIndex: 11,
+  pack: 'mec108',
+  difficultyRating: 6,
+  questCardIndices: [391, 392],
+};
+
+export const TheBattleOfCarnDumScenario: InstalledScenarioMeta = {
+  ...defineScenario({ code: 'MEC108-SC12-CARN-DUM', title: 'The Battle of Carn Dûm' }),
+  scenarioIndex: 12,
+  pack: 'mec108',
+  difficultyRating: 9,
+  questCardIndices: [393, 394],
+};
+
+export const TheDreadRealmScenario: InstalledScenarioMeta = {
+  ...defineScenario({ code: 'MEC108-SC13-DREAD-REALM', title: 'The Dread Realm' }),
+  scenarioIndex: 13,
+  pack: 'mec108',
+  difficultyRating: 8,
+  questCardIndices: [395, 396, 397],
+};
+
 export const INSTALLED_SCENARIOS: readonly InstalledScenarioMeta[] = [
   PassageThroughMirkwoodScenario,
   JourneyAlongTheAnduinScenario,
   EscapeFromDolGuldurScenario,
   TheOathScenario,
   TheCavesOfNibinDumScenario,
+  IntrudersInChetwoodScenario,
+  TheWeatherHillsScenario,
+  DeadmensDikeScenario,
+  TheWastesOfEriadorScenario,
+  EscapeFromMountGramScenario,
+  AcrossTheEttenmoorsScenario,
+  TheTreacheryOfRhudaurScenario,
+  TheBattleOfCarnDumScenario,
+  TheDreadRealmScenario,
 ] as const;
 
 export interface CampaignDefinition {
@@ -81,6 +162,7 @@ export interface CampaignDefinition {
     readonly core3: readonly (0 | 1 | 2)[];
     readonly mirkwood5: readonly (0 | 1 | 2 | 3 | 4)[];
     readonly mini2: readonly (3 | 4)[];
+    readonly angmar9: readonly (5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13)[];
   };
   readonly boonCardIndices: readonly number[];
   readonly burdenCardIndices: readonly number[];
@@ -88,14 +170,15 @@ export interface CampaignDefinition {
 
 export const MirkwoodPathsCampaign: CampaignDefinition = {
   code: 'CAMPAIGN-MIRKWOOD-PATHS',
-  title: 'Mirkwood Paths (5 Chapters: Revised Core Set + The Dark of Mirkwood)',
+  title: 'Mirkwood Paths & Angmar Awakened (MEC101–MEC108)',
   modes: {
     core3: [0, 1, 2],
     mirkwood5: [0, 1, 2, 3, 4],
     mini2: [3, 4],
+    angmar9: [5, 6, 7, 8, 9, 10, 11, 12, 13],
   },
-  boonCardIndices: [131, 132, 133, 182, 183, 184, 185, 186, 187],
-  burdenCardIndices: [135, 136, 137, 179, 180, 181],
+  boonCardIndices: [131, 132, 133, 182, 183, 184, 185, 186, 187, 540, 545, 546, 547, 548, 549, 551, 556, 560, 561, 562, 563, 564, 565, 569, 570, 571, 573, 574, 575, 576],
+  burdenCardIndices: [135, 136, 137, 179, 180, 181, 541, 542, 544, 552, 553, 554, 557, 559, 567],
 };
 
 export function registerInstalledScenarios(registry: CardRegistry): void {

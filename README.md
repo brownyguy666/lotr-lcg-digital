@@ -1,4 +1,4 @@
-# The Lord of the Rings · The Card Game Digital · v1.3
+# The Lord of the Rings · The Card Game Digital · v1.4
 
 Adaptasi digital berbahasa Indonesia untuk **The Lord of the Rings: The Card Game (Revised Edition)** yang mendukung **1–4 pemain** (Solo, Kooperatif lokal bergantian, Kooperatif Online lintas perangkat, dan Mode Penonton), dilengkapi **meja 3D interaktif berbasis Three.js**, **32 berkas audio offline**, **Penyusun Dek**, **Hall of Fame & Pencapaian**, serta **Sistem Toggle Ekspansi modular (`MEC101–MEC115`)**.
 
@@ -7,20 +7,20 @@ Adaptasi digital berbahasa Indonesia untuk **The Lord of the Rings: The Card Gam
 
 ---
 
-## Status Konten Terpasang (v1.3)
+## Status Konten Terpasang (v1.4)
 
 | Kategori | Jumlah Saat Ini | Cakupan Paket Aktif |
 | :--- | :---: | :--- |
-| **Total Kartu Unik** | **377 kartu** | `MEC101` Core Set (138) + `MEC102` (51) + `MEC103–106` (112) + `MEC107` (75) + 1 Token |
+| **Total Kartu Unik** | **578 kartu** | `MEC101` Core Set (138) + `MEC102` (51) + `MEC103–106` (112) + `MEC107` (75) + `MEC108` (201) + 1 Token |
 | **Hero Tersedia** | **37 Hero** | 12 Core + 17 Dek Starter (`MEC103–106`) + 8 *Angmar Awakened* (`MEC107`) |
 | **Dek Starter & Rekomendasi Resmi** | **6 Dek (50 kartu)** | *Dwarves of Durin*, *Elves of Lórien*, *Defenders of Gondor*, *Riders of Rohan*, *Dúnedain Rangers*, *Elves of Rivendell* |
-| **Skenario & Arena 3D** | **5 Skenario** | *Passage Through Mirkwood*, *Journey Along the Anduin*, *Escape from Dol Guldur*, *The Oath*, *The Caves of Nibin-dûm* |
-| **Mode Kampanye** | **3 Mode** | **Mirkwood Paths 5 Bab** (Core + Dark of Mirkwood), Kampanye Core 3 Bab, & Mini-Kampanye 2 Bab |
-| **Audio & Visual** | **32 MP3 + 3D Three.js** | 5 BGM orkestra, 3 ambience, 24 SFX Web Audio, VFX sinematik kartu ikonik, serta mode 2D klasik |
+| **Skenario & Arena 3D** | **14 Skenario** | 3 Core + 2 *The Dark of Mirkwood* (`MEC102`) + **9 *Angmar Awakened* (`MEC108`)** |
+| **Mode Kampanye** | **4 Mode** | **Angmar Awakened 9 Bab (`MEC108`)**, **Mirkwood Paths 5 Bab**, Kampanye Core 3 Bab, & Mini-Kampanye 2 Bab |
+| **Audio & Visual** | **32 MP3 + 3D Three.js** | 5 BGM orkestra, 3 ambience, 24 SFX Web Audio, tema arena 3D Utara/Angmar, VFX boss, serta mode 2D klasik |
 
 ---
 
-## Riwayat Progres Pengembangan (`v0.8` → `v1.3`)
+## Riwayat Progres Pengembangan (`v0.8` → `v1.4`)
 
 ### `v0.8 – v0.9` · Fondasi Mesin Aturan Core Set (`MEC101`)
 - Mesin aturan deterministik penuh (7 fase resmi, jendela aksi Ringkas/Rinci, PRNG deterministik, simpan/muat berbasis riwayat pilihan, dan latihan terpandu 1 ronde).
@@ -73,7 +73,7 @@ Fondasi arsitektur full-otomasi untuk skala penuh **1.193 kartu unik (`MEC101–
   - Menyinkronkan meja aktif Solo (`1 kursi`) maupun Kooperatif (`2–4 kursi`, termasuk Online Co-op & Mode Penonton dengan sensor privasi) secara *real-time* ke `GameState` Engine V2 pada UI 2D (`ui.js`, `table.js`) dan Meja 3D (`stage3d.js`).
   - Menampilkan rincian **Kalkulasi 5-Lapis (Engine V2 · TS)** pada dialog inspeksi kartu, serta lulus uji paritas 100% antara kalkulator V1 dan V2 (`test-v2-catalog-bridge.cjs`).
 
-### `v1.3.7` (`v1.4-arch3`) · Penguatan Hasil Audit & Otomasi Interaktif 7 Fase Engine V2 ← **Versi Saat Ini**
+### `v1.3.7` (`v1.4-arch3`) · Penguatan Hasil Audit & Otomasi Interaktif 7 Fase Engine V2
 - **Perbaikan 4 Celah Teknis Kritis untuk Skala 1.193 Kartu & Online Co-op**:
   1. **Pembatalan Tahan Serialisasi (`eventUid`)**: `WHEN_REVEALED_EFFECT` kini memakai `eventUid` eksplisit dengan pembaruan *immutable* pada `continuationStack` — 100% aman meskipun `GameState` melalui `JSON.stringify`/`JSON.parse` atau `structuredClone` saat menunggu interupsi *A Test of Will*.
   2. **Prompt Target & Pilihan Deklaratif di Tengah Efek (`CARD_SCRIPT_PROMPT`)**: Mendukung `Effects.promptTarget` (otomatis disaring terhadap Tier 1 `Cannot`/`Immune`) dan `Effects.promptChoice` + `CardDefinition.promptHandlers` tanpa satu pun *closure* JS di dalam `GameState` (diterapkan pada *Glorfindel*, *Beravor*, *Faramir*, & *Feint*).
@@ -82,16 +82,29 @@ Fondasi arsitektur full-otomasi untuk skala penuh **1.193 kartu unik (`MEC101–
 - **Implementasi Penuh 7 `FrameworkStepOp` Interaktif (`scheduler.ts` & `pipeline.ts`)**:
   - *Planning* (mainkan sekutu, perlengkapan + pemilihan sasaran, *side quest*, & event), *Quest* (pemilihan *Active Side Quest* `Willpower/Battle/Siege` + komitmen karakter per kursi), *Travel* (+ `travelCost`), *Optional Engage* (mendukung bonus *Halbarad*), serta *Combat* lengkap (*Deal Shadow Cards*, pembela **`Sentinel`** lintas kursi, pembukaan *Shadow* — termasuk konversi otomatis ke **Undefended** bila pembela gugur karena efek *Shadow* — dan serangan balik koperatif **`Ranged`** lintas kursi).
 
+### `v1.4` · *Angmar Awakened Campaign Expansion* (`MEC108`) ← **Versi Saat Ini**
+- **201 Kartu Baru (`#377–#577`, Total 578 Kartu)**: Seluruh 15 set pertemuan Utara + 21 kartu Quest + 39 kartu Kampanye/Boon/Burden resmi (*Iârion*, *Amarthiúl* Objective-Ally, *Thaurdir* dua sisi, *Daechanar*, *Reanimated Dead*, *Daybreak/Nightfall*, *Clue*, dll.).
+- **9 Skenario Epik Solo & Kooperatif 2–4P (`sc = 5..13`)**:
+  1. *Intruders in Chetwood* (`Iârion X/X/X/4`, *Encounter Side Quests*)
+  2. *The Weather Hills* (*Orc Deck*, *Hunting the Orcs* → *Savage Counter-attack*)
+  3. *Deadmen's Dike* (*Undead*, *Thaurdir* `Indestructible` di 0 HP)
+  4. *The Wastes of Eriador* (Siklus Siang/Malam *Daybreak* ↔ *Nightfall*, *Pack Leader*)
+  5. *Escape from Mount Gram* (Penawanan hero & kartu `Capture X` + penyelamatan tawanan)
+  6. *Across the Ettenmoors* (Lokasi `Safe`, *Guarded*, badai *Weather*)
+  7. *The Treachery of Rhudaur* (3 Side Quest investigasi + hitungan mundur `Time 5` + koleksi *Clue*)
+  8. *The Battle of Carn Dûm* (`Battle` quest + *Thaurdir* *Captain* ↔ *Champion* + lepas `Indestructible` di ≥15 kemajuan)
+  9. *The Dread Realm* (*Reanimated Dead* `2/2/2/2` + perisai *Sorcery* *Daechanar* + pelarian Tahap 3)
+- **Kampanye *Angmar Awakened* 9 Bab (`angmar9`)**: Terusannya penuh dari Bab 1 (*Chetwood*) hingga Bab 9 (*Dread Realm*), ganti hero bebas penalti di jeda Bab 4 (*Eriador*) & Bab 8 (*Carn Dûm*), kunci resmi Hero *Amarthiúl (`#302`)* hingga Bab 8, serta katalog Engine V2 (`src/cards/mec108.ts`), 9 atmosfer arena 3D Utara/Angmar (`stage3d.js`), & 4 pencapaian baru di Hall of Fame (`chronicle.js`).
+
 ---
 
-## Roadmap Pengembangan Selanjutnya (`v1.4` → `v2.5`)
+## Roadmap Pengembangan Selanjutnya (`v1.5` → `v2.5`)
 
 Seluruh 15 buku aturan resmi dan daftar kartu `MEC101–MEC115` telah terklasifikasi di katalog ekspansi dan siap dikembangkan secara berurutan:
 
 | Versi | Kode | Ekspansi / Fokus | Sorotan Fitur & Mekanik Utama | Status |
 | :---: | :---: | :--- | :--- | :---: |
-| **`v1.4`** | `MEC108` | **Angmar Awakened Campaign Expansion** | 9 skenario penuh di Utara (*Intruders in Chetwood* s.d. *The Dread Realm*), *Encounter Side Quests*, mekanik *Time X*, *Weather*, & Kampanye 9 Bab Angmar | 🔨 Berikutnya |
-| **`v1.5`** | `MEC109` | **The Fellowship of the Ring (Saga 1)** | 6 skenario novel (*A Shadow of the Past* s.d. *Breaking of the Fellowship*), 6 Hero Hobbit/Fellowship, mekanik *The One Ring* & *Baggins/Fellowship Sphere* | 📋 Direncanakan |
+| **`v1.5`** | `MEC109` | **The Fellowship of the Ring (Saga 1)** | 6 skenario novel (*A Shadow of the Past* s.d. *Breaking of the Fellowship*), 6 Hero Hobbit/Fellowship, mekanik *The One Ring* & *Baggins/Fellowship Sphere* | 🔨 Berikutnya |
 | **`v1.6`** | `MEC110` | **Dream-chaser Hero Expansion** | 8 Hero baru (*Círdan*, *Denethor*, *Na’asiyah*, *Glorfindel*, dll.) & kartu pelaut/Noldor Grey Havens | 📋 Direncanakan |
 | **`v1.7`** | `MEC111` | **Dream-chaser Campaign Expansion** | 9 skenario pelayaran samudra, *Ship-Objective*, navigasi *Sailing Tests*, & Kampanye 9 Bab | 📋 Direncanakan |
 | **`v1.8`** | `MEC112` | **The Two Towers (Saga 2)** | 6 skenario (*Helm’s Deep*, *Isengard*, *Shelob’s Lair*, dll.), Hero Ent/Rohan/Gondor, & lanjutan Kampanye Saga | 📋 Direncanakan |
@@ -116,8 +129,8 @@ Buka `http://127.0.0.1:5197/`. Jalankan kembali `node build.cjs` setiap kali men
 
 ### Struktur Sumber Utama
 - `src/engine/` — **Rules Engine V2 (`TypeScript strict: true`)**: `types.ts`, `state.ts`, `layers.ts`, `pipeline.ts`, `scheduler.ts`, `dsl.ts`, `exemplars.ts`, `bridge.ts`.
-- `src/cards/` — **Modul Katalog & Skrip Kartu Deklaratif (`TypeScript strict: true`)**: `catalog.ts`, `helpers.ts`, `mec101.ts`, `mec102.ts`, `mec103_106.ts`, `mec107.ts`, `scenarios.ts`.
-- `cards.json` — Basis data seluruh kartu & dek starter/rekomendasi resmi (`MEC101–MEC107`).
+- `src/cards/` — **Modul Katalog & Skrip Kartu Deklaratif (`TypeScript strict: true`)**: `catalog.ts`, `helpers.ts`, `mec101.ts`, `mec102.ts`, `mec103_106.ts`, `mec107.ts`, `mec108.ts`, `scenarios.ts`.
+- `cards.json` — Basis data seluruh 578 kartu & 14 skenario (`MEC101–MEC108`).
 - `engine.js` — Mesin aturan V1 aktif (Solo & Kooperatif 2–4P) yang sedang dimigrasikan bertahap ke Engine V2.
 - `ui.js`, `table.js`, `hub.js` — Antarmuka Solo, Kooperatif, Penyusun Dek, dan Menu Utama.
 - `expansions.js` — Katalog klasifikasi & toggle ekspansi `MEC101–MEC115`.
@@ -126,13 +139,14 @@ Buka `http://127.0.0.1:5197/`. Jalankan kembali `node build.cjs` setiap kali men
 - `chronicle.js` — Hall of Fame, riwayat skor, & sistem pencapaian.
 - `audio.js`, `audio.cjs`, `assets/audio/` — 32 berkas audio MP3 offline & mixer Web Audio.
 
-### Rangkaian Pengujian Otomatis (17 Suite)
+### Rangkaian Pengujian Otomatis (18 Suite)
 
 ```sh
 npm run typecheck
 node test-v2-audit-arch3.cjs
 node test-engine-v2.cjs
 node test-v2-catalog-bridge.cjs
+node test-mec108.cjs
 node check.cjs
 node test8.cjs
 node test9.cjs

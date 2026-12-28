@@ -23,8 +23,10 @@ const v1 = new Function(
 // 1. Full 377-Card + 5-Scenario + 6-Starter-Deck TypeScript Catalog Audit
 // ============================================================================
 const catalog = EngineV2.createFullCatalogRegistry(data);
-assert.equal(catalog.registry.size, 377, 'All 377 cards hydrated into TypeScript CardRegistry');
-assert.equal(catalog.scenarios.length, 5, 'All 5 installed scenarios registered');
+assert.equal(catalog.registry.size, data.cards.length, 'All cards hydrated into TypeScript CardRegistry');
+assert.ok(catalog.registry.size >= 578, 'At least 578 cards (Core + MEC102–MEC108)');
+assert.equal(catalog.scenarios.length, Object.keys(data.meta.encounter_decks).length, 'All installed scenarios registered');
+assert.ok(catalog.scenarios.length >= 14, 'At least 14 installed scenarios');
 assert.equal(catalog.starterDecks.length, 6, 'All 6 official Starter/Recommended decks registered');
 assert.deepEqual(catalog.campaign.modes.mirkwood5, [0, 1, 2, 3, 4], '5-chapter Mirkwood Paths registered');
 

@@ -125,7 +125,7 @@ const PHASE_BY_LEGACY_INDEX: readonly PhaseName[] = [
 let cachedCatalog: FullCatalogBundle | null = null;
 let cachedDatasetRef: RawCardsDataset | null = null;
 
-/** Returns (and lazily initializes) the immutable 377-card + 5-scenario TypeScript catalog. */
+/** Returns (and lazily initializes) the immutable 578-card + 14-scenario TypeScript catalog. */
 export function ensureCatalog(explicitDataset?: RawCardsDataset): FullCatalogBundle | null {
   const ds =
     explicitDataset ??
@@ -173,7 +173,7 @@ export function projectLiveTableToV2(
   const isCoop = Boolean(options?.isCoop || Array.isArray(liveS.players));
   const seatCount = isCoop && liveS.players ? Math.min(4, Math.max(1, liveS.players.length)) : 1;
   const seatIds: SeatId[] = Array.from({ length: seatCount }, (_, idx) => asSeatId(idx));
-  const scIndex = (liveS.sc ?? 0) as 0 | 1 | 2 | 3 | 4;
+  const scIndex = liveS.sc ?? 0;
   const scMeta = INSTALLED_SCENARIOS[scIndex] ?? INSTALLED_SCENARIOS[0]!;
 
   const state = createEmptyGameState({
@@ -484,12 +484,12 @@ export function renderV2LayerSummaryHtml(
 }
 
 /**
- * Creates a standalone Engine V2 `GameState` directly from numeric indices in `cards.json` (`MEC101–MEC107`),
+ * Creates a standalone Engine V2 `GameState` directly from numeric indices in `cards.json` (`MEC101–MEC108`),
  * enabling pure-V2 scenario execution for 1–4 seats without touching V1 `engine.js`.
  */
 export function createV2MatchFromCatalog(params: {
   readonly dataset?: RawCardsDataset;
-  readonly scenarioIndex: 0 | 1 | 2 | 3 | 4;
+  readonly scenarioIndex: number;
   readonly seed: number;
   readonly seats: readonly {
     readonly seatId: SeatId;

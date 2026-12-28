@@ -64,21 +64,22 @@ function seatChanges(p){
  return previous?seats[p].ids.filter((i,j)=>i!=null&&previous[p][j]!==i&&!camp.fallen.includes(previous[p][j])).length:0
 }
 function penalty2(){
- return (lobby.camp?.penalty||0)+(lobby.previous?sum(lobby.seats,(s)=>s.ids.filter((i,j)=>i!=null&&i!==lobby.previous[lobby.seats.indexOf(s)][j]).length):0)
+ const freeSwap=lobby.camp?.mode==='angmar9'&&(lobby.sc===8||lobby.sc===12);
+ return (lobby.camp?.penalty||0)+(lobby.previous&&!freeSwap?sum(lobby.seats,(s)=>s.ids.filter((i,j)=>i!=null&&i!==lobby.previous[lobby.seats.indexOf(s)][j]).length):0)
 }
 function legalHero(p,j,i){
- let {previous,seats,camp}=lobby,cur=seats[p].ids[j];
+ let {previous,seats,camp}=lobby,cur=seats[p].ids[j],freeSwap=camp?.mode==='angmar9'&&(lobby.sc===8||lobby.sc===12);
  if(seats.flatMap(s=>s.ids).includes(i)||camp?.fallen.includes(i))return false;
  if(seats.flatMap(s=>s.ids).some(h=>h!=null&&h!==cur&&C[h]?.name===C[i]?.name))return false;
  if(previous){
  let old=previous[p][j];if(i===old)return true;
  if(!camp.fallen.includes(old)&&seats.some(s=>s.ids.includes(null)))return false;
- if(previous.flat().includes(i))return false;
- if(!camp.fallen.includes(old)&&old===seats[p].ids[j]&&seatChanges(p))return false
+ if(!freeSwap&&previous.flat().includes(i))return false;
+ if(!camp.fallen.includes(old)&&!freeSwap&&old===seats[p].ids[j]&&seatChanges(p))return false
  }
  return true
 }
-const lobbyValid=()=>lobby.seats.every((s,p)=>!s.ids.includes(null)&&seatChanges(p)<=1&&deckStatus(s.ids,s.list).ready)&&new Set(lobby.seats.flatMap(s=>s.ids)).size===3*lobby.seats.length;
+const lobbyValid=()=>lobby.seats.every((s,p)=>!s.ids.includes(null)&&((lobby.camp?.mode==='angmar9'&&(lobby.sc===8||lobby.sc===12))||seatChanges(p)<=1)&&deckStatus(s.ids,s.list).ready)&&new Set(lobby.seats.flatMap(s=>s.ids)).size===3*lobby.seats.length;
 function drawSeat(p){
  let s=lobby.seats[p],missing=s.ids.includes(null),st=missing?null:deckStatus(s.ids,s.list),pen=penalty2()+(lobby.camp?.personal?.[p]||0);
  return `<section class="seatPane d${p}">
@@ -100,30 +101,32 @@ function renderLobby(){
  const names=['Dua','Tiga','Empat'];
  const seatTabs=b.seats.map((s,p)=>`<button class="seatTab d${p}" data-act="co-focus-${p}" aria-pressed="${p===b.focus}"><b>${icon(seatIcons[p])} Pemain ${p+1} ${b.first===p?icon('flag'):''}</b><span>${s.ids.map(i=>C[i]?.name||'Ganti hero').join(' · ')}</span><small>${s.ids.includes(null)?'Ganti hero gugur':!deckStatus(s.ids,s.list).ready?'Periksa dek':s.list.length+' kartu · '+(squadThreat(s.ids)+penalty2()+(b.camp?.personal?.[p]||0))+' ancaman'}</small></button>`).join('');
  const savedTotal=archiveRows().length,chapNo=b.sc-campStartSc(b.camp)+1;
- app.innerHTML=`<div class="setupbar duoNav"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>KOOPERATIF · V1.3</small></div></div>
+ app.innerHTML=`<div class="setupbar duoNav"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>KOOPERATIF · V1.4</small></div></div>
  <div class="miniTools">${util('v8-home','home8','Menu utama')+dBtn('solo',icon('undo')+'Solo')+dBtn('archive',icon('book')+'Simpanan'+(savedTotal?' · '+savedTotal:''))+btn('v8-train',icon('flag')+'Latihan','quiet')+dBtn('help',icon('info')+'Cara bermain')}</div></div>
- <div class="dSetup">${setupHeading(prep?'Siapkan bab '+chapNo :names[count-2]+' pemain, satu misi',prep?'Ganti hero gugur lebih dulu. Tiap pemain boleh menukar satu hero lain. Setiap pergantian menambah 1 ancaman awal untuk semua pemain.':'Pilih jumlah pemain, lalu tekan nama pemain untuk mengatur tiga hero dan deknya.')}
+ <div class="dSetup">${setupHeading(prep?'Siapkan bab '+chapNo :names[count-2]+' pemain, satu misi',prep?(b.camp?.mode==='angmar9'&&(b.sc===8||b.sc===12)?'Jeda bebas penalti Kampanye Angmar! Semua pemain boleh mengganti hero tanpa penalti ancaman.'+(b.sc===12?' Hero Amarthiúl kini juga terbuka!':''):'Ganti hero gugur lebih dulu. Tiap pemain boleh menukar satu hero lain. Setiap pergantian menambah 1 ancaman awal untuk semua pemain.'):'Pilih jumlah pemain, lalu tekan nama pemain untuk mengatur tiga hero dan deknya.')}
  ${prep?'':'<div class="playersBar">'+seg('co-size-',['2 pemain','3 pemain','4 pemain'],count-2)+'</div>'}
  <div class="seatTabs" style="--n:${count}">${seatTabs}</div>
  <div class="partyEditor">${drawSeat(b.focus)}<aside class="seatPane lesson">
- <div class="cap">${b.campaign?(b.campMode==='mini'?'Mini-Kampanye · Bab '+(b.sc-2):b.campMode==='mirkwood5'?'Kampanye 5 Bab · Bab '+(b.sc+1):'Kampanye · Bab '+(b.sc+1)):'Skenario '+(b.sc+1)} · ${b.easy?'Mudah':'Standar'}</div>
+ <div class="cap">${b.campaign?(b.campMode==='angmar9'?'Kampanye Angmar 9 Bab · Bab '+(b.sc-4):b.campMode==='mini'?'Mini-Kampanye · Bab '+(b.sc-2):b.campMode==='mirkwood5'?'Kampanye 5 Bab · Bab '+(b.sc+1):'Kampanye · Bab '+(b.sc+1)):'Skenario '+(b.sc+1)} · ${b.easy?'Mudah':'Standar'}</div>
  <h2>${scenarios[b.sc]}</h2>
- <p>${['Mulai dengan Forest Spider dan Old Forest Road. Setelah tahap kedua, satu dari dua jalur dipilih acak.', 'Buka '+count+' kartu saat persiapan. Kalahkan semua Hill Troll. Tahap kedua membuka '+(count+1)+' kartu per misi. Tahap akhir membuka '+(count*2)+' berurutan, lalu lewati pembukaan rutin.', 'Rebut tiga objektif dan selamatkan satu tawanan. Pada dua tahap awal, seluruh tim hanya boleh memainkan satu sekutu per ronde.', 'Mulai dengan The Eaves of Mirkwood di area ancaman. Jelajahi Goblin Trail untuk maju ke Tahap 3, lalu kalahkan Goblin Troop dan pasukannya!', 'Bawa Cave Torch masuk ke gua gelap Nibin-dûm! Bertahan di Surprise Attack (ambang 0), hancurkan Cracked Pillar, lalu kalahkan Goblin Chieftain di Tahap 4!'][b.sc]}</p>
- <p><b>${(b.easy?[27,32,30,22,25]:[36,47,41,33,36])[b.sc]} kartu dasar</b> sebelum penyiapan · ${count} kartu per misi biasa jika semua pemain bertahan.</p>
+ <p>${['Mulai dengan Forest Spider dan Old Forest Road. Setelah tahap kedua, satu dari dua jalur dipilih acak.', 'Buka '+count+' kartu saat persiapan. Kalahkan semua Hill Troll. Tahap kedua membuka '+(count+1)+' kartu per misi. Tahap akhir membuka '+(count*2)+' berurutan, lalu lewati pembukaan rutin.', 'Rebut tiga objektif dan selamatkan satu tawanan. Pada dua tahap awal, seluruh tim hanya boleh memainkan satu sekutu per ronde.', 'Mulai dengan The Eaves of Mirkwood di area ancaman. Jelajahi Goblin Trail untuk maju ke Tahap 3, lalu kalahkan Goblin Troop dan pasukannya!', 'Bawa Cave Torch masuk ke gua gelap Nibin-dûm! Bertahan di Surprise Attack (ambang 0), hancurkan Cracked Pillar, lalu kalahkan Goblin Chieftain di Tahap 4!', 'Bantu penjaga Iârion menumpas penyerbu Orc & side quest Angmar di hutan Chetwood!', 'Jelajahi bukit Weather Hills menumpas Orc Deck dan hadapi serangan balik Savage Counter-attack!', 'Masuki reruntuhan berhantu Fornost, hadapi pasukan Undead & Thaurdir yang kebal hancur!', 'Lintasi gurun Eriador dengan siklus Siang & Malam (Daybreak / Nightfall) melawan kawanan Warg!', 'Lolos dari penjara Mount Gram: selamatkan hero & sekutu yang ditawan (Capture)!', 'Lintasi pegunungan Ettenmoors, cari lokasi Safe untuk berlindung dari badai & Troll!', 'Selidiki 3 Side Quest reruntuhan Rhudaur sebelum Waktu 5 habis, kumpulkan Clue & hadapi Thaurdir!', 'Pertempuran Battle di Carn Dûm! Hadapi Thaurdir dua sisi (Captain/Champion) & raih 15 kemajuan!', 'Masuki benteng gelap Daechanar, atasi Reanimated Dead & perisai Sorcery di puncak Angmar!'][b.sc]||''}</p>
+ <p><b>${(b.easy?[27,32,30,22,25,24,25,26,24,25,25,25,26,26]:[36,47,41,33,36,33,35,36,33,35,34,35,36,36])[b.sc]||34} kartu dasar</b> sebelum penyiapan · ${count} kartu per misi biasa jika semua pemain bertahan.</p>
  <div class="turnRibbon">${b.seats.map((_,i)=>'<span class="d'+((b.first+i)%count)+'">P'+(((b.first+i)%count)+1)+'</span>').join(' → ')}</div>
  <small>Urutan ronde pertama · Bendera bergeser setiap ronde.</small>
  </aside></div>
  ${prep?`<div class="dPool"><h3>${scenarios[b.sc]}</h3>${dBtn('journal','Jurnal kampanye','textAction')}${b.savedHeroes?.length?`<p>Cadangan habis. Hero yang kembali memberi +1 ancaman permanen hanya untuk pemiliknya · ${b.savedHeroes.join(' / ')}</p>`:''}<p>Penalti tim +${penalty2()} · Gugur · ${partyNames(c.fallen)||'Tidak ada'}</p>
- <p>${c.burden?'Beban Core · '+C[c.burden].name+' · ':''}${(c.burdens||[]).length?'Beban MEC102 · '+c.burdens.map(id=>C[id].name).join(', ')+' · ':''}${c.reward&&!c.mendorLost?'Mendor mendampingi rombongan · ':''}${c.prison!=null&&b.sc===2?'Tawanan '+C[c.prison].name:''}</p>${c.items.map(([i,h])=>C[i].name+' · '+C[h].name+(c.usedBoons?.includes(i)?' (terpakai)':'')).join(' / ')}</div>`:
+ <p>${c.burden?'Beban Core · '+C[c.burden].name+' · ':''}${(c.burdens||[]).length?'Beban Ekspansi · '+c.burdens.map(id=>C[id].name).join(', ')+' · ':''}${c.reward&&!c.mendorLost?'Mendor mendampingi rombongan · ':''}${c.prison!=null&&b.sc===2?'Tawanan '+C[c.prison].name:''}</p>${c.items.map(([i,h])=>C[i].name+' · '+C[h].name+(c.usedBoons?.includes(i)?' (terpakai)':'')).join(' / ')}</div>`:
  `<div class="sceneLine">${[0,1,2].map(i=>`<button class="area${i} ${(!b.campaign&&b.sc===i)?'chosen':''}" data-act="co-scenario-${i}" aria-pressed="${!b.campaign&&b.sc===i}"><div class="vista"><span>${icon(sceneBrief[i][3])}</span></div><div><small>${sceneBrief[i][1]+' · '+sceneBrief[i][2]}</small><b>${scenarios[i]}</b></div></button>`).join('')}<button class="area3 ${(b.campaign&&(!b.campMode||b.campMode==='core'))?'chosen':''}" data-act="co-scenario-3" aria-pressed="${b.campaign&&(!b.campMode||b.campMode==='core')}"><div class="vista"><span>${icon('flag')}</span></div><div><small>3 Bab Core</small><b>Kampanye</b></div></button></div>
- ${mec102Active()?`<div class="sceneLine">${[3,4].map(i=>`<button class="area${i} ${(!b.campaign&&b.sc===i)?'chosen':''}" data-act="co-pack-${i}" aria-pressed="${!b.campaign&&b.sc===i}"><div class="vista"><span>${icon(sceneBrief[i][3])}</span></div><div><small>MEC102 · Tingkat ${sceneBrief[i][2]}</small><b>${scenarios[i]}</b></div></button>`).join('')}<button class="area3 ${(b.campaign&&b.campMode==='mirkwood5')?'chosen':''}" data-act="co-camp5" aria-pressed="${b.campaign&&b.campMode==='mirkwood5'}"><div class="vista"><span>${icon('flag')}</span></div><div><small>Core + MEC102</small><b>Kampanye 5 Bab</b></div></button><button class="area4 ${(b.campaign&&b.campMode==='mini')?'chosen':''}" data-act="co-mini" aria-pressed="${b.campaign&&b.campMode==='mini'}"><div class="vista"><span>${icon('gem')}</span></div><div><small>2 Bab MEC102</small><b>Mini-Kampanye</b></div></button></div>`:''}`}
+ ${mec102Active()?`<div class="sceneLine">${[3,4].map(i=>`<button class="area${i} ${(!b.campaign&&b.sc===i)?'chosen':''}" data-act="co-pack-${i}" aria-pressed="${!b.campaign&&b.sc===i}"><div class="vista"><span>${icon(sceneBrief[i][3])}</span></div><div><small>MEC102 · Tingkat ${sceneBrief[i][2]}</small><b>${scenarios[i]}</b></div></button>`).join('')}<button class="area3 ${(b.campaign&&b.campMode==='mirkwood5')?'chosen':''}" data-act="co-camp5" aria-pressed="${b.campaign&&b.campMode==='mirkwood5'}"><div class="vista"><span>${icon('flag')}</span></div><div><small>Core + MEC102</small><b>Kampanye 5 Bab</b></div></button><button class="area4 ${(b.campaign&&b.campMode==='mini')?'chosen':''}" data-act="co-mini" aria-pressed="${b.campaign&&b.campMode==='mini'}"><div class="vista"><span>${icon('gem')}</span></div><div><small>2 Bab MEC102</small><b>Mini-Kampanye</b></div></button></div>`:''}
+ ${mec108Active()?`<div class="sceneLine">${[5,6,7,8,9].map(i=>`<button class="area${i%5} ${(!b.campaign&&b.sc===i)?'chosen':''}" data-act="co-pack-${i}" aria-pressed="${!b.campaign&&b.sc===i}"><div class="vista"><span>${icon(sceneBrief[i][3])}</span></div><div><small>MEC108 · Bab ${i-4}</small><b>${scenarios[i]}</b></div></button>`).join('')}</div>
+ <div class="sceneLine">${[10,11,12,13].map(i=>`<button class="area${i%5} ${(!b.campaign&&b.sc===i)?'chosen':''}" data-act="co-pack-${i}" aria-pressed="${!b.campaign&&b.sc===i}"><div class="vista"><span>${icon(sceneBrief[i][3])}</span></div><div><small>MEC108 · Bab ${i-4}</small><b>${scenarios[i]}</b></div></button>`).join('')}<button class="area2 ${(b.campaign&&b.campMode==='angmar9')?'chosen':''}" data-act="co-angmar9" aria-pressed="${b.campaign&&b.campMode==='angmar9'}"><div class="vista"><span>${icon('combat')}</span></div><div><small>9 Bab MEC108</small><b>Kampanye Angmar</b></div></button></div>`:''}`}
  <div class="coLaunch"><div>${prep?dBtn('home','Rombongan baru'):seg('co-level-',['Mudah','Standar'],+!b.easy)}<small>${b.easy?'Bekal awal +1 per hero dan lebih sedikit kartu pertemuan.':'Pakai seluruh dek pertemuan standar.'}</small></div>
  <div>${seg('co-detail-',['Ringkas','Rinci'],+b.detail)}<small>${b.detail?'Lebih banyak kesempatan untuk aksi.':'Lebih sedikit jeda saat bergiliran.'}</small></div>
  <button class="primary" data-act="co-start" ${lobbyValid()?'':'disabled'}>${prep?'Mulai bab '+chapNo:b.campaign?'Mulai kampanye':count===2?'Mulai berdua':'Mulai · '+count+' pemain'} ${icon('next')}</button></div>
  <p class="dNote">${prep&&!coSaved?'Penyimpanan browser gagal.':b.campaign?'Tiga bab berurutan · Progres, bantuan, dan beban tersimpan di browser.':'Pemain pertama memutuskan pilihan tim dan berganti setiap ronde. Pilih bendera untuk mengubah urutan awal.'}</p></div>`
 }
 function chooseHero2(p,j){
- let i=lobby.seats[p].ids[j],pool=campaignHeroIds(lobby.camp);
+ let i=lobby.seats[p].ids[j],pool=campaignHeroIds(lobby.camp,lobby.sc);
  popup('Pemain '+(p+1)+' · '+(i!=null?'Ganti '+C[i].name:'Pilih pengganti'),`<p>Setiap hero hanya boleh dipakai satu pemain. ${lobby.previous?'Selesaikan penggantian hero gugur terlebih dahulu.':'Pilih hero rekan untuk bertukar. Dek otomatis kedua pemain akan menyesuaikan.'}</p><div class="coHeroes">${pool.map(k=>{let c=C[k];return `<button data-act="co-pick-${p}-${j}-${k}" class="${c.sphere}" ${legalHero(p,j,k)||bench(p,j,k)?'':'disabled'}>${badge(k)}<span><b>${c.name}${packTag(k)}</b><small>${c.sphere} · ${c.threat_cost} ancaman</small><small>${lobby.camp?.fallen.includes(k)?'Gugur':lobby.seats.some(s=>s.ids.includes(k))?(bench(p,j,k)?'Tukar dengan P':'Dipakai P')+(1+lobby.seats.findIndex(s=>s.ids.includes(k))):heroRole(k)}</small></span></button>`}).join('')}</div>`,'coWide')
 }
 function duoArchive(){return archive8()}
@@ -153,7 +156,7 @@ function row2(a,empty='',hand=false){
  return `<div class="dRail ${hand?'dHand':''}">${a.length?a.map(c=>face2(c,hand)).join(''):`<small>${empty}</small>`}</div>`
 }
 function coHeader(p){
- return `<div class="coHeader"><div class="brand">${icon('tree')}<div>Ronde ${S.round}<small>KOOPERATIF · 1.3</small></div></div><div class="coSteps">${phases.map((t,i)=>`<span class="${!S.setting&&i===S.phase?'on':''}">${icon(phaseIcons[i])}${t}</span>`).join('')}</div>
+ return `<div class="coHeader"><div class="brand">${icon('tree')}<div>Ronde ${S.round}<small>KOOPERATIF · 1.4</small></div></div><div class="coSteps">${phases.map((t,i)=>`<span class="${!S.setting&&i===S.phase?'on':''}">${icon(phaseIcons[i])}${t}</span>`).join('')}</div>
  <div class="miniTools">${sceneButton()+util('co-log','log','Riwayat dan efek')+util('co-help','info','Cara bermain')+util('co-lock','eye','Tutup tangan')+util('co-menu','menu','Menu kooperatif')}</div></div>`
 }
 function lockDuo(){
@@ -197,7 +200,7 @@ function showDuo(){
  app.innerHTML=`<div class="passScreen d0"><div class="passIcon">${icon(S.end.win?'star':'shield')}</div><div class="cap">Ronde ${S.round} · ${scenarios[S.sc]}</div>
  <h1>${S.end.win?'Menang · Misi berhasil':'Kalah · Permainan berakhir'}</h1><p>${S.end.msg}</p>
  <p>${S.players.map((s,p)=>'P'+(p+1)+' · '+s.threat+' ancaman'+(s.out?' · Tereliminasi':'')).join(' &nbsp; / &nbsp; ')}</p>
- ${c&&S.sc>=lastSc?'<p>Kampanye selesai · '+c.log.length+' bab dimenangkan. '+(c.mode==='mini'?'The Dark of Mirkwood tuntas!':c.mode==='mirkwood5'?'Seluruh 5 bab Kampanye Mirkwood Paths tuntas! '+(c.rangerReward?'Bantuan Ranger Sense terbuka!':''):c.reward?'Mendor bertahan.':'Mendor meninggalkan permainan.')+'</p>':''}
+ ${c&&S.sc>=lastSc?'<p>Kampanye selesai · '+c.log.length+' bab dimenangkan. '+(c.mode==='angmar9'?'Seluruh 9 bab Angmar Awakened tuntas!':c.mode==='mini'?'The Dark of Mirkwood tuntas!':c.mode==='mirkwood5'?'Seluruh 5 bab Kampanye Mirkwood Paths tuntas! '+(c.rangerReward?'Bantuan Ranger Sense terbuka!':''):c.reward?'Mendor bertahan.':'Mendor meninggalkan permainan.')+'</p>':''}
  ${c&&S.sc<lastSc?dBtn('next','Siapkan bab berikutnya','primary'):(c&&S.sc===2&&lastSc===2&&mec102Active()?dBtn('extend5','Lanjutkan ke The Dark of Mirkwood (Bab 4–5)','dbGold'):'')+dBtn('retry','Ulangi skenario','primary')}
  ${(c?dBtn('journal','Jurnal kampanye'):'')+dBtn('log','Riwayat dan efek')+dBtn('home','Kembali ke rombongan')+btn('v8-home','Menu utama','choice')}</div>`;return
  }
@@ -205,11 +208,12 @@ function showDuo(){
  if(onlineSeat!==null)seenBy=onlineSeat;
  else if(P.p!==seenBy)return lockDuo();
  const isSpec=seenBy===-1;
- const p=isSpec?P.p:seenBy,s=isSpec?null:coop.seat(p),q=C[S.q],last=S.log.at(-1),g=goal(),noMeter=S.q===144||!g;
+ const p=isSpec?P.p:seenBy,s=isSpec?null:coop.seat(p),q=C[S.q],last=S.log.at(-1),g=goal(),noMeter=S.q===144||[378,385,386,391,396,397].includes(S.q)||!g;
+ const coSpecialGoal=S.q===120?'Kalahkan Ungoliant’s Spawn':S.q===144?'Jelajahi Cracked Pillar (4 luka)':S.q===378?'Kalahkan semua Orc (Orc Deck: '+(S.orcDeck?.length||0)+')':S.q===385?'Bebaskan Tawanan & selesaikan penjara':S.q===386?'Selamatkan '+(S.questCaptured?.length||0)+' tawanan':S.q===391?'Side Quest · Waktu: '+(S.questTime??0)+' · Clue: '+clueCount():S.q===396?'Kalahkan Daechanar (Sorcery: '+sorceryCount()+')':S.q===397?'Bersihkan semua lokasi untuk lolos!':'Kalahkan semua musuh';
  app.innerHTML=coHeader(p)+`<div class="dBoard ${S.players.length>2?'manySeats':''}">
  <div class="coMain"><div class="coStage">
- <button class="dQuest artNo${S.q} area${S.sc}" data-act="co-quest">${frame}<div class="vista"></div><small>${scenarios[S.sc]} · Tahap ${roman()}/${totalStages()}${S.currentQuest?' · Misi: '+S.currentQuest.name:''}</small><b>${q.name}</b><span>${!noMeter?S.progress+' / '+g+' kemajuan':S.q===120?'Kalahkan Ungoliant’s Spawn':S.q===144?'Jelajahi Cracked Pillar (4 luka)':'Kalahkan semua musuh'}</span><i><em style="width:${!noMeter?Math.min(100,100*S.progress/g):0}%"></em></i></button>
- <div class="stageRow"><div class="sideTitle"><b>Area ancaman</b><span>${icon(S.currentQuest?.battle?'sword':'star')} ${will()} ${S.currentQuest?.battle?'serang':'tekad'}</span><span>${icon('eye')} ${danger()} ancaman</span><button data-act="co-enc">Dek ${S.enc.length} · Buang ${S.ed.length}</button></div>
+ <button class="dQuest artNo${S.q} area${S.sc%5}" data-act="co-quest">${frame}<div class="vista"></div><small>${scenarios[S.sc]} · Tahap ${roman()}/${totalStages()}${S.sc===8?(isNight()?' · 🌙 Malam':' · ☀️ Siang'):''}${S.currentQuest?' · Misi: '+S.currentQuest.name:''}</small><b>${q.name}</b><span>${!noMeter?S.progress+' / '+g+' kemajuan':coSpecialGoal}</span><i><em style="width:${!noMeter?Math.min(100,100*S.progress/g):0}%"></em></i></button>
+ <div class="stageRow"><div class="sideTitle"><b>Area ancaman</b><span>${icon(activeBattle()?'sword':'star')} ${will()} ${activeBattle()?'serang':'tekad'}</span><span>${icon('eye')} ${danger()} ancaman</span><button data-act="co-enc">Dek ${S.enc.length} · Buang ${S.ed.length}</button></div>
  ${row2([...(S.loc?[S.loc]:[]),...S.stage],S.setting?'Menunggu semua pemain siap.':'Area aman')}</div></div>
  <div class="coTeams">${S.players.map((_,j)=>coBoard(j)).join('')}</div>
  ${isSpec?`<section class="handDeck d0"><div class="sideTitle"><b>${icon('eye')} Mode Penonton</b><span>Tangan semua pemain dirahasiakan</span></div><div class="dRail"><small>Menyaksikan meja 3D secara langsung. Klik kartu di meja untuk melihat detail.</small></div></section>`:`<section class="handDeck d${p}"><div class="sideTitle"><b>${icon('cards')} Tangan Pemain ${p+1} · ${s.hand.length}</b><span>${coSaved?'Tersimpan otomatis':'Penyimpanan gagal'}</span>${dBtn('lock',icon('eye')+' Tutup tangan')}</div>
@@ -306,6 +310,7 @@ function duoAction(a){
  if(op==='pack'&&!b.previous){b.campaign=false;b.campMode=null;b.sc=p;for(let x of b.seats)if(x.auto)x.list=buildDeck(x.ids,b.sc)}
  if(op==='camp5'&&!b.previous){b.campaign=true;b.campMode='mirkwood5';b.sc=0;for(let x of b.seats)if(x.auto)x.list=buildDeck(x.ids,0)}
  if(op==='mini'&&!b.previous){b.campaign=true;b.campMode='mini';b.sc=3;for(let x of b.seats)if(x.auto)x.list=buildDeck(x.ids,3)}
+ if(op==='angmar9'&&!b.previous){b.campaign=true;b.campMode='angmar9';b.sc=5;for(let x of b.seats)if(x.auto)x.list=buildDeck(x.ids,5)}
  if(op==='choose')return chooseHero2(p,j);
  if(op==='pick'&&bench(p,j,i)){
  let other=b.seats.find(x=>x.ids.includes(i));other.ids[other.ids.indexOf(i)]=s.ids[j];s.ids[j]=i;rebuildSeat(other);rebuildSeat(s)
@@ -333,6 +338,7 @@ function duoAction(a){
  document.body.classList.remove('dlobby');return dbBegin({list:s.list,name:s.auto?'Dek P'+(p+1)+' · '+domains(s.ids):s.name})
  }
  if(op==='start'&&lobbyValid()){
+ if(b.campaign&&b.campMode==='angmar9'&&b.sc<12&&b.seats.some(x=>x.ids.includes(302)))return popup('Hero Amarthiúl belum tersedia',`<p>Dalam <b>Kampanye Angmar Awakened</b>, <b>Amarthiúl</b> menjadi Sekutu Objektif di Bab 1–7 sehingga tidak dapat dipilih sebagai Hero sebelum Bab 8 (<i>The Battle of Carn Dûm</i>). Ganti Amarthiúl dulu pada kursi pemain tersebut.</p>${dBtn('close','Mengerti','primary')}`);
  let camp=b.campaign?{...(b.camp||{log:[],fallen:[],items:[],burdens:[],boons:b.rangerGift?[187]:[],usedBoons:[],support:!!b.gift,legacy:!!b.gift,legacyFrom:b.gift||b.rangerGift,mode:b.campMode||'core'}),penalty:penalty2()}:null;
  return startDuo({seats:structuredClone(b.seats),first:b.first,sc:b.sc,detail:b.detail,easy:b.easy,seed:seed(),camp,id:b.id||chronicleId()})
  }
@@ -346,8 +352,8 @@ function duoJournal(){
  const c=!duoPlaying&&lobby?.previous?lobby.camp:S.end?.win?coop.summary():S.cfg.camp;
  const now=!duoPlaying&&lobby?.previous?penalty2():c.penalty;
  const start=campStartSc(c),last=campLastSc(c),total=last-start+1;
- const ruleIds=c.mode==='mini'?[188,189]:c.mode==='mirkwood5'?[128,129,130,188,189]:[128,129,130];
- popup('Jurnal kampanye',`<div class="cap">${c.mode==='mini'?'Mini-Kampanye Dark of Mirkwood':'Mirkwood Paths'} · ${c.log.length} / ${total} bab selesai</div>
+ const ruleIds=c.mode==='angmar9'?[539,543,550,555,558,566,568,572,577]:c.mode==='mini'?[188,189]:c.mode==='mirkwood5'?[128,129,130,188,189]:[128,129,130];
+ popup('Jurnal kampanye',`<div class="cap">${c.mode==='angmar9'?'Kampanye Angmar Awakened':c.mode==='mini'?'Mini-Kampanye Dark of Mirkwood':'Mirkwood Paths'} · ${c.log.length} / ${total} bab selesai</div>
  <p>Penalti tim +${now}${c.personal?.some(Boolean)?' · Tambahan pribadi '+c.personal.map((n,i)=>'P'+(i+1)+' +'+n).join(' / '):''} · Pahlawan gugur · ${partyNames(c.fallen)||'Tidak ada'}</p>
  ${c.log.map(x=>`<article class="ruleEntry"><h3>${scenarios[x.sc]}</h3><p>${C[x.stage].name} · Ronde ${x.round}${x.points!=null?' · Skor '+x.points:''}</p>
  ${x.threat.map((n,p)=>`<p>P${p+1} · ${x.heroes?partyNames(x.heroes[p])+' · ':''}Ancaman ${n}</p>`).join('')}

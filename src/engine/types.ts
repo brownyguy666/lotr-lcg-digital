@@ -108,7 +108,9 @@ export type Keyword =
   | 'Regenerate'
   | 'Secrecy'
   | 'Valour'
-  | 'Boarding';
+  | 'Boarding'
+  | 'Safe'
+  | 'Capture';
 
 // ============================================================================
 // 2. Zones, Sub-Systems (Compass Heading, Quest Mode, Phases)
