@@ -1,4 +1,5 @@
-// Engine V2 — Modular Step-Queue Phase Scheduler, Dry-Run Legality Simulator, & Event-Sourcing Replayer
+// Engine V2 — Modular Step-Queue Phase Scheduler (Full 7-Phase Interactive Automation),
+// Dry-Run Legality Simulator, & Deterministic Event-Sourcing Replayer.
 
 import {
   calculateCommittedQuestTotal,
@@ -6,6 +7,7 @@ import {
   getActiveQuestEntityId,
   getActiveSeatsClockwise,
   getEffectiveCard,
+  getEngagedEnemiesOfSeat,
   isSeatRestricted,
 } from './layers';
 import {
@@ -13,6 +15,7 @@ import {
   clearLastingEffectsByDuration,
   drainPipeline,
   enqueueIntents,
+  findValidAttachmentHosts,
   spendSeatSphereResources,
   submitPromptDecision,
   totalAvailableResourcesForSphere,
@@ -23,6 +26,8 @@ import {
   CreateGameConfig,
   createGameState,
   isEntityInPlay,
+  moveEntityZoneRaw,
+  shuffleInPlace,
 } from './state';
 import {
   assertNever,
@@ -133,14 +138,27 @@ function executeFrameworkOp(
       break;
     }
 
-    case 'PLANNING_MAIN':
-    case 'QUEST_COMMIT_CHARACTERS':
-    case 'TRAVEL_CHOOSE_LOCATION':
-    case 'ENCOUNTER_OPTIONAL_ENGAGE':
-    case 'COMBAT_DEAL_SHADOW_CARDS':
-    case 'COMBAT_RESOLVE_ENEMY_ATTACKS':
-    case 'COMBAT_RESOLVE_PLAYER_ATTACKS': {
-      // Framework hooks ready for interactive selection prompts & scenario overrides
+    case 'PLANNING_MAIN': {
+      if (activeSeats.length > 0) {
+        state.continuationStack.push({
+          kind: 'PLANNING_SEAT_LOOP',
+          remainingSeats: activeSeats,
+        });
+      }
+      break;
+    }
+
+    case 'QUEST_COMMIT_CHARACTERS': {
+      if (activeSeats.length > 0) {
+        // LIFO stack: first choose active quest (if Side Quests exist), then run clockwise commit loop!
+        state.continuationStack.push({
+          kind: 'QUEST_COMMIT_SEAT_LOOP',
+          remainingSeats: activeSeats,
+        });
+        state.continuationStack.push({
+          kind: 'QUEST_CHOOSE_ACTIVE_QUEST',
+        });
+      }
       break;
     }
 
@@ -201,7 +219,6 @@ function executeFrameworkOp(
         }
       }
 
-      // Uncommit all questing characters at end of quest resolution
       for (const ent of Object.values(state.entities)) {
         if (ent.committedToQuest) ent.committedToQuest = false;
       }
@@ -210,29 +227,88 @@ function executeFrameworkOp(
       break;
     }
 
-    case 'ENCOUNTER_ENGAGEMENT_CHECKS': {
-      const intents: AtomicIntent[] = [];
-      for (const sid of activeSeats) {
-        const seat = state.seats[sid];
-        if (!seat) continue;
-        const candidateId = state.sharedZones.StagingArea.find((eid) => {
-          const eff = getEffectiveCard(state, registry, eid);
-          return (
-            (eff.effectiveType === 'Enemy' || eff.effectiveType === 'Ship-Enemy') &&
-            !eff.restrictions.has('CANNOT_LEAVE_STAGING_AREA') &&
-            seat.threat >= eff.engagementCost
-          );
+    case 'TRAVEL_CHOOSE_LOCATION': {
+      state.continuationStack.push({ kind: 'TRAVEL_PHASE_PROMPT' });
+      break;
+    }
+
+    case 'ENCOUNTER_OPTIONAL_ENGAGE': {
+      if (activeSeats.length > 0) {
+        state.continuationStack.push({
+          kind: 'OPTIONAL_ENGAGE_SEAT_LOOP',
+          remainingSeats: activeSeats,
+          engagedCountForCurrentSeat: 0,
         });
-        if (candidateId !== undefined) {
-          intents.push({
-            type: 'ENGAGE_ENEMY',
-            enemyId: candidateId,
-            seat: sid,
-            origin: 'framework',
-          });
+      }
+      break;
+    }
+
+    case 'ENCOUNTER_ENGAGEMENT_CHECKS': {
+      if (activeSeats.length > 0) {
+        state.continuationStack.push({
+          kind: 'ENGAGEMENT_CHECK_LOOP',
+          nextSeat: state.firstPlayer,
+          consecutivePasses: 0,
+        });
+      }
+      break;
+    }
+
+    case 'COMBAT_DEAL_SHADOW_CARDS': {
+      // Official Rules Reference: Deal 1 shadow card face-down to each engaged enemy in clockwise player order,
+      // ordered from highest engagementCost to lowest!
+      for (const sid of activeSeats) {
+        const engaged = getEngagedEnemiesOfSeat(state, registry, sid).sort(
+          (a, b) => b.engagementCost - a.engagementCost
+        );
+        for (const foe of engaged) {
+          if (foe.restrictions.has('CANNOT_ATTACK')) continue;
+          if (
+            state.sharedZones.EncounterDeck.length === 0 &&
+            state.sharedZones.EncounterDiscard.length > 0
+          ) {
+            const recycled = state.sharedZones.EncounterDiscard.splice(0);
+            for (const rid of recycled) {
+              moveEntityZoneRaw(state, rid, { scope: 'shared', zone: 'EncounterDeck' });
+            }
+            shuffleInPlace(state, state.sharedZones.EncounterDeck);
+          }
+          const topId = state.sharedZones.EncounterDeck[0];
+          if (topId === undefined) break;
+          moveEntityZoneRaw(state, topId, { scope: 'shadow', enemyId: foe.entityId });
         }
       }
-      enqueueIntents(state, intents);
+      break;
+    }
+
+    case 'COMBAT_RESOLVE_ENEMY_ATTACKS': {
+      const attackQueue: { readonly enemyId: EntityId; readonly defendingSeat: SeatId }[] = [];
+      for (const sid of activeSeats) {
+        const engaged = getEngagedEnemiesOfSeat(state, registry, sid).sort(
+          (a, b) => b.engagementCost - a.engagementCost
+        );
+        for (const foe of engaged) {
+          if (foe.restrictions.has('CANNOT_ATTACK')) continue;
+          attackQueue.push({ enemyId: foe.entityId, defendingSeat: sid });
+        }
+      }
+      if (attackQueue.length > 0) {
+        state.continuationStack.push({
+          kind: 'COMBAT_ENEMY_ATTACK_QUEUE',
+          remainingAttacks: attackQueue,
+        });
+      }
+      break;
+    }
+
+    case 'COMBAT_RESOLVE_PLAYER_ATTACKS': {
+      if (activeSeats.length > 0) {
+        state.continuationStack.push({
+          kind: 'COMBAT_PLAYER_ATTACK_SEAT_LOOP',
+          remainingSeats: activeSeats,
+          attackedEnemyIdsThisSeat: [],
+        });
+      }
       break;
     }
 
@@ -283,23 +359,33 @@ function executeFrameworkOp(
   }
 }
 
-/**
- * Advances the modular Step-Queue Scheduler on `state` until:
- * - A `PendingPrompt` awaits a player's decision,
- * - `state.atRoundEndBarrier === true` (if `stopAtRoundBarrier === true`, e.g. Epic Dual-Table sync), or
- * - `state.outcome !== null` (`WIN` or `LOSS`).
- */
 export function advanceGame(
   state: GameState,
   registry: CardRegistryView,
   options?: {
     readonly scenario?: ScenarioDefinition;
     readonly stopAtRoundBarrier?: boolean;
+    readonly autoPassPrompts?: boolean;
   }
 ): PendingPrompt | null {
   const stopAtBarrier = options?.stopAtRoundBarrier ?? false;
+  const autoPass = options?.autoPassPrompts ?? false;
 
-  let prompt = drainPipeline(state, registry);
+  const drainOrAutoPass = (): PendingPrompt | null => {
+    let p = drainPipeline(state, registry);
+    while (p !== null && autoPass && state.outcome === null) {
+      const passOpt = p.legalOptions.find((o) => o.isPass) ?? p.legalOptions[0];
+      if (!passOpt) break;
+      p = submitPromptDecision(state, registry, {
+        promptId: p.promptId,
+        seatId: p.seatId,
+        optionId: passOpt.optionId,
+      });
+    }
+    return p;
+  };
+
+  let prompt = drainOrAutoPass();
   if (prompt !== null || state.outcome !== null) return prompt;
 
   while (state.outcome === null) {
@@ -345,17 +431,13 @@ export function advanceGame(
       assertNever(nextStep);
     }
 
-    prompt = drainPipeline(state, registry);
+    prompt = drainOrAutoPass();
     if (prompt !== null) return prompt;
   }
 
   return null;
 }
 
-/**
- * Dry-Run Legality Simulator: clones `state` without mutating the live table or PRNG,
- * and verifies whether `seatId` can legally play `handEntityId` (optionally onto `targetEntityId`).
- */
 export function dryRunCanPlayCard(
   state: GameState,
   registry: CardRegistryView,
@@ -375,7 +457,10 @@ export function dryRunCanPlayCard(
   const eff = getEffectiveCard(sim, registry, handEntityId);
   const avail = totalAvailableResourcesForSphere(sim, registry, seatId, def?.sphere);
   if (avail < eff.resourceCost) {
-    return { legal: false, reason: `Insufficient ${def?.sphere ?? 'Neutral'} resources (${avail}/${eff.resourceCost})` };
+    return {
+      legal: false,
+      reason: `Insufficient ${def?.sphere ?? 'Neutral'} resources (${avail}/${eff.resourceCost})`,
+    };
   }
   if (!spendSeatSphereResources(sim, registry, seatId, def?.sphere, eff.resourceCost)) {
     return { legal: false, reason: 'Failed to pay resource cost in simulation' };
@@ -383,7 +468,10 @@ export function dryRunCanPlayCard(
 
   if (eff.effectiveType === 'Attachment' && !def?.attachesToThreatDial) {
     if (targetEntityId === undefined) {
-      return { legal: false, reason: 'Attachment requires a valid host target' };
+      if (findValidAttachmentHosts(sim, registry, seatId, handEntityId).length === 0) {
+        return { legal: false, reason: 'Attachment has no legal host target in play' };
+      }
+      return { legal: true };
     }
     const check = checkTier1CannotAndImmune(sim, registry, {
       type: 'ATTACH_ENTITY',
@@ -398,10 +486,6 @@ export function dryRunCanPlayCard(
   return { legal: true };
 }
 
-/**
- * Deterministic Event-Sourcing Replayer: reconstructs the exact `GameState` from
- * `config` (which includes `seed`) + an array of `PlayerDecision`s.
- */
 export function replayGameFromDecisions(
   config: CreateGameConfig,
   registry: CardRegistryView,

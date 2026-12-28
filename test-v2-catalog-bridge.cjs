@@ -250,7 +250,7 @@ function assertBoardParity(label, isCoop = false, combatTarget = null) {
   assert.equal(standalone.state.seats[0].zones.PlayArea.length, 3, '3 Dúnedain Heroes spawned in V2 PlayArea');
   assert.equal(standalone.state.seats[0].zones.PlayerDeck.length, 50, '50 player cards in V2 PlayerDeck');
   assert.equal(standalone.state.sharedZones.SetAside.length, 1, 'Ranger of the North auto-routed to SetAside');
-  EngineV2.advanceGame(standalone.state, standalone.catalog.registry, { stopAtRoundBarrier: true });
+  EngineV2.advanceGame(standalone.state, standalone.catalog.registry, { stopAtRoundBarrier: true, autoPassPrompts: true });
   assert.equal(standalone.state.atRoundEndBarrier, true, 'Standalone V2 match executed full Round 1 cleanly');
 }
 

@@ -1,42 +1,57 @@
 // Engine V2 — Declarative TypeScript Card Rules for MEC107 (Angmar Awakened Hero Expansion, #302–#376)
-// Dúnedain engaged scaling, Noldor discard engine, Player Side Quests ('Battle'), 'Encounter' keyword, Favor of the Valar, & Sword-thain.
+// Pure `ctx.l2(...)` & `ctx.countEngagedEnemies(...)` (automatically honors both physical AND virtual engagement!).
 
 import { Effects } from '../engine/dsl';
 import { isEntityInPlay } from '../engine/state';
 import { CardPatchMap } from './catalog';
 import {
-  countEngagedEnemiesWithSeat,
-  getPrintedMeta,
   getSeatThreat,
-  hasAttachedCardIndex,
-  printedTypeOf,
-  sharesTraitWithVictoryDisplay,
+  sharesTraitWithVictoryDisplayViaL2,
 } from './helpers';
 
 export const MEC107_CARD_PATCHES: CardPatchMap = {
-  // #302 Amarthiúl — While engaged with >= 1 enemy, gains Tactics resource icon
+  // #302 Amarthiúl — While engaged with >= 1 enemy (physical OR virtual!), gains Tactics resource icon
   302: {
     layers: [
       {
         layer: 'TYPE_SPHERE_CONTROL',
-        apply: ({ state, self }) =>
-          countEngagedEnemiesWithSeat(state, self.controller) >= 1
+        apply: (ctx) =>
+          ctx.countEngagedEnemies(ctx.self.controller) >= 1
             ? { addSpheres: ['Tactics'] }
             : {},
       },
     ],
   },
 
-  // #304 Aragorn (Tactics Hero) — Each enemy engaged with controller gets -1 Defense
+  // #303 Halbarad — While engaged with any enemy, does not exhaust to commit to a quest; may optionally engage +1 enemy
+  303: {
+    maxOptionalEngagements: 2,
+    layers: [
+      {
+        layer: 'STAT_AND_KEYWORD',
+        apply: (ctx) =>
+          ctx.countEngagedEnemies(ctx.self.controller) >= 1
+            ? { doesNotExhaustToQuest: true }
+            : {},
+      },
+    ],
+  },
+
+  // #304 Aragorn (Tactics Hero) — Each enemy engaged with controller (physical OR virtual!) gets -1 Defense
   304: {
     layers: [
       {
         layer: 'STAT_AND_KEYWORD',
-        appliesTo: ({ self }, candidate) =>
-          printedTypeOf(candidate) === 'Enemy' &&
-          candidate.zone.scope === 'seat' &&
-          candidate.zone.zone === 'EngagementArea' &&
-          candidate.zone.seat === self.controller,
+        appliesTo: (ctx, candidate) => {
+          if (ctx.self.controller === null) return false;
+          const snap = ctx.l2(candidate);
+          if (snap.effectiveType !== 'Enemy' && snap.effectiveType !== 'Ship-Enemy') return false;
+          const physical =
+            candidate.zone.scope === 'seat' &&
+            candidate.zone.zone === 'EngagementArea' &&
+            candidate.zone.seat === ctx.self.controller;
+          return physical || snap.virtualEngagedSeats.has(ctx.self.controller);
+        },
         apply: () => ({ defenseDelta: -1 }),
       },
     ],
@@ -52,19 +67,19 @@ export const MEC107_CARD_PATCHES: CardPatchMap = {
     layers: [
       {
         layer: 'STAT_AND_KEYWORD',
-        apply: ({ state }) => {
+        apply: (ctx) => {
           let willpowerDelta = 0;
           let defenseDelta = 0;
-          const activeLocId = state.sharedZones.ActiveLocation[0];
+          const activeLocId = ctx.state.sharedZones.ActiveLocation[0];
           if (activeLocId !== undefined) {
-            const locEnt = state.entities[activeLocId];
-            if (locEnt && sharesTraitWithVictoryDisplay(state, locEnt, 'Location')) {
+            const locEnt = ctx.state.entities[activeLocId];
+            if (locEnt && sharesTraitWithVictoryDisplayViaL2(ctx, locEnt, 'Location')) {
               willpowerDelta = 2;
             }
           }
-          if (state.attackingEnemyId !== null) {
-            const atkEnt = state.entities[state.attackingEnemyId];
-            if (atkEnt && sharesTraitWithVictoryDisplay(state, atkEnt, 'Enemy')) {
+          if (ctx.state.attackingEnemyId !== null) {
+            const atkEnt = ctx.state.entities[ctx.state.attackingEnemyId];
+            if (atkEnt && sharesTraitWithVictoryDisplayViaL2(ctx, atkEnt, 'Enemy')) {
               defenseDelta = 2;
             }
           }
@@ -80,25 +95,25 @@ export const MEC107_CARD_PATCHES: CardPatchMap = {
     layers: [
       {
         layer: 'STAT_AND_KEYWORD',
-        apply: ({ state, self }) => ({
-          defenseDelta: countEngagedEnemiesWithSeat(state, self.controller),
+        apply: (ctx) => ({
+          defenseDelta: ctx.countEngagedEnemies(ctx.self.controller),
         }),
       },
     ],
   },
 
-  // #312 Ingold — Gets +1 Willpower for each Hero with >= 1 resource controlled by same seat
+  // #312 Ingold — Gets +1 Willpower for each Hero (`ctx.l2(e).effectiveType === 'Hero'`) with >= 1 resource controlled by same seat
   312: {
     layers: [
       {
         layer: 'STAT_AND_KEYWORD',
-        apply: ({ state, self }) => {
-          const heroesWithRes = Object.values(state.entities).filter(
+        apply: (ctx) => {
+          const heroesWithRes = Object.values(ctx.state.entities).filter(
             (e) =>
               isEntityInPlay(e) &&
-              e.controller === self.controller &&
+              e.controller === ctx.self.controller &&
               e.resources > 0 &&
-              (printedTypeOf(e) === 'Hero' || hasAttachedCardIndex(state, e.entityId, 373))
+              ctx.l2(e).effectiveType === 'Hero'
           ).length;
           return { willpowerDelta: heroesWithRes };
         },
@@ -163,8 +178,8 @@ export const MEC107_CARD_PATCHES: CardPatchMap = {
     layers: [
       {
         layer: 'STAT_AND_KEYWORD',
-        apply: ({ state, self }) => ({
-          attackDelta: countEngagedEnemiesWithSeat(state, self.controller),
+        apply: (ctx) => ({
+          attackDelta: ctx.countEngagedEnemies(ctx.self.controller),
         }),
       },
     ],
@@ -195,8 +210,8 @@ export const MEC107_CARD_PATCHES: CardPatchMap = {
     layers: [
       {
         layer: 'STAT_AND_KEYWORD',
-        apply: ({ state, self }) => ({
-          willpowerDelta: countEngagedEnemiesWithSeat(state, self.controller),
+        apply: (ctx) => ({
+          willpowerDelta: ctx.countEngagedEnemies(ctx.self.controller),
         }),
       },
     ],
@@ -208,9 +223,9 @@ export const MEC107_CARD_PATCHES: CardPatchMap = {
       {
         layer: 'STAT_AND_KEYWORD',
         whileAttached: true,
-        apply: ({ state }, candidate) => {
-          if (countEngagedEnemiesWithSeat(state, candidate.controller) < 1) return {};
-          const printedWp = getPrintedMeta(candidate)?.willpower ?? 0;
+        apply: (ctx, candidate) => {
+          if (ctx.countEngagedEnemies(candidate.controller) < 1) return {};
+          const printedWp = ctx.registry.getCard(candidate.code)?.willpower ?? 0;
           return {
             willpowerDelta: 1,
             minWillpowerFloor: printedWp + 1,
@@ -225,10 +240,10 @@ export const MEC107_CARD_PATCHES: CardPatchMap = {
     layers: [
       {
         layer: 'STAT_AND_KEYWORD',
-        apply: ({ state, self }) => {
-          if (!self.committedToQuest || state.activeQuestTargetId === null) return {};
-          const qEnt = state.entities[state.activeQuestTargetId];
-          const qType = qEnt ? printedTypeOf(qEnt) : undefined;
+        apply: (ctx) => {
+          if (!ctx.self.committedToQuest || ctx.state.activeQuestTargetId === null) return {};
+          if (!ctx.state.entities[ctx.state.activeQuestTargetId]) return {};
+          const qType = ctx.l2(ctx.state.activeQuestTargetId).effectiveType;
           const isSQ = qType === 'Player Side Quest' || qType === 'Encounter Side Quest';
           return isSQ ? { willpowerDelta: 2 } : {};
         },

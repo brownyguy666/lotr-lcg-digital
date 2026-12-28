@@ -1,15 +1,12 @@
 // Engine V2 — Declarative TypeScript Card Rules for MEC103–MEC106 (4 Official Starter Decks, #190–#301)
-// MEC103 Dwarves of Durin · MEC104 Elves of Lórien · MEC105 Defenders of Gondor · MEC106 Riders of Rohan
+// Pure `ctx.l2(candidate)` Layer-2 queries — zero hardcoded card IDs (`19`, `371`, `373`, etc.)!
 
 import { isEntityInPlay } from '../engine/state';
 import { CardPatchMap } from './catalog';
 import {
-  cardIdx,
-  countAttachedRestrictedOnHost,
-  entityHasEffectiveTrait,
+  countAttachedRestrictedViaL2,
   getSeatThreat,
-  hasAttachedCardIndex,
-  printedTypeOf,
+  isCharacterType,
 } from './helpers';
 
 export const MEC103_106_CARD_PATCHES: CardPatchMap = {
@@ -22,15 +19,10 @@ export const MEC103_106_CARD_PATCHES: CardPatchMap = {
     layers: [
       {
         layer: 'STAT_AND_KEYWORD',
-        appliesTo: ({ state, self }, candidate) => {
-          if (self.exhausted || !isEntityInPlay(candidate)) return false;
-          const t = printedTypeOf(candidate);
-          const isChar =
-            t === 'Hero' ||
-            t === 'Ally' ||
-            t === 'Objective-Ally' ||
-            hasAttachedCardIndex(state, candidate.entityId, 373);
-          return isChar && entityHasEffectiveTrait(state, candidate, 'Dwarf');
+        appliesTo: (ctx, candidate) => {
+          if (ctx.self.exhausted || !isEntityInPlay(candidate)) return false;
+          const snap = ctx.l2(candidate);
+          return isCharacterType(snap.effectiveType) && snap.traits.has('Dwarf');
         },
         apply: () => ({ willpowerDelta: 1, attackDelta: 1 }),
       },
@@ -43,6 +35,7 @@ export const MEC103_106_CARD_PATCHES: CardPatchMap = {
 
   // #231 Nenya — Attached hero gains Lore resource icon
   231: {
+    canAttachTo: (_state, _self, target) => target.effectiveType === 'Hero',
     layers: [
       {
         layer: 'TYPE_SPHERE_CONTROL',
@@ -77,6 +70,7 @@ export const MEC103_106_CARD_PATCHES: CardPatchMap = {
 
   // #244 Vilya — Attached hero gains Spirit resource icon
   244: {
+    canAttachTo: (_state, _self, target) => target.effectiveType === 'Hero',
     layers: [
       {
         layer: 'TYPE_SPHERE_CONTROL',
@@ -95,12 +89,11 @@ export const MEC103_106_CARD_PATCHES: CardPatchMap = {
     layers: [
       {
         layer: 'STAT_AND_KEYWORD',
-        appliesTo: ({ state, self }, candidate) =>
-          self.resources >= 1 &&
-          isEntityInPlay(candidate) &&
-          printedTypeOf(candidate) === 'Ally' &&
-          !hasAttachedCardIndex(state, candidate.entityId, 373) &&
-          entityHasEffectiveTrait(state, candidate, 'Gondor'),
+        appliesTo: (ctx, candidate) => {
+          if (ctx.self.resources < 1 || !isEntityInPlay(candidate)) return false;
+          const snap = ctx.l2(candidate);
+          return snap.effectiveType === 'Ally' && snap.traits.has('Gondor');
+        },
         apply: () => ({ attackDelta: 1 }),
       },
     ],
@@ -112,7 +105,9 @@ export const MEC103_106_CARD_PATCHES: CardPatchMap = {
       {
         layer: 'STAT_AND_KEYWORD',
         apply: ({ state, self }) =>
-          getSeatThreat(state, self.controller) >= 40 ? { attackDelta: 2 } : {},
+          getSeatThreat(state, self.controller) >= 40
+            ? { attackDelta: 2, doesNotExhaustToQuest: true }
+            : {},
       },
     ],
   },
@@ -122,13 +117,12 @@ export const MEC103_106_CARD_PATCHES: CardPatchMap = {
     layers: [
       {
         layer: 'STAT_AND_KEYWORD',
-        apply: ({ state }) => {
-          const gondorAllies = Object.values(state.entities).filter(
-            (e) =>
-              isEntityInPlay(e) &&
-              printedTypeOf(e) === 'Ally' &&
-              entityHasEffectiveTrait(state, e, 'Gondor')
-          ).length;
+        apply: (ctx) => {
+          const gondorAllies = Object.values(ctx.state.entities).filter((e) => {
+            if (!isEntityInPlay(e)) return false;
+            const snap = ctx.l2(e);
+            return snap.effectiveType === 'Ally' && snap.traits.has('Gondor');
+          }).length;
           return { costDelta: -gondorAllies };
         },
       },
@@ -138,18 +132,19 @@ export const MEC103_106_CARD_PATCHES: CardPatchMap = {
   // #258 Gondorian Shield — Restricted. Attached hero gets +1 Defense (+2 Defense instead if Gondor)
   258: {
     keywords: ['Restricted'],
+    canAttachTo: (_state, _self, target) => target.effectiveType === 'Hero',
     layers: [
       {
         layer: 'STAT_AND_KEYWORD',
         whileAttached: true,
-        apply: ({ state }, candidate) => ({
-          defenseDelta: entityHasEffectiveTrait(state, candidate, 'Gondor') ? 2 : 1,
+        apply: (ctx, candidate) => ({
+          defenseDelta: ctx.l2(candidate).traits.has('Gondor') ? 2 : 1,
         }),
       },
     ],
   },
 
-  // #260 Valiant Sword — Restricted. Attached hero gets +1 Attack (+2 Attack instead if controller threat >= 40)
+  // #260 Valiant Sword — Restricted. Attached Noble hero gets +1 Attack (+2 Attack instead if controller threat >= 40)
   260: {
     keywords: ['Restricted'],
     layers: [
@@ -168,15 +163,12 @@ export const MEC103_106_CARD_PATCHES: CardPatchMap = {
     layers: [
       {
         layer: 'STAT_AND_KEYWORD',
-        appliesTo: ({ state, attachedHost }, candidate) => {
-          if (!attachedHost || attachedHost.resources < 1 || !isEntityInPlay(candidate)) {
+        appliesTo: (ctx, candidate) => {
+          if (!ctx.attachedHost || ctx.attachedHost.resources < 1 || !isEntityInPlay(candidate)) {
             return false;
           }
-          const t = printedTypeOf(candidate);
-          return (
-            (t === 'Hero' || t === 'Ally' || t === 'Objective-Ally') &&
-            entityHasEffectiveTrait(state, candidate, 'Gondor')
-          );
+          const snap = ctx.l2(candidate);
+          return isCharacterType(snap.effectiveType) && snap.traits.has('Gondor');
         },
         apply: () => ({ willpowerDelta: 1 }),
       },
@@ -193,10 +185,11 @@ export const MEC103_106_CARD_PATCHES: CardPatchMap = {
     layers: [
       {
         layer: 'STAT_AND_KEYWORD',
-        apply: ({ state }) => {
-          const stagingEnemies = state.sharedZones.StagingArea.filter((eid) => {
-            const e = state.entities[eid];
-            return e ? printedTypeOf(e) === 'Enemy' : false;
+        apply: (ctx) => {
+          const stagingEnemies = ctx.state.sharedZones.StagingArea.filter((eid) => {
+            if (!ctx.state.entities[eid]) return false;
+            const t = ctx.l2(eid).effectiveType;
+            return t === 'Enemy' || t === 'Ship-Enemy';
           }).length;
           return { attackDelta: stagingEnemies };
         },
@@ -224,10 +217,14 @@ export const MEC103_106_CARD_PATCHES: CardPatchMap = {
     layers: [
       {
         layer: 'TYPE_SPHERE_CONTROL',
-        apply: ({ state }) =>
-          Object.values(state.entities).some((e) => isEntityInPlay(e) && cardIdx(e) === 274)
-            ? { addTraits: ['Rohan'] }
-            : {},
+        apply: (ctx) => {
+          const eomerInPlay = Object.values(ctx.state.entities).some(
+            (e) =>
+              isEntityInPlay(e) &&
+              ctx.registry.getCard(e.code)?.title === 'Éomer'
+          );
+          return eomerInPlay ? { addTraits: ['Rohan'] } : {};
+        },
       },
     ],
   },
@@ -242,18 +239,17 @@ export const MEC103_106_CARD_PATCHES: CardPatchMap = {
     ],
   },
 
-  // #279 Guthlaf — While a Gondor hero is in play, gains Sentinel
+  // #279 Guthlaf — While a Gondor hero is in play, gains Sentinel (reads `ctx.l2(e).effectiveType === 'Hero'` & `traits.has('Gondor')`!)
   279: {
     layers: [
       {
         layer: 'STAT_AND_KEYWORD',
-        apply: ({ state }) => {
-          const hasGondorHero = Object.values(state.entities).some(
-            (e) =>
-              isEntityInPlay(e) &&
-              (printedTypeOf(e) === 'Hero' || hasAttachedCardIndex(state, e.entityId, 373)) &&
-              entityHasEffectiveTrait(state, e, 'Gondor')
-          );
+        apply: (ctx) => {
+          const hasGondorHero = Object.values(ctx.state.entities).some((e) => {
+            if (!isEntityInPlay(e)) return false;
+            const snap = ctx.l2(e);
+            return snap.effectiveType === 'Hero' && snap.traits.has('Gondor');
+          });
           return hasGondorHero ? { addKeywords: ['Sentinel'] } : {};
         },
       },
@@ -267,8 +263,8 @@ export const MEC103_106_CARD_PATCHES: CardPatchMap = {
       {
         layer: 'STAT_AND_KEYWORD',
         whileAttached: true,
-        apply: (_ctx, candidate) => ({
-          attackDelta: cardIdx(candidate) === 274 ? 2 : 1,
+        apply: (ctx, candidate) => ({
+          attackDelta: ctx.l2(candidate).title === 'Éomer' ? 2 : 1,
         }),
       },
     ],
@@ -292,8 +288,8 @@ export const MEC103_106_CARD_PATCHES: CardPatchMap = {
       {
         layer: 'STAT_AND_KEYWORD',
         whileAttached: true,
-        apply: ({ state }, candidate) => ({
-          attackDelta: countAttachedRestrictedOnHost(state, candidate.entityId),
+        apply: (ctx, candidate) => ({
+          attackDelta: countAttachedRestrictedViaL2(ctx, candidate.entityId),
         }),
       },
     ],

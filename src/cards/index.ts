@@ -1,7 +1,8 @@
 // Engine V2 — Full Card & Scenario Catalog Entry Point (`MEC101–MEC107`: 377 Cards, 5 Scenarios, 6 Starter Decks)
+// Zero global state: returns an isolated `FullCatalogBundle` instance.
 
 import { CardRegistry } from '../engine/dsl';
-import { CardCode, CardDefinition } from '../engine/types';
+import { CardCode } from '../engine/types';
 import {
   cardCodeForIndex,
   hydrateCatalogRegistry,
@@ -10,7 +11,6 @@ import {
   RawCardsDataset,
   RawStarterDeck,
 } from './catalog';
-import { indexImmutableCardDefinitions } from './helpers';
 import { MEC101_CARD_PATCHES } from './mec101';
 import { MEC102_CARD_PATCHES } from './mec102';
 import { MEC103_106_CARD_PATCHES } from './mec103_106';
@@ -40,12 +40,6 @@ export function createFullCatalogRegistry(dataset: RawCardsDataset): FullCatalog
     MEC107_CARD_PATCHES,
   ]);
 
-  const allDefs: CardDefinition[] = [];
-  for (const code of registry.listCodes()) {
-    const d = registry.getCard(code);
-    if (d) allDefs.push(d);
-  }
-  indexImmutableCardDefinitions(allDefs);
   registerInstalledScenarios(registry);
 
   return {

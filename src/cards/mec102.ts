@@ -1,14 +1,12 @@
 // Engine V2 — Declarative TypeScript Card Rules for MEC102 (The Dark of Mirkwood, #139–#189)
+// Pure `ctx.l2(...)` queries with zero hardcoded trait/type ID lists.
 
 import { isEntityInPlay } from '../engine/state';
 import { CardPatchMap } from './catalog';
 import {
-  cardIdx,
-  entityHasEffectiveTrait,
   getActiveQuestNumericId,
   getActiveQuestProgress,
   getActiveQuestStageNumber,
-  printedTypeOf,
 } from './helpers';
 
 export const MEC102_CARD_PATCHES: CardPatchMap = {
@@ -49,11 +47,10 @@ export const MEC102_CARD_PATCHES: CardPatchMap = {
     layers: [
       {
         layer: 'STAT_AND_KEYWORD',
-        apply: ({ state }) => {
-          const locCount = state.sharedZones.StagingArea.filter((eid) => {
-            const e = state.entities[eid];
-            return e ? printedTypeOf(e) === 'Location' : false;
-          }).length;
+        apply: (ctx) => {
+          const locCount = ctx.state.sharedZones.StagingArea.filter(
+            (eid) => ctx.state.entities[eid] && ctx.l2(eid).effectiveType === 'Location'
+          ).length;
           return { setThreat: locCount };
         },
       },
@@ -69,16 +66,23 @@ export const MEC102_CARD_PATCHES: CardPatchMap = {
       },
       {
         layer: 'STAT_AND_KEYWORD',
-        appliesTo: ({ state, self }, candidate) =>
-          candidate.entityId !== self.entityId &&
-          cardIdx(candidate) !== 157 &&
-          self.zone.scope === 'seat' &&
-          self.zone.zone === 'EngagementArea' &&
-          candidate.zone.scope === 'seat' &&
-          candidate.zone.zone === 'EngagementArea' &&
-          candidate.zone.seat === self.zone.seat &&
-          printedTypeOf(candidate) === 'Enemy' &&
-          entityHasEffectiveTrait(state, candidate, 'Goblin'),
+        appliesTo: (ctx, candidate) => {
+          if (candidate.entityId === ctx.self.entityId) return false;
+          if (ctx.self.zone.scope !== 'seat' || ctx.self.zone.zone !== 'EngagementArea') return false;
+          if (
+            candidate.zone.scope !== 'seat' ||
+            candidate.zone.zone !== 'EngagementArea' ||
+            candidate.zone.seat !== ctx.self.zone.seat
+          ) {
+            return false;
+          }
+          const snap = ctx.l2(candidate);
+          return (
+            snap.title !== 'Goblin Troop' &&
+            snap.effectiveType === 'Enemy' &&
+            snap.traits.has('Goblin')
+          );
+        },
         apply: () => ({ attackDelta: 1, defenseDelta: 1 }),
       },
     ],
@@ -139,12 +143,17 @@ export const MEC102_CARD_PATCHES: CardPatchMap = {
     layers: [
       {
         layer: 'STAT_AND_KEYWORD',
-        appliesTo: ({ state, self }, candidate) =>
-          self.zone.scope === 'shared' &&
-          self.zone.zone === 'StagingArea' &&
-          isEntityInPlay(candidate) &&
-          printedTypeOf(candidate) === 'Location' &&
-          entityHasEffectiveTrait(state, candidate, 'Dark'),
+        appliesTo: (ctx, candidate) => {
+          if (
+            ctx.self.zone.scope !== 'shared' ||
+            ctx.self.zone.zone !== 'StagingArea' ||
+            !isEntityInPlay(candidate)
+          ) {
+            return false;
+          }
+          const snap = ctx.l2(candidate);
+          return snap.effectiveType === 'Location' && snap.traits.has('Dark');
+        },
         apply: () => ({ threatDelta: 1 }),
       },
     ],

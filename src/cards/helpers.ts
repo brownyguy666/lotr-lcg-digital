@@ -1,8 +1,8 @@
-// Engine V2 — Shared Board Query Helpers for Declarative Card Modules (`src/cards/`)
-// Pure functions operating on `GameState` + immutable `CardDefinition` metadata.
+// Engine V2 — Pure Stateless Board Query Helpers for Declarative Card Modules (`src/cards/`)
+// Zero module-level Maps or global state; reads strictly from `CardLayerContext` (`ctx.l2`, `ctx.registry`, `ctx.state`).
 
-import { getAttachmentsOf, isEntityInPlay } from '../engine/state';
-import { CardCode, CardDefinition, CardEntity, CardType, EntityId, GameState, SeatId } from '../engine/types';
+import { getAttachmentsOf } from '../engine/state';
+import { CardEntity, CardLayerContext, EntityId, GameState, SeatId } from '../engine/types';
 import { numericIndexFromCode } from './catalog';
 
 const QUEST_STAGE_NUMBER_BY_INDEX: Readonly<Record<number, number>> = {
@@ -25,30 +25,12 @@ const QUEST_STAGE_NUMBER_BY_INDEX: Readonly<Record<number, number>> = {
   145: 4,
 };
 
-const immutableMetaByCode = new Map<CardCode, CardDefinition>();
-
-export function indexImmutableCardDefinitions(defs: readonly CardDefinition[]): void {
-  for (const d of defs) {
-    immutableMetaByCode.set(d.code, d);
-  }
-}
-
-export function getPrintedMeta(entity: CardEntity): CardDefinition | undefined {
-  return immutableMetaByCode.get(entity.code);
-}
-
-export function printedTypeOf(entity: CardEntity): CardType | undefined {
-  return immutableMetaByCode.get(entity.code)?.type;
-}
-
-export function isRestrictedEntity(entity: CardEntity): boolean {
-  const idx = cardIdx(entity);
-  if ([20, 53, 54, 55, 56, 115, 116, 117, 167].includes(idx)) return true;
-  return Boolean(immutableMetaByCode.get(entity.code)?.keywords?.includes('Restricted'));
-}
-
 export function cardIdx(entity: CardEntity): number {
   return numericIndexFromCode(entity.code) ?? -1;
+}
+
+export function isCharacterType(type: string): boolean {
+  return type === 'Hero' || type === 'Ally' || type === 'Objective-Ally';
 }
 
 export function getActiveQuestStageNumber(state: GameState): number {
@@ -77,62 +59,29 @@ export function getSeatThreat(state: GameState, seat: SeatId | null): number {
   return state.seats[sid]?.threat ?? 0;
 }
 
-export function countEngagedEnemiesWithSeat(state: GameState, seat: SeatId | null): number {
-  const sid = seat ?? state.firstPlayer;
-  return state.seats[sid]?.zones.EngagementArea.length ?? 0;
+/** Counts Restricted attachments on `hostId` using Layer-2 snapshots (no global Map or hardcoded ID list!). */
+export function countAttachedRestrictedViaL2(ctx: CardLayerContext, hostId: EntityId): number {
+  return getAttachmentsOf(ctx.state, hostId).filter((att) =>
+    ctx.l2(att).printedKeywords.has('Restricted')
+  ).length;
 }
 
-export function hasAttachedCardIndex(state: GameState, hostId: EntityId, targetNumericId: number): boolean {
-  return getAttachmentsOf(state, hostId).some((a) => cardIdx(a) === targetNumericId);
-}
-
-export function countAttachedIndex(state: GameState, hostId: EntityId, targetNumericId: number): number {
-  return getAttachmentsOf(state, hostId).filter((a) => cardIdx(a) === targetNumericId).length;
-}
-
-export function countAttachedRestrictedOnHost(state: GameState, hostId: EntityId): number {
-  return getAttachmentsOf(state, hostId).filter((a) => isRestrictedEntity(a)).length;
-}
-
-/** Checks printed + Layer-2 granted traits (`Steward of Gondor` -> Gondor, `Lothíriel + Éomer` -> Rohan, `Elf-friend` -> Noldor/Silvan). */
-export function entityHasEffectiveTrait(
-  state: GameState,
-  entity: CardEntity,
-  traitName: string
-): boolean {
-  const meta = getPrintedMeta(entity);
-  if (meta?.traits?.includes(traitName)) return true;
-  if (traitName === 'Gondor' && hasAttachedCardIndex(state, entity.entityId, 19)) return true;
-  if (
-    (traitName === 'Noldor' || traitName === 'Silvan') &&
-    hasAttachedCardIndex(state, entity.entityId, 371)
-  ) {
-    return true;
-  }
-  if (
-    traitName === 'Rohan' &&
-    cardIdx(entity) === 276 &&
-    Object.values(state.entities).some((e) => isEntityInPlay(e) && cardIdx(e) === 274)
-  ) {
-    return true;
-  }
-  return false;
-}
-
-/** Checks if any card of `victoryType` in `VictoryDisplay` shares an effective trait with `target`. */
-export function sharesTraitWithVictoryDisplay(
-  state: GameState,
+/** Checks if any card of `victoryType` in `VictoryDisplay` shares a Layer-2 trait with `target`. */
+export function sharesTraitWithVictoryDisplayViaL2(
+  ctx: CardLayerContext,
   target: CardEntity,
   victoryType: 'Location' | 'Enemy'
 ): boolean {
-  const targetMeta = getPrintedMeta(target);
-  const targetTraits = targetMeta?.traits ?? [];
-  if (targetTraits.length === 0) return false;
-  return state.sharedZones.VictoryDisplay.some((vid) => {
-    const vEnt = state.entities[vid];
+  const targetSnap = ctx.l2(target);
+  if (targetSnap.traits.size === 0) return false;
+  return ctx.state.sharedZones.VictoryDisplay.some((vid) => {
+    const vEnt = ctx.state.entities[vid];
     if (!vEnt) return false;
-    const vMeta = getPrintedMeta(vEnt);
-    if (!vMeta || vMeta.type !== victoryType) return false;
-    return (vMeta.traits ?? []).some((tr) => targetTraits.includes(tr));
+    const vSnap = ctx.l2(vEnt);
+    if (vSnap.effectiveType !== victoryType) return false;
+    for (const tr of vSnap.traits) {
+      if (targetSnap.traits.has(tr)) return true;
+    }
+    return false;
   });
 }

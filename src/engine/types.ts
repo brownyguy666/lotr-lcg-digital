@@ -1,10 +1,20 @@
 // Engine V2 — Complete Type Algebra for LOTR LCG Revised (MEC101–MEC115, 1,193 unique cards)
 // Strict mode + Discriminated Unions + Exhaustive `assertNever` checks. Zero global mutable state.
+// 100% JSON-serializable `GameState` & `ContinuationStep[]` (safe across structuredClone & HTTP/WebSocket).
 
 export type EntityId = number;
 export type CardCode = string;
 export type SeatId = 0 | 1 | 2 | 3;
 export type TableId = string;
+
+/** JSON-serializable payload primitive for mid-effect prompt continuations. */
+export type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | readonly JsonValue[]
+  | { readonly [key: string]: JsonValue };
 
 /** Exhaustiveness helper — causes a compile-time error if any union variant is unhandled. */
 export function assertNever(x: never, msg = 'Unhandled discriminated union variant'): never {
@@ -68,7 +78,15 @@ export type Sphere =
   | 'Baggins'
   | 'Fellowship';
 
-export type CardCategory = 'hero' | 'player' | 'encounter' | 'quest' | 'campaign' | 'boon' | 'burden' | 'token';
+export type CardCategory =
+  | 'hero'
+  | 'player'
+  | 'encounter'
+  | 'quest'
+  | 'campaign'
+  | 'boon'
+  | 'burden'
+  | 'token';
 
 export type Keyword =
   | 'Surge'
@@ -188,6 +206,9 @@ export interface StatModification {
   readonly setDefense?: number;
   readonly setThreat?: number;
   readonly minWillpowerFloor?: number;
+  readonly doesNotExhaustToQuest?: boolean;
+  readonly doesNotExhaustToDefend?: boolean;
+  readonly doesNotExhaustToAttack?: boolean;
   readonly addKeywords?: readonly Keyword[];
   readonly addTraits?: readonly string[];
   readonly addSpheres?: readonly Sphere[];
@@ -212,10 +233,33 @@ export interface LastingEffect {
   readonly modification: StatModification;
 }
 
+/**
+ * Pure Layer-2 Snapshot (L0 Printed + L1 Text Blanking + L2 Type/Sphere/Trait/Control/VirtualEngagement).
+ * Safe to query from inside Layer 3 (`STAT_AND_KEYWORD`) & Layer 4 (`FLOOR_CAP_CANNOT`) with ZERO risk of infinite recursion!
+ */
+export interface Layer2Snapshot {
+  readonly entityId: EntityId;
+  readonly code: CardCode;
+  readonly numericId: number;
+  readonly title: string;
+  readonly printedType: CardType;
+  readonly effectiveType: CardType;
+  readonly spheres: ReadonlySet<Sphere>;
+  readonly traits: ReadonlySet<string>;
+  readonly printedKeywords: ReadonlySet<Keyword>;
+  readonly isUnique: boolean;
+  readonly isTextBlanked: boolean;
+  readonly owner: SeatId | null;
+  readonly controller: SeatId | null;
+  readonly gainsResourceOverride?: boolean;
+  readonly virtualEngagedSeats: ReadonlySet<SeatId>;
+}
+
 /** Derived effective view of a CardEntity produced by the 5-Layer Calculator. */
 export interface EffectiveCard {
   readonly entityId: EntityId;
   readonly code: CardCode;
+  readonly numericId: number;
   readonly title: string;
   readonly printedType: CardType;
   readonly effectiveType: CardType;
@@ -238,13 +282,16 @@ export interface EffectiveCard {
   readonly questPoints: number;
   readonly victoryPoints: number;
   readonly gainsResourceInResourcePhase: boolean;
+  readonly doesNotExhaustToQuest: boolean;
+  readonly doesNotExhaustToDefend: boolean;
+  readonly doesNotExhaustToAttack: boolean;
   readonly questMode: QuestMode;
   readonly restrictions: ReadonlySet<RestrictionKind>;
   readonly virtualEngagedSeats: ReadonlySet<SeatId>;
 }
 
 // ============================================================================
-// 4. Atomic Intents / Events for the 4-Tier Pipeline (Discriminated Union)
+// 4. Atomic Intents & Serializable Interactive Script Steps (Discriminated Unions)
 // ============================================================================
 
 export type EffectOrigin = 'player' | 'encounter' | 'framework';
@@ -276,7 +323,15 @@ export type AtomicIntent =
   | (IntentMeta & { readonly type: 'ENGAGE_ENEMY'; readonly enemyId: EntityId; readonly seat: SeatId })
   | (IntentMeta & { readonly type: 'COMMIT_CHARACTER'; readonly entityId: EntityId; readonly seat: SeatId })
   | (IntentMeta & { readonly type: 'REVEAL_ENCOUNTER'; readonly seat: SeatId })
-  | (IntentMeta & { readonly type: 'WHEN_REVEALED_EFFECT'; readonly entityId: EntityId; readonly seat: SeatId })
+  | (IntentMeta & {
+      readonly type: 'WHEN_REVEALED_EFFECT';
+      readonly entityId: EntityId;
+      readonly seat: SeatId;
+      /** Explicit serializable UID so cancel interrupts work across JSON.stringify/parse & structuredClone! */
+      readonly eventUid: number;
+      readonly cancelChecked?: boolean;
+      readonly canceled?: boolean;
+    })
   | (IntentMeta & { readonly type: 'SHIFT_HEADING'; readonly direction: 'WORSE' | 'BETTER'; readonly steps: number })
   | (IntentMeta & { readonly type: 'PERFORM_SAILING_TEST'; readonly committedCharacterIds: readonly EntityId[] })
   | (IntentMeta & { readonly type: 'TICK_TIME_COUNTERS'; readonly entityId?: EntityId })
@@ -291,6 +346,56 @@ export type AtomicIntent =
 
 export type AtomicIntentType = AtomicIntent['type'];
 
+export type TargetFilterIntentKind =
+  | 'DEAL_DAMAGE'
+  | 'HEAL_DAMAGE'
+  | 'PLACE_PROGRESS'
+  | 'READY_ENTITY'
+  | 'EXHAUST_ENTITY'
+  | 'ATTACH_ENTITY'
+  | 'ENGAGE_ENEMY'
+  | 'ANY';
+
+/** JSON-serializable mid-effect prompt specification (zero JS closures stored in GameState!). */
+export type CardPromptSpec =
+  | {
+      readonly kind: 'PROMPT_TARGETS';
+      readonly sourceEntityId: EntityId;
+      readonly handlerId: string;
+      readonly seat: SeatId;
+      readonly title: string;
+      readonly description: string;
+      readonly candidateEntityIds: readonly EntityId[];
+      readonly filterForIntent?: TargetFilterIntentKind;
+      readonly origin?: EffectOrigin;
+      readonly optional?: boolean;
+      readonly visibility?: PromptVisibility;
+      readonly payload?: Readonly<Record<string, JsonValue>>;
+    }
+  | {
+      readonly kind: 'PROMPT_CHOICE';
+      readonly sourceEntityId: EntityId;
+      readonly handlerId: string;
+      readonly seat: SeatId;
+      readonly title: string;
+      readonly description: string;
+      readonly choices: readonly {
+        readonly choiceId: string;
+        readonly label: string;
+        readonly entityId?: EntityId;
+        readonly targetSeat?: SeatId;
+      }[];
+      readonly optional?: boolean;
+      readonly visibility?: PromptVisibility;
+      readonly privateEntityIds?: readonly EntityId[];
+      readonly payload?: Readonly<Record<string, JsonValue>>;
+    };
+
+/** Declarative step returned by card actions, triggers, `onPlay`, `whenRevealed`, `travelCost`, or `shadowEffect`. */
+export type ScriptStep =
+  | AtomicIntent
+  | { readonly type: 'SCRIPT_PROMPT'; readonly prompt: CardPromptSpec };
+
 export interface ResolvedEventRecord {
   readonly eventId: number;
   readonly intent: AtomicIntent;
@@ -299,7 +404,7 @@ export interface ResolvedEventRecord {
 }
 
 // ============================================================================
-// 5. Explicit Serializable PendingPrompt & Action Log (Event Sourcing)
+// 5. Explicit Serializable PendingPrompt & ContinuationStack (Event Sourcing)
 // ============================================================================
 
 export type PromptVisibility = 'PUBLIC' | 'SEAT_ONLY';
@@ -311,24 +416,105 @@ export type PromptKind =
   | 'CANCEL_INTERRUPT'
   | 'RESPONSE_WINDOW'
   | 'ACTION_WINDOW'
+  | 'PLANNING_ACTION'
+  | 'QUEST_SELECT_TARGET'
+  | 'QUEST_COMMIT'
+  | 'TRAVEL_CHOICE'
+  | 'OPTIONAL_ENGAGE'
+  | 'ENGAGEMENT_TIEBREAKER'
+  | 'COMBAT_DECLARE_DEFENDER'
+  | 'COMBAT_ASSIGN_UNDEFENDED'
+  | 'COMBAT_CHOOSE_ENEMY'
+  | 'COMBAT_DECLARE_ATTACKERS'
   | 'SAILING_COMMIT';
 
 export interface PromptOption {
   readonly optionId: string;
   readonly label: string;
   readonly entityId?: EntityId;
+  readonly targetSeat?: SeatId;
   readonly triggerId?: string;
   readonly isPass?: boolean;
 }
 
 export type ContinuationStep =
   | { readonly kind: 'INTENT'; readonly intent: AtomicIntent }
+  | { readonly kind: 'CARD_SCRIPT_PROMPT'; readonly spec: CardPromptSpec }
   | { readonly kind: 'CLEAR_WHILE_RESOLVING'; readonly effectId: number }
-  | { readonly kind: 'RUN_TRIGGER'; readonly sourceEntityId: EntityId; readonly triggerId: string; readonly seat: SeatId; readonly triggeringEvent: AtomicIntent }
-  | { readonly kind: 'OFFER_FORCED_BATCH'; readonly items: readonly PendingTriggerRef[]; readonly triggeringEvent: AtomicIntent }
-  | { readonly kind: 'OFFER_RESPONSES'; readonly items: readonly PendingTriggerRef[]; readonly triggeringEvent: AtomicIntent }
-  | { readonly kind: 'ACTION_WINDOW_LOOP'; readonly windowId: string; readonly nextSeat: SeatId; readonly consecutivePasses: number }
-  | { readonly kind: 'SAILING_PEEK_RESOLUTION'; readonly lookCount: number; readonly committedIds: readonly EntityId[] };
+  | {
+      readonly kind: 'RUN_TRIGGER';
+      readonly sourceEntityId: EntityId;
+      readonly triggerId: string;
+      readonly seat: SeatId;
+      readonly triggeringEvent: AtomicIntent;
+    }
+  | {
+      readonly kind: 'OFFER_FORCED_BATCH';
+      readonly items: readonly PendingTriggerRef[];
+      readonly triggeringEvent: AtomicIntent;
+    }
+  | {
+      readonly kind: 'OFFER_RESPONSES';
+      readonly items: readonly PendingTriggerRef[];
+      readonly triggeringEvent: AtomicIntent;
+    }
+  | {
+      readonly kind: 'ACTION_WINDOW_LOOP';
+      readonly windowId: string;
+      readonly nextSeat: SeatId;
+      readonly consecutivePasses: number;
+    }
+  | {
+      readonly kind: 'SAILING_PEEK_RESOLUTION';
+      readonly lookCount: number;
+      readonly committedIds: readonly EntityId[];
+    }
+  // --- Full 7-Phase Interactive Framework Steps (100% JSON-serializable!) ---
+  | { readonly kind: 'PLANNING_SEAT_LOOP'; readonly remainingSeats: readonly SeatId[] }
+  | {
+      readonly kind: 'PLANNING_ATTACH_HOST';
+      readonly seat: SeatId;
+      readonly attachmentId: EntityId;
+      readonly candidateHostIds: readonly EntityId[];
+      readonly remainingSeats: readonly SeatId[];
+    }
+  | { readonly kind: 'QUEST_CHOOSE_ACTIVE_QUEST' }
+  | { readonly kind: 'QUEST_COMMIT_SEAT_LOOP'; readonly remainingSeats: readonly SeatId[] }
+  | { readonly kind: 'TRAVEL_PHASE_PROMPT' }
+  | {
+      readonly kind: 'OPTIONAL_ENGAGE_SEAT_LOOP';
+      readonly remainingSeats: readonly SeatId[];
+      readonly engagedCountForCurrentSeat?: number;
+    }
+  | {
+      readonly kind: 'ENGAGEMENT_CHECK_LOOP';
+      readonly nextSeat: SeatId;
+      readonly consecutivePasses: number;
+    }
+  | {
+      readonly kind: 'COMBAT_ENEMY_ATTACK_QUEUE';
+      readonly remainingAttacks: readonly { readonly enemyId: EntityId; readonly defendingSeat: SeatId }[];
+    }
+  | {
+      readonly kind: 'COMBAT_RESOLVE_SINGLE_ENEMY_ATTACK';
+      readonly enemyId: EntityId;
+      readonly defendingSeat: SeatId;
+      readonly stage: 'DECLARE_DEFENDER' | 'REVEAL_SHADOW' | 'APPLY_DAMAGE';
+      readonly defenderId: EntityId | null;
+    }
+  | {
+      readonly kind: 'COMBAT_PLAYER_ATTACK_SEAT_LOOP';
+      readonly remainingSeats: readonly SeatId[];
+      readonly attackedEnemyIdsThisSeat: readonly EntityId[];
+    }
+  | {
+      readonly kind: 'COMBAT_DECLARE_ATTACKERS_STEP';
+      readonly attackingSeat: SeatId;
+      readonly targetEnemyId: EntityId;
+      readonly selectedAttackerIds: readonly EntityId[];
+      readonly remainingSeats: readonly SeatId[];
+      readonly attackedEnemyIdsThisSeat: readonly EntityId[];
+    };
 
 export interface PendingTriggerRef {
   readonly sourceEntityId: EntityId;
@@ -451,6 +637,10 @@ export interface GameState {
 // 7. Printed Card Definition & Declarative Card/Scenario DSL Interfaces
 // ============================================================================
 
+export interface MinimalCardRegistry {
+  getCard(code: CardCode): CardDefinition | undefined;
+}
+
 export interface PrintedCardStats {
   readonly sphere?: Sphere;
   readonly threatCost?: number;
@@ -469,8 +659,13 @@ export interface PrintedCardStats {
 
 export interface CardLayerContext {
   readonly state: GameState;
+  readonly registry: MinimalCardRegistry;
   readonly self: CardEntity;
   readonly attachedHost: CardEntity | null;
+  /** Pure Layer-2 snapshot of any entity (type, spheres, traits, blanking, virtual engagement) — safe from Layer 3/4 with zero recursion! */
+  readonly l2: (entityOrId: CardEntity | EntityId) => Layer2Snapshot;
+  /** Counts enemies engaged with `seat` (both physical EngagementArea AND virtual engagement such as Watcher in the Water!). */
+  readonly countEngagedEnemies: (seat: SeatId | null) => number;
 }
 
 export interface ContinuousLayerRule {
@@ -482,6 +677,7 @@ export interface ContinuousLayerRule {
 
 export interface ReplacementContext {
   readonly state: GameState;
+  readonly registry: MinimalCardRegistry;
   readonly self: CardEntity;
   readonly intent: AtomicIntent;
 }
@@ -489,8 +685,8 @@ export interface ReplacementContext {
 export interface ReplacementRule {
   readonly id: string;
   readonly matches: (ctx: ReplacementContext) => boolean;
-  /** Returns replacement intents to execute INSTEAD of `ctx.intent`. */
-  readonly replace: (ctx: ReplacementContext) => readonly AtomicIntent[];
+  /** Returns replacement steps to execute INSTEAD of `ctx.intent`. */
+  readonly replace: (ctx: ReplacementContext) => readonly ScriptStep[];
 }
 
 export type TriggerKind = 'Forced' | 'Response' | 'ConstantDefeatCheck';
@@ -503,6 +699,7 @@ export type TriggerTiming =
 
 export interface TriggerContext {
   readonly state: GameState;
+  readonly registry: MinimalCardRegistry;
   readonly self: CardEntity;
   readonly seat: SeatId;
   readonly event: AtomicIntent;
@@ -517,7 +714,7 @@ export interface CardTriggerRule {
   readonly resourceCost?: number;
   readonly discardSelfFromHand?: boolean;
   readonly condition: (ctx: TriggerContext) => boolean;
-  readonly resolve: (ctx: TriggerContext) => readonly AtomicIntent[];
+  readonly resolve: (ctx: TriggerContext) => readonly ScriptStep[];
 }
 
 export interface CardActionRule {
@@ -525,8 +722,28 @@ export interface CardActionRule {
   readonly label: string;
   readonly phaseRestriction?: PhaseName;
   readonly valourRequired?: boolean;
-  readonly condition: (state: GameState, self: CardEntity, seat: SeatId) => boolean;
-  readonly execute: (state: GameState, self: CardEntity, seat: SeatId) => readonly AtomicIntent[];
+  readonly condition: (state: GameState, self: CardEntity, seat: SeatId, registry: MinimalCardRegistry) => boolean;
+  readonly execute: (state: GameState, self: CardEntity, seat: SeatId, registry: MinimalCardRegistry) => readonly ScriptStep[];
+}
+
+export interface CardPromptResolutionContext {
+  readonly state: GameState;
+  readonly registry: MinimalCardRegistry;
+  readonly self: CardEntity;
+  readonly seat: SeatId;
+  readonly selectedEntityId?: EntityId;
+  readonly selectedSeat?: SeatId;
+  readonly choiceId: string;
+  readonly payload: Readonly<Record<string, JsonValue>>;
+}
+
+export interface ShadowResolutionContext {
+  readonly state: GameState;
+  readonly registry: MinimalCardRegistry;
+  readonly shadowCard: CardEntity;
+  readonly attackingEnemy: CardEntity;
+  readonly defendingSeat: SeatId;
+  readonly defenderId: EntityId | null;
 }
 
 export interface CardDefinition extends PrintedCardStats {
@@ -546,13 +763,18 @@ export interface CardDefinition extends PrintedCardStats {
   readonly traits?: readonly string[];
   readonly keywords?: readonly Keyword[];
   readonly keywordValues?: Readonly<Record<string, number>>;
+  readonly maxOptionalEngagements?: number;
   readonly canAttachTo?: (state: GameState, self: CardEntity, target: EffectiveCard) => boolean;
   readonly attachesToThreatDial?: boolean;
   readonly layers?: readonly ContinuousLayerRule[];
   readonly replacements?: readonly ReplacementRule[];
   readonly triggers?: readonly CardTriggerRule[];
   readonly actions?: readonly CardActionRule[];
-  readonly whenRevealed?: (state: GameState, self: CardEntity, seat: SeatId) => readonly AtomicIntent[];
+  readonly onPlay?: (state: GameState, self: CardEntity, seat: SeatId, registry: MinimalCardRegistry) => readonly ScriptStep[];
+  readonly travelCost?: (state: GameState, self: CardEntity, firstPlayer: SeatId, registry: MinimalCardRegistry) => readonly ScriptStep[];
+  readonly whenRevealed?: (state: GameState, self: CardEntity, seat: SeatId, registry: MinimalCardRegistry) => readonly ScriptStep[];
+  readonly shadowEffect?: (ctx: ShadowResolutionContext) => readonly ScriptStep[];
+  readonly promptHandlers?: Readonly<Record<string, (ctx: CardPromptResolutionContext) => readonly ScriptStep[]>>;
   /** Constant state check evaluated even when card leaves play UNLESS printed text was blanked prior to move. */
   readonly onMovedFromPlayCheck?: (
     state: GameState,

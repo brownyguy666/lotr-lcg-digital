@@ -64,7 +64,7 @@ Fondasi arsitektur full-otomasi untuk skala penuh **1.193 kartu unik (`MEC101–
   4. **Modular Step-Queue Scheduler & Explicit `PendingPrompt` (`src/engine/scheduler.ts`)**: Mendukung injeksi sub-fase dinamis (`Sailing Test` & kompas `Heading` `MEC111`, `Time X` `MEC108`, `Battle/Siege`), simulasi *Dry-Run* legalitas kartu via *state cloning*, dan *Deterministic Event-Sourcing Replay* (`seed + actionLog[]`).
   5. **Declarative Card & Scenario DSL (`src/engine/dsl.ts` & `exemplars.ts`)**: Penulisan skrip kartu deklaratif (`defineCard` / `defineScenario`) dengan kompilasi ketat `tsc --noEmit` + bundling `esbuild` otomatis di `build.cjs`.
 
-### `v1.3.6` (`v1.4-arch2`) · Katalog DSL `MEC101–107` & View Projection Bridge ← **Versi Saat Ini**
+### `v1.3.6` (`v1.4-arch2`) · Katalog DSL `MEC101–107` & View Projection Bridge
 - **Migrasi 377 Kartu & 5 Skenario ke Modul TypeScript DSL (`src/cards/`)**:
   - `catalog.ts` & `helpers.ts` — Hidrasi ketat seluruh **377 kartu (`0..376`)** & **6 Dek Starter/Rekomendasi** dengan pemetaan dua arah `numericId ↔ CardCode` (`MEC101-000` .. `MEC107-376`).
   - `mec101.ts`, `mec102.ts`, `mec103_106.ts`, `mec107.ts` — Aturan lapisan, aura, mutasi tipe/bidang/trait, pembatas `Cannot`/`Immune`, interupsi `Cancel`, dan efek pengganti `instead` deklaratif untuk seluruh paket terpasang.
@@ -72,6 +72,15 @@ Fondasi arsitektur full-otomasi untuk skala penuh **1.193 kartu unik (`MEC101–
 - **View Projection & Runtime Bridge (`src/engine/bridge.ts`)**:
   - Menyinkronkan meja aktif Solo (`1 kursi`) maupun Kooperatif (`2–4 kursi`, termasuk Online Co-op & Mode Penonton dengan sensor privasi) secara *real-time* ke `GameState` Engine V2 pada UI 2D (`ui.js`, `table.js`) dan Meja 3D (`stage3d.js`).
   - Menampilkan rincian **Kalkulasi 5-Lapis (Engine V2 · TS)** pada dialog inspeksi kartu, serta lulus uji paritas 100% antara kalkulator V1 dan V2 (`test-v2-catalog-bridge.cjs`).
+
+### `v1.3.7` (`v1.4-arch3`) · Penguatan Hasil Audit & Otomasi Interaktif 7 Fase Engine V2 ← **Versi Saat Ini**
+- **Perbaikan 4 Celah Teknis Kritis untuk Skala 1.193 Kartu & Online Co-op**:
+  1. **Pembatalan Tahan Serialisasi (`eventUid`)**: `WHEN_REVEALED_EFFECT` kini memakai `eventUid` eksplisit dengan pembaruan *immutable* pada `continuationStack` — 100% aman meskipun `GameState` melalui `JSON.stringify`/`JSON.parse` atau `structuredClone` saat menunggu interupsi *A Test of Will*.
+  2. **Prompt Target & Pilihan Deklaratif di Tengah Efek (`CARD_SCRIPT_PROMPT`)**: Mendukung `Effects.promptTarget` (otomatis disaring terhadap Tier 1 `Cannot`/`Immune`) dan `Effects.promptChoice` + `CardDefinition.promptHandlers` tanpa satu pun *closure* JS di dalam `GameState` (diterapkan pada *Glorfindel*, *Beravor*, *Faramir*, & *Feint*).
+  3. **Snapshot Lapis 2 Murni (`ctx.l2`) & Virtual Engagement (`ctx.countEngagedEnemies`)**: Menghapus seluruh `Map` global dan *hardcode* ID kartu (`19`, `371`, `373`, dll.) dari `src/cards/`; aturan Lapis 3 kini membaca `ctx.l2(entity)` dan menghitung musuh terlibat fisik + virtual secara generik tanpa risiko siklus rekursi.
+  4. **Pemeriksaan Pertemuan Berputar Resmi (`ENGAGEMENT_CHECK_LOOP`)**: Menarik musuh dengan `engagementCost` tertinggi satu per satu bergiliran antar pemain (lengkap dengan *tie-breaker prompt* bila seri) tanpa duplikasi tarikan musuh.
+- **Implementasi Penuh 7 `FrameworkStepOp` Interaktif (`scheduler.ts` & `pipeline.ts`)**:
+  - *Planning* (mainkan sekutu, perlengkapan + pemilihan sasaran, *side quest*, & event), *Quest* (pemilihan *Active Side Quest* `Willpower/Battle/Siege` + komitmen karakter per kursi), *Travel* (+ `travelCost`), *Optional Engage* (mendukung bonus *Halbarad*), serta *Combat* lengkap (*Deal Shadow Cards*, pembela **`Sentinel`** lintas kursi, pembukaan *Shadow* — termasuk konversi otomatis ke **Undefended** bila pembela gugur karena efek *Shadow* — dan serangan balik koperatif **`Ranged`** lintas kursi).
 
 ---
 
@@ -117,10 +126,11 @@ Buka `http://127.0.0.1:5197/`. Jalankan kembali `node build.cjs` setiap kali men
 - `chronicle.js` — Hall of Fame, riwayat skor, & sistem pencapaian.
 - `audio.js`, `audio.cjs`, `assets/audio/` — 32 berkas audio MP3 offline & mixer Web Audio.
 
-### Rangkaian Pengujian Otomatis (16 Suite)
+### Rangkaian Pengujian Otomatis (17 Suite)
 
 ```sh
 npm run typecheck
+node test-v2-audit-arch3.cjs
 node test-engine-v2.cjs
 node test-v2-catalog-bridge.cjs
 node check.cjs

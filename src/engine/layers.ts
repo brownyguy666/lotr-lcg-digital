@@ -1,5 +1,7 @@
 // Engine V2 — Continuous 5-Layer State Calculator & Relational Board Queries
-// L0 Printed -> L1 Text Blanking -> L2 Type/Sphere/Control -> L3 Constant & Lasting Modifiers -> L4 Floor/Caps & 'Cannot'
+// L0 Printed -> L1 Text Blanking -> L2 Type/Sphere/Trait/Control/VirtualEngagement ->
+// L3 Constant & Lasting Modifiers -> L4 Floor/Caps & 'Cannot'
+// Exposes pure `getLayer2Snapshot` inside `CardLayerContext` (`ctx.l2`) & virtual-aware `ctx.countEngagedEnemies`!
 
 import { CardRegistryView, isEntityInPlay } from './state';
 import {
@@ -11,6 +13,7 @@ import {
   EntityId,
   GameState,
   Keyword,
+  Layer2Snapshot,
   QuestMode,
   RestrictionKind,
   SeatId,
@@ -24,6 +27,12 @@ function makeFallbackDefinition(code: string): CardDefinition {
     title: code,
     type: 'Objective',
   };
+}
+
+function parseNumericIdFallback(code: string, defNumericId?: number): number {
+  if (typeof defNumericId === 'number') return defNumericId;
+  const m = /-(\d{3,4})$/.exec(code);
+  return m && m[1] !== undefined ? Number(m[1]) : -1;
 }
 
 function getAttachedHost(state: GameState, entity: CardEntity): CardEntity | null {
@@ -43,6 +52,26 @@ function effectTargetsEntity(
     return true;
   }
   return false;
+}
+
+/** Minimal context builder used strictly during Layer 1 & Layer 2 evaluation (no L3/L4 dependency). */
+function buildEarlyLayerContext(
+  state: GameState,
+  registry: CardRegistryView,
+  source: CardEntity
+): CardLayerContext {
+  const host = getAttachedHost(state, source);
+  return {
+    state,
+    registry,
+    self: source,
+    attachedHost: host,
+    l2: (target) => {
+      const tid = typeof target === 'number' ? target : target.entityId;
+      return getLayer2Snapshot(state, registry, tid);
+    },
+    countEngagedEnemies: (seat) => countEngagedEnemiesAtLayer2(state, registry, seat),
+  };
 }
 
 /**
@@ -78,7 +107,6 @@ export function isEntityTextBlanked(
     const blankRules = def.layers.filter((r) => r.layer === 'TEXT_BLANKING');
     if (blankRules.length === 0) continue;
 
-    // A blanked card cannot blank another card
     const nextVisited = new Set(visited);
     nextVisited.add(candidateId);
     if (source.entityId !== candidateId && isEntityTextBlanked(state, registry, source.entityId, nextVisited)) {
@@ -86,7 +114,7 @@ export function isEntityTextBlanked(
     }
 
     const host = getAttachedHost(state, source);
-    const ctx: CardLayerContext = { state, self: source, attachedHost: host };
+    const ctx = buildEarlyLayerContext(state, registry, source);
     for (const rule of blankRules) {
       if (rule.whileAttached && (!host || host.entityId !== candidate.entityId)) continue;
       if (rule.appliesTo && !rule.appliesTo(ctx, candidate)) continue;
@@ -99,16 +127,151 @@ export function isEntityTextBlanked(
   return false;
 }
 
-/** Collects all active `StatModification`s for `candidate` at a specific layer. */
-function collectLayerModifications(
+/**
+ * Evaluates strictly L0 (Printed) + L1 (Text Blanking) + L2 (`TYPE_SPHERE_CONTROL` + Virtual Engagement),
+ * guarded against cycles so Layer 2 & Layer 3 rules can safely inspect `ctx.l2(other)` and `ctx.countEngagedEnemies(seat)`!
+ */
+export function getLayer2Snapshot(
+  state: GameState,
+  registry: CardRegistryView,
+  entityId: EntityId,
+  visitedL2: ReadonlySet<EntityId> = new Set()
+): Layer2Snapshot {
+  const entity = state.entities[entityId];
+  if (!entity) {
+    throw new Error(`Entity ${entityId} does not exist in GameState`);
+  }
+  const def = registry.getCard(entity.code) ?? makeFallbackDefinition(entity.code);
+  const numericId = parseNumericIdFallback(entity.code, def.numericId);
+
+  const printedType: CardType = def.type;
+  let effectiveType: CardType = printedType;
+  const spheres = new Set<Sphere>(def.sphere ? [def.sphere] : []);
+  const traits = new Set<string>(def.traits ?? []);
+  const blanked = isEntityTextBlanked(state, registry, entityId);
+  const printedKeywords = new Set<Keyword>(blanked ? [] : def.keywords ?? []);
+  let controller: SeatId | null = entity.controller;
+  let gainsResourceOverride: boolean | undefined;
+  const virtualEngagedSeats = new Set<SeatId>();
+
+  if (!visitedL2.has(entityId)) {
+    const nextVisited = new Set(visitedL2);
+    nextVisited.add(entityId);
+
+    for (const source of Object.values(state.entities)) {
+      if (!isEntityInPlay(source)) continue;
+      const srcDef = registry.getCard(source.code);
+      if (!srcDef?.layers) continue;
+      const l2Rules = srcDef.layers.filter((r) => r.layer === 'TYPE_SPHERE_CONTROL');
+      if (l2Rules.length === 0) continue;
+      if (isEntityTextBlanked(state, registry, source.entityId)) continue;
+
+      const host = getAttachedHost(state, source);
+      const ctx: CardLayerContext = {
+        state,
+        registry,
+        self: source,
+        attachedHost: host,
+        l2: (t) => {
+          const tid = typeof t === 'number' ? t : t.entityId;
+          return getLayer2Snapshot(state, registry, tid, nextVisited);
+        },
+        countEngagedEnemies: (seat) => countEngagedEnemiesAtLayer2(state, registry, seat, nextVisited),
+      };
+
+      for (const rule of l2Rules) {
+        if (rule.whileAttached) {
+          if (!host || host.entityId !== entity.entityId) continue;
+        } else if (rule.appliesTo) {
+          if (!rule.appliesTo(ctx, entity)) continue;
+        } else if (source.entityId !== entity.entityId) {
+          continue;
+        }
+        const m = rule.apply(ctx, entity);
+        if (m.setCardType !== undefined) effectiveType = m.setCardType;
+        if (m.setController !== undefined) controller = m.setController;
+        if (m.gainsResourceInResourcePhase !== undefined) {
+          gainsResourceOverride = m.gainsResourceInResourcePhase;
+        }
+        for (const sp of m.addSpheres ?? []) spheres.add(sp);
+        for (const tr of m.addTraits ?? []) traits.add(tr);
+        for (const s of m.virtualEngagedWithSeats ?? []) virtualEngagedSeats.add(s);
+      }
+    }
+
+    // Apply LastingEffects affecting L2 properties
+    for (const le of state.lastingEffects) {
+      if (!effectTargetsEntity(le.targetEntityIds, le.targetSeats, entity)) continue;
+      const m = le.modification;
+      if (m.setCardType !== undefined) effectiveType = m.setCardType;
+      if (m.setController !== undefined) controller = m.setController;
+      if (m.gainsResourceInResourcePhase !== undefined) {
+        gainsResourceOverride = m.gainsResourceInResourcePhase;
+      }
+      for (const sp of m.addSpheres ?? []) spheres.add(sp);
+      for (const tr of m.addTraits ?? []) traits.add(tr);
+      for (const s of m.virtualEngagedWithSeats ?? []) virtualEngagedSeats.add(s);
+    }
+  }
+
+  return {
+    entityId,
+    code: entity.code,
+    numericId,
+    title: def.title,
+    printedType,
+    effectiveType,
+    spheres,
+    traits,
+    printedKeywords,
+    isUnique: Boolean(def.unique),
+    isTextBlanked: blanked,
+    owner: entity.owner,
+    controller,
+    gainsResourceOverride,
+    virtualEngagedSeats,
+  };
+}
+
+/**
+ * Counts enemies engaged with `seat` using Layer-2 snapshots (covers BOTH physical `EngagementArea`
+ * AND virtual engagement like *Watcher in the Water*, with zero Layer-3 recursion!).
+ */
+export function countEngagedEnemiesAtLayer2(
+  state: GameState,
+  registry: CardRegistryView,
+  seat: SeatId | null,
+  visitedL2?: ReadonlySet<EntityId>
+): number {
+  const sid = seat ?? state.firstPlayer;
+  const seatObj = state.seats[sid];
+  if (!seatObj || seatObj.eliminated) return 0;
+
+  let count = 0;
+  for (const ent of Object.values(state.entities)) {
+    if (!isEntityInPlay(ent)) continue;
+    const snap = getLayer2Snapshot(state, registry, ent.entityId, visitedL2);
+    if (snap.effectiveType !== 'Enemy' && snap.effectiveType !== 'Ship-Enemy') continue;
+    const physical =
+      ent.zone.scope === 'seat' &&
+      ent.zone.zone === 'EngagementArea' &&
+      ent.zone.seat === sid;
+    if (physical || snap.virtualEngagedSeats.has(sid)) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+/** Collects all active `StatModification`s for `candidate` at Layer 3 (`STAT_AND_KEYWORD`) or Layer 4 (`FLOOR_CAP_CANNOT`). */
+function collectLayer3Or4Modifications(
   state: GameState,
   registry: CardRegistryView,
   candidate: CardEntity,
-  layer: 'TYPE_SPHERE_CONTROL' | 'STAT_AND_KEYWORD' | 'FLOOR_CAP_CANNOT'
+  layer: 'STAT_AND_KEYWORD' | 'FLOOR_CAP_CANNOT'
 ): StatModification[] {
   const mods: StatModification[] = [];
 
-  // 1. Continuous rules on active, non-blanked in-play entities
   for (const source of Object.values(state.entities)) {
     if (!isEntityInPlay(source)) continue;
     const def = registry.getCard(source.code);
@@ -116,12 +279,21 @@ function collectLayerModifications(
 
     const matchingRules = def.layers.filter((r) => r.layer === layer);
     if (matchingRules.length === 0) continue;
-
-    // Layer 1 enforcement: if source's text box is blanked, its continuous rules are inactive!
     if (isEntityTextBlanked(state, registry, source.entityId)) continue;
 
     const host = getAttachedHost(state, source);
-    const ctx: CardLayerContext = { state, self: source, attachedHost: host };
+    const ctx: CardLayerContext = {
+      state,
+      registry,
+      self: source,
+      attachedHost: host,
+      l2: (t) => {
+        const tid = typeof t === 'number' ? t : t.entityId;
+        return getLayer2Snapshot(state, registry, tid);
+      },
+      countEngagedEnemies: (seat) => countEngagedEnemiesAtLayer2(state, registry, seat),
+    };
+
     for (const rule of matchingRules) {
       if (rule.whileAttached) {
         if (!host || host.entityId !== candidate.entityId) continue;
@@ -134,22 +306,9 @@ function collectLayerModifications(
     }
   }
 
-  // 2. Serializable LastingEffects ('Until end of phase/round', 'WhileResolving', etc.)
-  // Lasting effects survive even after their source card leaves play!
-  if (layer === 'TYPE_SPHERE_CONTROL' || layer === 'STAT_AND_KEYWORD' || layer === 'FLOOR_CAP_CANNOT') {
+  if (layer === 'STAT_AND_KEYWORD') {
     for (const le of state.lastingEffects) {
-      if (!effectTargetsEntity(le.targetEntityIds, le.targetSeats, candidate)) continue;
-      if (layer === 'TYPE_SPHERE_CONTROL') {
-        if (
-          le.modification.setCardType !== undefined ||
-          le.modification.setController !== undefined ||
-          le.modification.addSpheres !== undefined ||
-          le.modification.addTraits !== undefined ||
-          le.modification.gainsResourceInResourcePhase !== undefined
-        ) {
-          mods.push(le.modification);
-        }
-      } else if (layer === 'STAT_AND_KEYWORD') {
+      if (effectTargetsEntity(le.targetEntityIds, le.targetSeats, candidate)) {
         mods.push(le.modification);
       }
     }
@@ -162,8 +321,8 @@ function collectLayerModifications(
  * Evaluates a card entity through all 5 Official Layers:
  * - L0: Printed Card Data
  * - L1: Text Blanking (disables printed keywords/abilities/triggers without removing traits or attachments)
- * - L2: Type, Sphere, Trait & Control Mutation (e.g. *Sword-thain* Ally -> Hero)
- * - L3: Constant ('While') & Lasting ('Until end of...') Stat/Keyword/Engagement Modifiers
+ * - L2: Type, Sphere, Trait, Control & Virtual Engagement Mutation (e.g. *Sword-thain* Ally -> Hero)
+ * - L3: Constant ('While') & Lasting ('Until end of...') Stat/Keyword Modifiers
  * - L4: Floors (>= 0), Hit Point Computation, & Absolute 'Cannot' / 'Immune' Restrictions
  */
 export function getEffectiveCard(
@@ -177,39 +336,19 @@ export function getEffectiveCard(
   }
   const def = registry.getCard(entity.code) ?? makeFallbackDefinition(entity.code);
 
-  // --- Layer 0: Printed Data ---
-  const printedType: CardType = def.type;
-  let effectiveType: CardType = printedType;
-  const spheres = new Set<Sphere>(def.sphere ? [def.sphere] : []);
-  const traits = new Set<string>(def.traits ?? []);
-
-  // --- Layer 1: Text Blanking ---
-  const blanked = isEntityTextBlanked(state, registry, entityId);
-  // Printed keywords in text box are blanked if `blanked === true` (traits & spheres remain!)
-  const keywords = new Set<Keyword>(blanked ? [] : def.keywords ?? []);
-  const keywordValues: Record<string, number> = blanked ? {} : { ...(def.keywordValues ?? {}) };
-
-  let controller: SeatId | null = entity.controller;
-  let gainsResourceOverride: boolean | undefined;
-
-  // --- Layer 2: Type, Sphere, Trait & Control Mutation ---
-  const l2Mods = collectLayerModifications(state, registry, entity, 'TYPE_SPHERE_CONTROL');
-  for (const m of l2Mods) {
-    if (m.setCardType !== undefined) effectiveType = m.setCardType;
-    if (m.setController !== undefined) controller = m.setController;
-    if (m.gainsResourceInResourcePhase !== undefined) {
-      gainsResourceOverride = m.gainsResourceInResourcePhase;
-    }
-    for (const sp of m.addSpheres ?? []) spheres.add(sp);
-    for (const tr of m.addTraits ?? []) traits.add(tr);
-  }
+  // --- Layers 0, 1, and 2 via pure Layer2Snapshot ---
+  const l2Snap = getLayer2Snapshot(state, registry, entityId);
+  const spheres = new Set<Sphere>(l2Snap.spheres);
+  const traits = new Set<string>(l2Snap.traits);
+  const keywords = new Set<Keyword>(l2Snap.printedKeywords);
+  const keywordValues: Record<string, number> = l2Snap.isTextBlanked
+    ? {}
+    : { ...(def.keywordValues ?? {}) };
+  const virtualEngagedSeats = new Set<SeatId>(l2Snap.virtualEngagedSeats);
 
   // --- Layer 3: Constant ('While') & Lasting ('Until end of...') Modifiers ---
   let willpower = def.willpower ?? 0;
-  let attack = def.attack ?? 0;
-  let defense = def.defense ?? 0;
   let hitPoints = def.hitPoints ?? 0;
-  let threat = def.threat ?? 0;
   const engagementCost = def.engagementCost ?? 0;
   let resourceCost = def.resourceCost ?? 0;
   let questPoints = def.questPoints ?? 0;
@@ -226,6 +365,10 @@ export function getEffectiveCard(
   let qpDeltaSum = 0;
   let costDeltaSum = 0;
 
+  let doesNotExhaustToQuest = false;
+  let doesNotExhaustToDefend = false;
+  let doesNotExhaustToAttack = false;
+
   let questMode: QuestMode = keywords.has('Battle')
     ? 'Battle'
     : keywords.has('Siege')
@@ -233,11 +376,10 @@ export function getEffectiveCard(
       : 'Willpower';
 
   const restrictions = new Set<RestrictionKind>();
-  const virtualEngagedSeats = new Set<SeatId>();
   let minWpFloor: number | null = null;
   let forceZeroThreat = false;
 
-  const l3Mods = collectLayerModifications(state, registry, entity, 'STAT_AND_KEYWORD');
+  const l3Mods = collectLayer3Or4Modifications(state, registry, entity, 'STAT_AND_KEYWORD');
   for (const m of l3Mods) {
     if (m.setAttack !== undefined) baseAttack = m.setAttack;
     if (m.setDefense !== undefined) baseDefense = m.setDefense;
@@ -255,6 +397,9 @@ export function getEffectiveCard(
     thrDeltaSum += m.threatDelta ?? 0;
     qpDeltaSum += m.questPointsDelta ?? 0;
     costDeltaSum += m.costDelta ?? 0;
+    if (m.doesNotExhaustToQuest) doesNotExhaustToQuest = true;
+    if (m.doesNotExhaustToDefend) doesNotExhaustToDefend = true;
+    if (m.doesNotExhaustToAttack) doesNotExhaustToAttack = true;
     if (m.minWillpowerFloor !== undefined) {
       minWpFloor = minWpFloor === null ? m.minWillpowerFloor : Math.max(minWpFloor, m.minWillpowerFloor);
     }
@@ -267,15 +412,15 @@ export function getEffectiveCard(
   }
 
   willpower += wpDeltaSum;
-  attack = baseAttack + atkDeltaSum;
-  defense = baseDefense + defDeltaSum;
+  let attack = baseAttack + atkDeltaSum;
+  let defense = baseDefense + defDeltaSum;
   hitPoints += hpDeltaSum;
-  threat = forceZeroThreat ? 0 : baseThreat + thrDeltaSum;
+  let threat = forceZeroThreat ? 0 : baseThreat + thrDeltaSum;
   questPoints += qpDeltaSum;
   resourceCost += costDeltaSum;
 
   // --- Layer 4: Floors (>= 0), Keyword-Derived Restrictions, & 'Cannot' Rules ---
-  const l4Mods = collectLayerModifications(state, registry, entity, 'FLOOR_CAP_CANNOT');
+  const l4Mods = collectLayer3Or4Modifications(state, registry, entity, 'FLOOR_CAP_CANNOT');
   for (const m of l4Mods) {
     if (m.setThreat === 0) {
       threat = 0;
@@ -311,22 +456,23 @@ export function getEffectiveCard(
 
   const gainsResourceInResourcePhase =
     !restrictions.has('CANNOT_GAIN_RESOURCES') &&
-    (gainsResourceOverride ?? effectiveType === 'Hero');
+    (l2Snap.gainsResourceOverride ?? l2Snap.effectiveType === 'Hero');
 
   return {
     entityId,
     code: entity.code,
+    numericId: l2Snap.numericId,
     title: def.title,
-    printedType,
-    effectiveType,
+    printedType: l2Snap.printedType,
+    effectiveType: l2Snap.effectiveType,
     spheres: [...spheres],
     traits: [...traits],
     keywords: [...keywords],
     keywordValues,
-    isUnique: Boolean(def.unique),
-    isTextBlanked: blanked,
+    isUnique: l2Snap.isUnique,
+    isTextBlanked: l2Snap.isTextBlanked,
     owner: entity.owner,
-    controller,
+    controller: l2Snap.controller,
     willpower,
     attack,
     defense,
@@ -338,6 +484,9 @@ export function getEffectiveCard(
     questPoints,
     victoryPoints,
     gainsResourceInResourcePhase,
+    doesNotExhaustToQuest,
+    doesNotExhaustToDefend,
+    doesNotExhaustToAttack,
     questMode,
     restrictions,
     virtualEngagedSeats,
@@ -348,11 +497,6 @@ export function getEffectiveCard(
 // Relational Predicates (Decoupled from Physical Zones!)
 // ============================================================================
 
-/**
- * Checks if `enemyId` is considered engaged with `seatId`.
- * Supports BOTH physical `EngagementArea` placement AND virtual engagement from `StagingArea`
- * (e.g. *Watcher in the Water* in MEC109: stays in `StagingArea` yet engaged with every active player!).
- */
 export function isEngagedWith(
   state: GameState,
   registry: CardRegistryView,
@@ -371,7 +515,6 @@ export function isEngagedWith(
   return eff.virtualEngagedSeats.has(seatId);
 }
 
-/** Returns all enemies currently engaged (physically OR virtually) with `seatId`. */
 export function getEngagedEnemiesOfSeat(
   state: GameState,
   registry: CardRegistryView,
@@ -392,7 +535,6 @@ export function getEngagedEnemiesOfSeat(
   return result;
 }
 
-/** Checks whether a seat-level restriction (such as `CANNOT_DRAW_CARDS` or `CANNOT_REDUCE_THREAT`) is active. */
 export function isSeatRestricted(
   state: GameState,
   registry: CardRegistryView,
@@ -404,7 +546,6 @@ export function isSeatRestricted(
       return true;
     }
   }
-  // Also check Heroes/cards controlled by `seatId`
   for (const ent of Object.values(state.entities)) {
     if (!isEntityInPlay(ent)) continue;
     if (ent.controller !== seatId) continue;
@@ -414,7 +555,6 @@ export function isSeatRestricted(
   return false;
 }
 
-/** Resolves the active quest card (either a chosen Side Quest or the current Main Quest stage). */
 export function getActiveQuestEntityId(state: GameState): EntityId | null {
   if (state.activeQuestTargetId !== null && state.entities[state.activeQuestTargetId]) {
     return state.activeQuestTargetId;
@@ -422,14 +562,12 @@ export function getActiveQuestEntityId(state: GameState): EntityId | null {
   return state.sharedZones.ActiveQuest[0] ?? null;
 }
 
-/** Determines whether the current quest uses `Willpower`, `Battle` (`Attack`), or `Siege` (`Defense`). */
 export function getCurrentQuestMode(state: GameState, registry: CardRegistryView): QuestMode {
   const qid = getActiveQuestEntityId(state);
   if (qid === null) return 'Willpower';
   return getEffectiveCard(state, registry, qid).questMode;
 }
 
-/** Calculates total committed questing power across all active seats (honoring `Willpower`, `Battle`, and `Siege`). */
 export function calculateCommittedQuestTotal(state: GameState, registry: CardRegistryView): number {
   const mode = getCurrentQuestMode(state, registry);
   let total = 0;
@@ -443,7 +581,6 @@ export function calculateCommittedQuestTotal(state: GameState, registry: CardReg
   return total;
 }
 
-/** Calculates total staging threat (excluding `ActiveLocation` unless modified). */
 export function calculateStagingThreat(state: GameState, registry: CardRegistryView): number {
   let total = 0;
   for (const eid of state.sharedZones.StagingArea) {
@@ -453,7 +590,6 @@ export function calculateStagingThreat(state: GameState, registry: CardRegistryV
   return total;
 }
 
-/** Returns seat order clockwise starting from `startSeat` (skipping eliminated seats). */
 export function getActiveSeatsClockwise(state: GameState, startSeat: SeatId = state.firstPlayer): SeatId[] {
   const order = state.seatOrder;
   if (order.length === 0) return [];

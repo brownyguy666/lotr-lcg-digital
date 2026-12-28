@@ -5,12 +5,18 @@ import {
   AtomicIntent,
   CardCode,
   CardDefinition,
+  CardPromptSpec,
+  EffectOrigin,
   EntityId,
   GameState,
+  JsonValue,
   LastingDuration,
+  PromptVisibility,
   ScenarioDefinition,
+  ScriptStep,
   SeatId,
   StatModification,
+  TargetFilterIntentKind,
   ZoneId,
 } from './types';
 
@@ -63,42 +69,45 @@ export class CardRegistry implements CardRegistryView {
   }
 }
 
-/** Concise declarative builders for `AtomicIntent`s used inside card & scenario scripts. */
+/** Concise declarative builders for `AtomicIntent`s & serializable mid-effect `ScriptStep` prompts. */
 export const Effects = {
-  dealDamage(targetId: EntityId, amount: number, origin: 'player' | 'encounter' = 'player'): AtomicIntent {
+  dealDamage(targetId: EntityId, amount: number, origin: EffectOrigin = 'player'): AtomicIntent {
     return { type: 'DEAL_DAMAGE', targetId, amount, origin };
   },
-  healDamage(targetId: EntityId, amount: number, origin: 'player' | 'encounter' = 'player'): AtomicIntent {
+  healDamage(targetId: EntityId, amount: number, origin: EffectOrigin = 'player'): AtomicIntent {
     return { type: 'HEAL_DAMAGE', targetId, amount, origin };
   },
-  placeProgress(targetId: EntityId, amount: number, origin: 'player' | 'encounter' = 'player'): AtomicIntent {
+  placeProgress(targetId: EntityId, amount: number, origin: EffectOrigin = 'player'): AtomicIntent {
     return { type: 'PLACE_PROGRESS', targetId, amount, origin };
   },
-  changeThreat(seat: SeatId, delta: number, origin: 'player' | 'encounter' = 'encounter'): AtomicIntent {
+  changeThreat(seat: SeatId, delta: number, origin: EffectOrigin = 'encounter'): AtomicIntent {
     return { type: 'CHANGE_THREAT', seat, delta, origin };
   },
-  moveEntity(entityId: EntityId, to: ZoneId, origin: 'player' | 'encounter' | 'framework' = 'framework'): AtomicIntent {
+  moveEntity(entityId: EntityId, to: ZoneId, origin: EffectOrigin = 'framework'): AtomicIntent {
     return { type: 'MOVE_ENTITY', entityId, to, origin };
   },
-  attach(attachmentId: EntityId, hostId: EntityId, origin: 'player' | 'encounter' = 'player'): AtomicIntent {
+  attach(attachmentId: EntityId, hostId: EntityId, origin: EffectOrigin = 'player'): AtomicIntent {
     return { type: 'ATTACH_ENTITY', attachmentId, hostId, origin };
   },
   attachToDial(attachmentId: EntityId, seat: SeatId): AtomicIntent {
     return { type: 'ATTACH_TO_DIAL', attachmentId, seat, origin: 'player' };
   },
-  ready(entityId: EntityId, origin: 'player' | 'encounter' = 'player'): AtomicIntent {
+  ready(entityId: EntityId, origin: EffectOrigin = 'player'): AtomicIntent {
     return { type: 'READY_ENTITY', entityId, origin };
   },
-  exhaust(entityId: EntityId, origin: 'player' | 'encounter' = 'player'): AtomicIntent {
+  exhaust(entityId: EntityId, origin: EffectOrigin = 'player'): AtomicIntent {
     return { type: 'EXHAUST_ENTITY', entityId, origin };
   },
-  addResources(entityId: EntityId, amount: number, origin: 'player' | 'encounter' = 'player'): AtomicIntent {
+  addResources(entityId: EntityId, amount: number, origin: EffectOrigin = 'player'): AtomicIntent {
     return { type: 'ADD_RESOURCES', entityId, amount, origin };
   },
-  drawCards(seat: SeatId, count: number, origin: 'player' | 'encounter' = 'player'): AtomicIntent {
+  spendResources(entityId: EntityId, amount: number, origin: EffectOrigin = 'player'): AtomicIntent {
+    return { type: 'SPEND_RESOURCES', entityId, amount, origin };
+  },
+  drawCards(seat: SeatId, count: number, origin: EffectOrigin = 'player'): AtomicIntent {
     return { type: 'DRAW_CARDS', seat, count, origin };
   },
-  engageEnemy(enemyId: EntityId, seat: SeatId, origin: 'player' | 'encounter' = 'encounter'): AtomicIntent {
+  engageEnemy(enemyId: EntityId, seat: SeatId, origin: EffectOrigin = 'encounter'): AtomicIntent {
     return { type: 'ENGAGE_ENEMY', enemyId, seat, origin };
   },
   commitToQuest(entityId: EntityId, seat: SeatId): AtomicIntent {
@@ -122,6 +131,50 @@ export const Effects = {
       origin: 'framework',
     };
   },
+  /** Serializable mid-effect Target Selection prompt (automatically pre-filtered against Tier 1 Cannot & Immune!). */
+  promptTarget(spec: {
+    readonly sourceEntityId: EntityId;
+    readonly handlerId: string;
+    readonly seat: SeatId;
+    readonly title: string;
+    readonly description: string;
+    readonly candidateEntityIds: readonly EntityId[];
+    readonly filterForIntent?: TargetFilterIntentKind;
+    readonly origin?: EffectOrigin;
+    readonly optional?: boolean;
+    readonly visibility?: PromptVisibility;
+    readonly payload?: Readonly<Record<string, JsonValue>>;
+  }): ScriptStep {
+    const prompt: CardPromptSpec = {
+      kind: 'PROMPT_TARGETS',
+      ...spec,
+    };
+    return { type: 'SCRIPT_PROMPT', prompt };
+  },
+  /** Serializable mid-effect Multiple-Choice / Player-Selection prompt (zero JS closures in GameState!). */
+  promptChoice(spec: {
+    readonly sourceEntityId: EntityId;
+    readonly handlerId: string;
+    readonly seat: SeatId;
+    readonly title: string;
+    readonly description: string;
+    readonly choices: readonly {
+      readonly choiceId: string;
+      readonly label: string;
+      readonly entityId?: EntityId;
+      readonly targetSeat?: SeatId;
+    }[];
+    readonly optional?: boolean;
+    readonly visibility?: PromptVisibility;
+    readonly privateEntityIds?: readonly EntityId[];
+    readonly payload?: Readonly<Record<string, JsonValue>>;
+  }): ScriptStep {
+    const prompt: CardPromptSpec = {
+      kind: 'PROMPT_CHOICE',
+      ...spec,
+    };
+    return { type: 'SCRIPT_PROMPT', prompt };
+  },
   /**
    * Executes a resolution block while temporarily blanking the printed text box of `blankedIds`
    * (e.g. *The Company Divided* removing Ring-bearer & *The One Ring* without triggering instant defeat!).
@@ -141,7 +194,6 @@ export const Effects = {
       targetEntityIds: [...blankedIds],
       modification: { blankPrintedText: true },
     });
-    // Push cleanup frame below inner intents when enqueued, or return inner intents while active
     state.continuationStack.push({ kind: 'CLEAR_WHILE_RESOLVING', effectId });
     return [...innerIntents];
   },

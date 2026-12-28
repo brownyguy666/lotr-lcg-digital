@@ -6047,6 +6047,7 @@ var EngineV2 = (() => {
     checkTier1CannotAndImmune: () => checkTier1CannotAndImmune,
     clearLastingEffectsByDuration: () => clearLastingEffectsByDuration,
     cloneGameState: () => cloneGameState,
+    countEngagedEnemiesAtLayer2: () => countEngagedEnemiesAtLayer2,
     createEmptyGameState: () => createEmptyGameState,
     createEpicCoordinator: () => createEpicCoordinator,
     createFullCatalogRegistry: () => createFullCatalogRegistry,
@@ -6057,15 +6058,18 @@ var EngineV2 = (() => {
     drainPipeline: () => drainPipeline,
     dryRunCanPlayCard: () => dryRunCanPlayCard,
     enqueueIntents: () => enqueueIntents,
+    enqueueScriptSteps: () => enqueueScriptSteps,
     ensureCatalog: () => ensureCatalog,
     findMatchingTriggers: () => findMatchingTriggers,
-    findPayableHeroForCost: () => findPayableHeroForCost,
+    findPlayableHandCardsInPlanning: () => findPlayableHandCardsInPlanning,
+    findValidAttachmentHosts: () => findValidAttachmentHosts,
     getActiveQuestEntityId: () => getActiveQuestEntityId,
     getActiveSeatsClockwise: () => getActiveSeatsClockwise,
     getAttachmentsOf: () => getAttachmentsOf,
     getCurrentQuestMode: () => getCurrentQuestMode,
     getEffectiveCard: () => getEffectiveCard,
     getEngagedEnemiesOfSeat: () => getEngagedEnemiesOfSeat,
+    getLayer2Snapshot: () => getLayer2Snapshot,
     getShadowsOf: () => getShadowsOf,
     inspectLiveCardV2: () => inspectLiveCardV2,
     isEngagedWith: () => isEngagedWith,
@@ -6084,6 +6088,7 @@ var EngineV2 = (() => {
     removeEntityFromZoneList: () => removeEntityFromZoneList,
     renderV2LayerSummaryHtml: () => renderV2LayerSummaryHtml,
     replayGameFromDecisions: () => replayGameFromDecisions,
+    scriptStepToContinuation: () => scriptStepToContinuation,
     shuffleInPlace: () => shuffleInPlace,
     spawnEntity: () => spawnEntity,
     spendSeatSphereResources: () => spendSeatSphereResources,
@@ -6462,6 +6467,11 @@ var EngineV2 = (() => {
       type: "Objective"
     };
   }
+  function parseNumericIdFallback(code, defNumericId) {
+    if (typeof defNumericId === "number") return defNumericId;
+    const m = /-(\d{3,4})$/.exec(code);
+    return m && m[1] !== void 0 ? Number(m[1]) : -1;
+  }
   function getAttachedHost(state, entity) {
     if (entity.zone.scope === "attached") {
       return state.entities[entity.zone.hostId] ?? null;
@@ -6474,6 +6484,20 @@ var EngineV2 = (() => {
       return true;
     }
     return false;
+  }
+  function buildEarlyLayerContext(state, registry, source) {
+    const host = getAttachedHost(state, source);
+    return {
+      state,
+      registry,
+      self: source,
+      attachedHost: host,
+      l2: (target) => {
+        const tid = typeof target === "number" ? target : target.entityId;
+        return getLayer2Snapshot(state, registry, tid);
+      },
+      countEngagedEnemies: (seat) => countEngagedEnemiesAtLayer2(state, registry, seat)
+    };
   }
   function isEntityTextBlanked(state, registry, candidateId, visited = /* @__PURE__ */ new Set()) {
     const candidate = state.entities[candidateId];
@@ -6496,7 +6520,7 @@ var EngineV2 = (() => {
         continue;
       }
       const host = getAttachedHost(state, source);
-      const ctx = { state, self: source, attachedHost: host };
+      const ctx = buildEarlyLayerContext(state, registry, source);
       for (const rule of blankRules) {
         if (rule.whileAttached && (!host || host.entityId !== candidate.entityId)) continue;
         if (rule.appliesTo && !rule.appliesTo(ctx, candidate)) continue;
@@ -6507,7 +6531,111 @@ var EngineV2 = (() => {
     }
     return false;
   }
-  function collectLayerModifications(state, registry, candidate, layer) {
+  function getLayer2Snapshot(state, registry, entityId, visitedL2 = /* @__PURE__ */ new Set()) {
+    const entity = state.entities[entityId];
+    if (!entity) {
+      throw new Error(`Entity ${entityId} does not exist in GameState`);
+    }
+    const def = registry.getCard(entity.code) ?? makeFallbackDefinition(entity.code);
+    const numericId = parseNumericIdFallback(entity.code, def.numericId);
+    const printedType = def.type;
+    let effectiveType = printedType;
+    const spheres = new Set(def.sphere ? [def.sphere] : []);
+    const traits = new Set(def.traits ?? []);
+    const blanked = isEntityTextBlanked(state, registry, entityId);
+    const printedKeywords = new Set(blanked ? [] : def.keywords ?? []);
+    let controller = entity.controller;
+    let gainsResourceOverride;
+    const virtualEngagedSeats = /* @__PURE__ */ new Set();
+    if (!visitedL2.has(entityId)) {
+      const nextVisited = new Set(visitedL2);
+      nextVisited.add(entityId);
+      for (const source of Object.values(state.entities)) {
+        if (!isEntityInPlay(source)) continue;
+        const srcDef = registry.getCard(source.code);
+        if (!srcDef?.layers) continue;
+        const l2Rules = srcDef.layers.filter((r) => r.layer === "TYPE_SPHERE_CONTROL");
+        if (l2Rules.length === 0) continue;
+        if (isEntityTextBlanked(state, registry, source.entityId)) continue;
+        const host = getAttachedHost(state, source);
+        const ctx = {
+          state,
+          registry,
+          self: source,
+          attachedHost: host,
+          l2: (t) => {
+            const tid = typeof t === "number" ? t : t.entityId;
+            return getLayer2Snapshot(state, registry, tid, nextVisited);
+          },
+          countEngagedEnemies: (seat) => countEngagedEnemiesAtLayer2(state, registry, seat, nextVisited)
+        };
+        for (const rule of l2Rules) {
+          if (rule.whileAttached) {
+            if (!host || host.entityId !== entity.entityId) continue;
+          } else if (rule.appliesTo) {
+            if (!rule.appliesTo(ctx, entity)) continue;
+          } else if (source.entityId !== entity.entityId) {
+            continue;
+          }
+          const m = rule.apply(ctx, entity);
+          if (m.setCardType !== void 0) effectiveType = m.setCardType;
+          if (m.setController !== void 0) controller = m.setController;
+          if (m.gainsResourceInResourcePhase !== void 0) {
+            gainsResourceOverride = m.gainsResourceInResourcePhase;
+          }
+          for (const sp of m.addSpheres ?? []) spheres.add(sp);
+          for (const tr of m.addTraits ?? []) traits.add(tr);
+          for (const s of m.virtualEngagedWithSeats ?? []) virtualEngagedSeats.add(s);
+        }
+      }
+      for (const le of state.lastingEffects) {
+        if (!effectTargetsEntity(le.targetEntityIds, le.targetSeats, entity)) continue;
+        const m = le.modification;
+        if (m.setCardType !== void 0) effectiveType = m.setCardType;
+        if (m.setController !== void 0) controller = m.setController;
+        if (m.gainsResourceInResourcePhase !== void 0) {
+          gainsResourceOverride = m.gainsResourceInResourcePhase;
+        }
+        for (const sp of m.addSpheres ?? []) spheres.add(sp);
+        for (const tr of m.addTraits ?? []) traits.add(tr);
+        for (const s of m.virtualEngagedWithSeats ?? []) virtualEngagedSeats.add(s);
+      }
+    }
+    return {
+      entityId,
+      code: entity.code,
+      numericId,
+      title: def.title,
+      printedType,
+      effectiveType,
+      spheres,
+      traits,
+      printedKeywords,
+      isUnique: Boolean(def.unique),
+      isTextBlanked: blanked,
+      owner: entity.owner,
+      controller,
+      gainsResourceOverride,
+      virtualEngagedSeats
+    };
+  }
+  function countEngagedEnemiesAtLayer2(state, registry, seat, visitedL2) {
+    const sid = seat ?? state.firstPlayer;
+    const seatObj = state.seats[sid];
+    if (!seatObj || seatObj.eliminated) return 0;
+    let count = 0;
+    for (const ent of Object.values(state.entities)) {
+      if (!isEntityInPlay(ent)) continue;
+      const snap = getLayer2Snapshot(state, registry, ent.entityId, visitedL2);
+      if (snap.effectiveType !== "Enemy" && snap.effectiveType !== "Ship-Enemy") continue;
+      const physical = ent.zone.scope === "seat" && ent.zone.zone === "EngagementArea" && ent.zone.seat === sid;
+      if (physical || snap.virtualEngagedSeats.has(sid)) {
+        count += 1;
+      }
+    }
+    return count;
+  }
+  function collectLayer3Or4Modifications(state, registry, candidate, layer) {
     const mods = [];
     for (const source of Object.values(state.entities)) {
       if (!isEntityInPlay(source)) continue;
@@ -6517,7 +6645,17 @@ var EngineV2 = (() => {
       if (matchingRules.length === 0) continue;
       if (isEntityTextBlanked(state, registry, source.entityId)) continue;
       const host = getAttachedHost(state, source);
-      const ctx = { state, self: source, attachedHost: host };
+      const ctx = {
+        state,
+        registry,
+        self: source,
+        attachedHost: host,
+        l2: (t) => {
+          const tid = typeof t === "number" ? t : t.entityId;
+          return getLayer2Snapshot(state, registry, tid);
+        },
+        countEngagedEnemies: (seat) => countEngagedEnemiesAtLayer2(state, registry, seat)
+      };
       for (const rule of matchingRules) {
         if (rule.whileAttached) {
           if (!host || host.entityId !== candidate.entityId) continue;
@@ -6529,14 +6667,9 @@ var EngineV2 = (() => {
         mods.push(rule.apply(ctx, candidate));
       }
     }
-    if (layer === "TYPE_SPHERE_CONTROL" || layer === "STAT_AND_KEYWORD" || layer === "FLOOR_CAP_CANNOT") {
+    if (layer === "STAT_AND_KEYWORD") {
       for (const le of state.lastingEffects) {
-        if (!effectTargetsEntity(le.targetEntityIds, le.targetSeats, candidate)) continue;
-        if (layer === "TYPE_SPHERE_CONTROL") {
-          if (le.modification.setCardType !== void 0 || le.modification.setController !== void 0 || le.modification.addSpheres !== void 0 || le.modification.addTraits !== void 0 || le.modification.gainsResourceInResourcePhase !== void 0) {
-            mods.push(le.modification);
-          }
-        } else if (layer === "STAT_AND_KEYWORD") {
+        if (effectTargetsEntity(le.targetEntityIds, le.targetSeats, candidate)) {
           mods.push(le.modification);
         }
       }
@@ -6549,30 +6682,14 @@ var EngineV2 = (() => {
       throw new Error(`Entity ${entityId} does not exist in GameState`);
     }
     const def = registry.getCard(entity.code) ?? makeFallbackDefinition(entity.code);
-    const printedType = def.type;
-    let effectiveType = printedType;
-    const spheres = new Set(def.sphere ? [def.sphere] : []);
-    const traits = new Set(def.traits ?? []);
-    const blanked = isEntityTextBlanked(state, registry, entityId);
-    const keywords = new Set(blanked ? [] : def.keywords ?? []);
-    const keywordValues = blanked ? {} : { ...def.keywordValues ?? {} };
-    let controller = entity.controller;
-    let gainsResourceOverride;
-    const l2Mods = collectLayerModifications(state, registry, entity, "TYPE_SPHERE_CONTROL");
-    for (const m of l2Mods) {
-      if (m.setCardType !== void 0) effectiveType = m.setCardType;
-      if (m.setController !== void 0) controller = m.setController;
-      if (m.gainsResourceInResourcePhase !== void 0) {
-        gainsResourceOverride = m.gainsResourceInResourcePhase;
-      }
-      for (const sp of m.addSpheres ?? []) spheres.add(sp);
-      for (const tr of m.addTraits ?? []) traits.add(tr);
-    }
+    const l2Snap = getLayer2Snapshot(state, registry, entityId);
+    const spheres = new Set(l2Snap.spheres);
+    const traits = new Set(l2Snap.traits);
+    const keywords = new Set(l2Snap.printedKeywords);
+    const keywordValues = l2Snap.isTextBlanked ? {} : { ...def.keywordValues ?? {} };
+    const virtualEngagedSeats = new Set(l2Snap.virtualEngagedSeats);
     let willpower = def.willpower ?? 0;
-    let attack = def.attack ?? 0;
-    let defense = def.defense ?? 0;
     let hitPoints = def.hitPoints ?? 0;
-    let threat = def.threat ?? 0;
     const engagementCost = def.engagementCost ?? 0;
     let resourceCost = def.resourceCost ?? 0;
     let questPoints = def.questPoints ?? 0;
@@ -6587,12 +6704,14 @@ var EngineV2 = (() => {
     let thrDeltaSum = 0;
     let qpDeltaSum = 0;
     let costDeltaSum = 0;
+    let doesNotExhaustToQuest = false;
+    let doesNotExhaustToDefend = false;
+    let doesNotExhaustToAttack = false;
     let questMode = keywords.has("Battle") ? "Battle" : keywords.has("Siege") ? "Siege" : "Willpower";
     const restrictions = /* @__PURE__ */ new Set();
-    const virtualEngagedSeats = /* @__PURE__ */ new Set();
     let minWpFloor = null;
     let forceZeroThreat = false;
-    const l3Mods = collectLayerModifications(state, registry, entity, "STAT_AND_KEYWORD");
+    const l3Mods = collectLayer3Or4Modifications(state, registry, entity, "STAT_AND_KEYWORD");
     for (const m of l3Mods) {
       if (m.setAttack !== void 0) baseAttack = m.setAttack;
       if (m.setDefense !== void 0) baseDefense = m.setDefense;
@@ -6610,6 +6729,9 @@ var EngineV2 = (() => {
       thrDeltaSum += m.threatDelta ?? 0;
       qpDeltaSum += m.questPointsDelta ?? 0;
       costDeltaSum += m.costDelta ?? 0;
+      if (m.doesNotExhaustToQuest) doesNotExhaustToQuest = true;
+      if (m.doesNotExhaustToDefend) doesNotExhaustToDefend = true;
+      if (m.doesNotExhaustToAttack) doesNotExhaustToAttack = true;
       if (m.minWillpowerFloor !== void 0) {
         minWpFloor = minWpFloor === null ? m.minWillpowerFloor : Math.max(minWpFloor, m.minWillpowerFloor);
       }
@@ -6621,13 +6743,13 @@ var EngineV2 = (() => {
       if (m.setQuestMode !== void 0) questMode = m.setQuestMode;
     }
     willpower += wpDeltaSum;
-    attack = baseAttack + atkDeltaSum;
-    defense = baseDefense + defDeltaSum;
+    let attack = baseAttack + atkDeltaSum;
+    let defense = baseDefense + defDeltaSum;
     hitPoints += hpDeltaSum;
-    threat = forceZeroThreat ? 0 : baseThreat + thrDeltaSum;
+    let threat = forceZeroThreat ? 0 : baseThreat + thrDeltaSum;
     questPoints += qpDeltaSum;
     resourceCost += costDeltaSum;
-    const l4Mods = collectLayerModifications(state, registry, entity, "FLOOR_CAP_CANNOT");
+    const l4Mods = collectLayer3Or4Modifications(state, registry, entity, "FLOOR_CAP_CANNOT");
     for (const m of l4Mods) {
       if (m.setThreat === 0) {
         threat = 0;
@@ -6658,21 +6780,22 @@ var EngineV2 = (() => {
     resourceCost = Math.max(0, resourceCost);
     questPoints = Math.max(0, questPoints);
     const remainingHitPoints = Math.max(0, hitPoints - entity.damage);
-    const gainsResourceInResourcePhase = !restrictions.has("CANNOT_GAIN_RESOURCES") && (gainsResourceOverride ?? effectiveType === "Hero");
+    const gainsResourceInResourcePhase = !restrictions.has("CANNOT_GAIN_RESOURCES") && (l2Snap.gainsResourceOverride ?? l2Snap.effectiveType === "Hero");
     return {
       entityId,
       code: entity.code,
+      numericId: l2Snap.numericId,
       title: def.title,
-      printedType,
-      effectiveType,
+      printedType: l2Snap.printedType,
+      effectiveType: l2Snap.effectiveType,
       spheres: [...spheres],
       traits: [...traits],
       keywords: [...keywords],
       keywordValues,
-      isUnique: Boolean(def.unique),
-      isTextBlanked: blanked,
+      isUnique: l2Snap.isUnique,
+      isTextBlanked: l2Snap.isTextBlanked,
       owner: entity.owner,
-      controller,
+      controller: l2Snap.controller,
       willpower,
       attack,
       defense,
@@ -6684,6 +6807,9 @@ var EngineV2 = (() => {
       questPoints,
       victoryPoints,
       gainsResourceInResourcePhase,
+      doesNotExhaustToQuest,
+      doesNotExhaustToDefend,
+      doesNotExhaustToAttack,
       questMode,
       restrictions,
       virtualEngagedSeats
@@ -6778,22 +6904,6 @@ var EngineV2 = (() => {
     "OffCourse",
     "BadlyOffCourse"
   ];
-  function findPayableHeroForCost(state, registry, seat, sphere, cost) {
-    if (cost <= 0) return null;
-    const seatObj = state.seats[seat];
-    if (!seatObj || seatObj.eliminated) return null;
-    for (const eid of seatObj.zones.PlayArea) {
-      const ent = state.entities[eid];
-      if (!ent) continue;
-      const eff = getEffectiveCard(state, registry, eid);
-      if (eff.effectiveType !== "Hero") continue;
-      const sphereOk = !sphere || sphere === "Neutral" || eff.spheres.includes(sphere);
-      if (sphereOk && ent.resources >= cost) {
-        return eid;
-      }
-    }
-    return null;
-  }
   function totalAvailableResourcesForSphere(state, registry, seat, sphere) {
     const seatObj = state.seats[seat];
     if (!seatObj || seatObj.eliminated) return 0;
@@ -7008,6 +7118,67 @@ var EngineV2 = (() => {
         return assertNever(intent);
     }
   }
+  function isTargetCandidateLegal(state, registry, sourceEntityId, seat, candidateId, filterKind = "ANY", origin = "player") {
+    const ent = state.entities[candidateId];
+    if (!ent) return false;
+    const eff = getEffectiveCard(state, registry, candidateId);
+    if (origin === "player" && eff.restrictions.has("IMMUNE_TO_PLAYER_CARD_EFFECTS")) return false;
+    if (origin === "encounter" && eff.restrictions.has("IMMUNE_TO_ENCOUNTER_EFFECTS")) return false;
+    switch (filterKind) {
+      case "DEAL_DAMAGE":
+        return checkTier1CannotAndImmune(state, registry, {
+          type: "DEAL_DAMAGE",
+          targetId: candidateId,
+          amount: 1,
+          origin
+        }).allowed;
+      case "HEAL_DAMAGE":
+        return checkTier1CannotAndImmune(state, registry, {
+          type: "HEAL_DAMAGE",
+          targetId: candidateId,
+          amount: 1,
+          origin
+        }).allowed;
+      case "PLACE_PROGRESS":
+        return checkTier1CannotAndImmune(state, registry, {
+          type: "PLACE_PROGRESS",
+          targetId: candidateId,
+          amount: 1,
+          origin
+        }).allowed;
+      case "READY_ENTITY":
+        return checkTier1CannotAndImmune(state, registry, {
+          type: "READY_ENTITY",
+          entityId: candidateId,
+          origin
+        }).allowed;
+      case "EXHAUST_ENTITY":
+        return checkTier1CannotAndImmune(state, registry, {
+          type: "EXHAUST_ENTITY",
+          entityId: candidateId,
+          origin
+        }).allowed;
+      case "ATTACH_ENTITY":
+        return checkTier1CannotAndImmune(state, registry, {
+          type: "ATTACH_ENTITY",
+          attachmentId: sourceEntityId,
+          hostId: candidateId,
+          origin,
+          sourceSeat: seat
+        }).allowed;
+      case "ENGAGE_ENEMY":
+        return checkTier1CannotAndImmune(state, registry, {
+          type: "ENGAGE_ENEMY",
+          enemyId: candidateId,
+          seat,
+          origin
+        }).allowed;
+      case "ANY":
+        return true;
+      default:
+        return assertNever(filterKind);
+    }
+  }
   function findMatchingTriggers(state, registry, kind, timing, event) {
     const orderedSeats = state.perilSeat !== null && kind === "Response" ? [state.perilSeat] : getActiveSeatsClockwise(state, state.firstPlayer);
     const results = [];
@@ -7031,7 +7202,7 @@ var EngineV2 = (() => {
           if (rule.kind !== "Forced" || rule.timing !== timing) continue;
           if (!canEntityTriggerInZone(ent, rule)) continue;
           const seat = ent.controller ?? state.firstPlayer;
-          if (rule.condition({ state, self: ent, seat, event })) {
+          if (rule.condition({ state, registry, self: ent, seat, event })) {
             results.push({
               sourceEntityId: ent.entityId,
               sourceCode: ent.code,
@@ -7064,7 +7235,7 @@ var EngineV2 = (() => {
               continue;
             }
           }
-          if (rule.condition({ state, self: ent, seat, event })) {
+          if (rule.condition({ state, registry, self: ent, seat, event })) {
             results.push({
               sourceEntityId: ent.entityId,
               sourceCode: ent.code,
@@ -7087,8 +7258,8 @@ var EngineV2 = (() => {
       if (!def?.replacements) continue;
       if (isEntityTextBlanked(state, registry, ent.entityId)) continue;
       for (const rep of def.replacements) {
-        if (rep.matches({ state, self: ent, intent })) {
-          return rep.replace({ state, self: ent, intent });
+        if (rep.matches({ state, registry, self: ent, intent })) {
+          return rep.replace({ state, registry, self: ent, intent });
         }
       }
     }
@@ -7125,6 +7296,23 @@ var EngineV2 = (() => {
       return { scope: "seat", seat: ent.owner, zone: "PlayerDiscard" };
     }
     return { scope: "shared", zone: "EncounterDiscard" };
+  }
+  function scriptStepToContinuation(step) {
+    if (step.type === "SCRIPT_PROMPT") {
+      return { kind: "CARD_SCRIPT_PROMPT", spec: step.prompt };
+    }
+    return { kind: "INTENT", intent: step };
+  }
+  function enqueueScriptSteps(state, steps) {
+    for (let i = steps.length - 1; i >= 0; i--) {
+      const item = steps[i];
+      if (item !== void 0) {
+        state.continuationStack.push(scriptStepToContinuation(item));
+      }
+    }
+  }
+  function enqueueIntents(state, intents) {
+    enqueueScriptSteps(state, intents);
   }
   function executeTier3AtomicMutation(state, registry, intent) {
     const followUps = [];
@@ -7200,7 +7388,11 @@ var EngineV2 = (() => {
             } else {
               followUps.push({
                 kind: "INTENT",
-                intent: { type: "WIN_ALL", reason: `Tahap misi terakhir (${eff.title}) tuntas!`, origin: "framework" }
+                intent: {
+                  type: "WIN_ALL",
+                  reason: `Tahap misi terakhir (${eff.title}) tuntas!`,
+                  origin: "framework"
+                }
               });
             }
           }
@@ -7281,7 +7473,7 @@ var EngineV2 = (() => {
           ent.progress = 0;
           ent.resources = 0;
         }
-        moveEntityZoneRaw(state, ent.entityId, intent.to);
+        moveEntityZoneRaw(state, intent.entityId, intent.to);
         if (wasInPlay && !willStayInPlay) {
           const def = registry.getCard(ent.code);
           if (def?.onMovedFromPlayCheck) {
@@ -7379,8 +7571,7 @@ var EngineV2 = (() => {
         } else if (eff.effectiveType !== "Treachery") {
           moveEntityZoneRaw(state, topId, { scope: "shared", zone: "StagingArea" });
         }
-        const hasPeril = eff.keywords.includes("Peril");
-        if (hasPeril) {
+        if (eff.keywords.includes("Peril")) {
           state.perilSeat = intent.seat;
         }
         const doomedVal = eff.keywordValues["Doomed"] ?? (eff.keywords.includes("Doomed") ? 1 : 0);
@@ -7399,12 +7590,14 @@ var EngineV2 = (() => {
               type: "WHEN_REVEALED_EFFECT",
               entityId: topId,
               seat: intent.seat,
+              eventUid: state.nextEventId++,
               origin: "encounter",
               uncancelable: eff.keywords.includes("Encounter")
             }
           });
         } else if (eff.effectiveType === "Treachery") {
           moveEntityZoneRaw(state, topId, { scope: "shared", zone: "EncounterDiscard" });
+          state.perilSeat = null;
         }
         if (eff.keywords.includes("Surge")) {
           followUps.push({
@@ -7420,9 +7613,9 @@ var EngineV2 = (() => {
         const def = registry.getCard(ent.code);
         const eff = getEffectiveCard(state, registry, intent.entityId);
         if (def?.whenRevealed && !eff.isTextBlanked) {
-          const generated = def.whenRevealed(state, ent, intent.seat);
-          for (const gi of generated) {
-            followUps.push({ kind: "INTENT", intent: gi });
+          const generated = def.whenRevealed(state, ent, intent.seat, registry);
+          for (const gs of generated) {
+            followUps.push(scriptStepToContinuation(gs));
           }
         }
         if (eff.effectiveType === "Treachery") {
@@ -7458,11 +7651,19 @@ var EngineV2 = (() => {
           if (t.timeCounters > 0) {
             t.timeCounters -= 1;
             if (t.timeCounters === 0) {
-              const timeForced = findMatchingTriggers(state, registry, "Forced", "ON_TIME_DEPLETED", intent).filter(
-                (tr) => tr.sourceEntityId === t.entityId
-              );
+              const timeForced = findMatchingTriggers(
+                state,
+                registry,
+                "Forced",
+                "ON_TIME_DEPLETED",
+                intent
+              ).filter((tr) => tr.sourceEntityId === t.entityId);
               if (timeForced.length > 0) {
-                followUps.push({ kind: "OFFER_FORCED_BATCH", items: timeForced, triggeringEvent: intent });
+                followUps.push({
+                  kind: "OFFER_FORCED_BATCH",
+                  items: timeForced,
+                  triggeringEvent: intent
+                });
               }
             }
           }
@@ -7488,13 +7689,146 @@ var EngineV2 = (() => {
     }
     return followUps;
   }
-  function enqueueIntents(state, intents) {
-    for (let i = intents.length - 1; i >= 0; i--) {
-      const item = intents[i];
-      if (item !== void 0) {
-        state.continuationStack.push({ kind: "INTENT", intent: item });
+  function isUniqueTitleAlreadyInPlay(state, registry, title, isUnique) {
+    if (!isUnique) return false;
+    return Object.values(state.entities).some((e) => {
+      if (!isEntityInPlay(e)) return false;
+      return getEffectiveCard(state, registry, e.entityId).title === title;
+    });
+  }
+  function findValidAttachmentHosts(state, registry, seat, attachmentId) {
+    const hosts = [];
+    for (const ent of Object.values(state.entities)) {
+      if (!isEntityInPlay(ent)) continue;
+      if (ent.zone.scope === "attached") continue;
+      const eff = getEffectiveCard(state, registry, ent.entityId);
+      const attDef = registry.getCard(state.entities[attachmentId]?.code ?? "");
+      if (!attDef?.canAttachTo) {
+        if (eff.effectiveType !== "Hero" && eff.effectiveType !== "Ally" && eff.effectiveType !== "Objective-Ally") {
+          continue;
+        }
+      }
+      const ok = checkTier1CannotAndImmune(state, registry, {
+        type: "ATTACH_ENTITY",
+        attachmentId,
+        hostId: ent.entityId,
+        origin: "player",
+        sourceSeat: seat
+      });
+      if (ok.allowed) hosts.push(ent.entityId);
+    }
+    return hosts;
+  }
+  function findPlayableHandCardsInPlanning(state, registry, seat) {
+    if (isSeatRestricted(state, registry, seat, "CANNOT_PLAY_CARDS")) return [];
+    const seatObj = state.seats[seat];
+    if (!seatObj || seatObj.eliminated) return [];
+    const playable = [];
+    for (const hid of seatObj.zones.Hand) {
+      const ent = state.entities[hid];
+      if (!ent) continue;
+      const def = registry.getCard(ent.code);
+      const eff = getEffectiveCard(state, registry, hid);
+      const isPlanningCard = eff.effectiveType === "Ally" || eff.effectiveType === "Attachment" || eff.effectiveType === "Player Side Quest" || eff.effectiveType === "Treasure" || eff.effectiveType === "Event" && Boolean(def?.onPlay);
+      if (!isPlanningCard) continue;
+      if (isUniqueTitleAlreadyInPlay(state, registry, eff.title, eff.isUnique)) continue;
+      const avail = totalAvailableResourcesForSphere(state, registry, seat, def?.sphere);
+      if (avail < eff.resourceCost) continue;
+      if (eff.effectiveType === "Attachment" && !def?.attachesToThreatDial) {
+        if (findValidAttachmentHosts(state, registry, seat, hid).length === 0) continue;
+      }
+      playable.push(hid);
+    }
+    return playable;
+  }
+  function getSeatMaxOptionalEngagements(state, registry, seat) {
+    const seatObj = state.seats[seat];
+    if (!seatObj || seatObj.eliminated) return 0;
+    let maxOpt = 1;
+    for (const eid of seatObj.zones.PlayArea) {
+      const ent = state.entities[eid];
+      if (!ent || isEntityTextBlanked(state, registry, eid)) continue;
+      const def = registry.getCard(ent.code);
+      if (def?.maxOptionalEngagements && def.maxOptionalEngagements > maxOpt) {
+        maxOpt = def.maxOptionalEngagements;
       }
     }
+    return maxOpt;
+  }
+  function findLegalDefendersForAttack(state, registry, defendingSeat) {
+    const defenders = [];
+    for (const sid of getActiveSeatsClockwise(state, defendingSeat)) {
+      const seatObj = state.seats[sid];
+      if (!seatObj) continue;
+      for (const eid of seatObj.zones.PlayArea) {
+        const ent = state.entities[eid];
+        if (!ent || ent.exhausted) continue;
+        const eff = getEffectiveCard(state, registry, eid);
+        const isChar = eff.effectiveType === "Hero" || eff.effectiveType === "Ally" || eff.effectiveType === "Objective-Ally";
+        if (!isChar) continue;
+        if (eff.restrictions.has("CANNOT_DEFEND")) continue;
+        if (!eff.doesNotExhaustToDefend && eff.restrictions.has("CANNOT_EXHAUST")) continue;
+        if (sid !== defendingSeat && !eff.keywords.includes("Sentinel")) continue;
+        defenders.push(eid);
+      }
+    }
+    return defenders;
+  }
+  function findLegalAttackersForTarget(state, registry, attackingSeat, targetEnemyId) {
+    const locallyEngaged = isEngagedWith(state, registry, targetEnemyId, attackingSeat);
+    const attackers = [];
+    for (const sid of getActiveSeatsClockwise(state, attackingSeat)) {
+      const seatObj = state.seats[sid];
+      if (!seatObj) continue;
+      for (const eid of seatObj.zones.PlayArea) {
+        const ent = state.entities[eid];
+        if (!ent || ent.exhausted) continue;
+        const eff = getEffectiveCard(state, registry, eid);
+        const isChar = eff.effectiveType === "Hero" || eff.effectiveType === "Ally" || eff.effectiveType === "Objective-Ally";
+        if (!isChar) continue;
+        if (eff.restrictions.has("CANNOT_ATTACK")) continue;
+        if (!eff.doesNotExhaustToAttack && eff.restrictions.has("CANNOT_EXHAUST")) continue;
+        if (sid === attackingSeat) {
+          if (locallyEngaged || eff.keywords.includes("Ranged")) {
+            attackers.push(eid);
+          }
+        } else if (eff.keywords.includes("Ranged")) {
+          attackers.push(eid);
+        }
+      }
+    }
+    return attackers;
+  }
+  function findAttackableEnemiesForSeat(state, registry, attackingSeat, alreadyAttacked) {
+    const hasOwnReadyAttackerForLocal = (state.seats[attackingSeat]?.zones.PlayArea ?? []).some((eid) => {
+      const ent = state.entities[eid];
+      if (!ent || ent.exhausted) return false;
+      const eff = getEffectiveCard(state, registry, eid);
+      return (eff.effectiveType === "Hero" || eff.effectiveType === "Ally" || eff.effectiveType === "Objective-Ally") && !eff.restrictions.has("CANNOT_ATTACK") && (eff.doesNotExhaustToAttack || !eff.restrictions.has("CANNOT_EXHAUST"));
+    });
+    const hasOwnReadyRanged = (state.seats[attackingSeat]?.zones.PlayArea ?? []).some((eid) => {
+      const ent = state.entities[eid];
+      if (!ent || ent.exhausted) return false;
+      const eff = getEffectiveCard(state, registry, eid);
+      return (eff.effectiveType === "Hero" || eff.effectiveType === "Ally" || eff.effectiveType === "Objective-Ally") && eff.keywords.includes("Ranged") && !eff.restrictions.has("CANNOT_ATTACK") && (eff.doesNotExhaustToAttack || !eff.restrictions.has("CANNOT_EXHAUST"));
+    });
+    const out = [];
+    for (const ent of Object.values(state.entities)) {
+      if (!isEntityInPlay(ent) || alreadyAttacked.includes(ent.entityId)) continue;
+      const eff = getEffectiveCard(state, registry, ent.entityId);
+      if (eff.effectiveType !== "Enemy" && eff.effectiveType !== "Ship-Enemy") continue;
+      if (isEngagedWith(state, registry, ent.entityId, attackingSeat)) {
+        if (hasOwnReadyAttackerForLocal || findLegalAttackersForTarget(state, registry, attackingSeat, ent.entityId).length > 0) {
+          out.push(ent.entityId);
+        }
+      } else if (hasOwnReadyRanged) {
+        const engagedWithSomeone = state.seatOrder.some(
+          (sid) => sid !== attackingSeat && isEngagedWith(state, registry, ent.entityId, sid)
+        );
+        if (engagedWithSomeone) out.push(ent.entityId);
+      }
+    }
+    return out;
   }
   function clearLastingEffectsByDuration(state, duration) {
     state.lastingEffects = state.lastingEffects.filter((e) => e.duration !== duration);
@@ -7508,6 +7842,67 @@ var EngineV2 = (() => {
         case "CLEAR_WHILE_RESOLVING": {
           state.lastingEffects = state.lastingEffects.filter((e) => e.id !== step.effectId);
           break;
+        }
+        case "CARD_SCRIPT_PROMPT": {
+          const spec = step.spec;
+          if (spec.kind === "PROMPT_TARGETS") {
+            const legalIds = spec.candidateEntityIds.filter(
+              (cid) => isTargetCandidateLegal(
+                state,
+                registry,
+                spec.sourceEntityId,
+                spec.seat,
+                cid,
+                spec.filterForIntent ?? "ANY",
+                spec.origin ?? "player"
+              )
+            );
+            if (legalIds.length === 0) break;
+            const options = legalIds.map((cid) => ({
+              optionId: `target-${cid}`,
+              label: getEffectiveCard(state, registry, cid).title,
+              entityId: cid
+            }));
+            if (spec.optional) {
+              options.push({ optionId: "pass", label: "Lewati / Batal", isPass: true });
+            }
+            state.continuationStack.push(step);
+            state.pendingPrompt = {
+              promptId: state.nextPromptId++,
+              seatId: spec.seat,
+              kind: "TARGET",
+              visibility: spec.visibility ?? "PUBLIC",
+              perilLocked: state.perilSeat !== null,
+              title: spec.title,
+              description: spec.description,
+              legalOptions: options
+            };
+            return state.pendingPrompt;
+          } else {
+            if (spec.choices.length === 0) break;
+            const options = spec.choices.map((ch) => ({
+              optionId: ch.choiceId,
+              label: ch.label,
+              entityId: ch.entityId,
+              targetSeat: ch.targetSeat
+            }));
+            if (spec.optional) {
+              options.push({ optionId: "pass", label: "Lewati / Batal", isPass: true });
+            }
+            state.continuationStack.push(step);
+            state.pendingPrompt = {
+              promptId: state.nextPromptId++,
+              seatId: spec.seat,
+              kind: "CHOICE",
+              visibility: spec.visibility ?? "PUBLIC",
+              perilLocked: state.perilSeat !== null,
+              title: spec.title,
+              description: spec.description,
+              privateEntityIds: spec.privateEntityIds,
+              legalOptions: options
+            };
+            return state.pendingPrompt;
+          }
         }
         case "SAILING_PEEK_RESOLUTION": {
           const lookedIds = state.sharedZones.EncounterDeck.slice(0, step.lookCount);
@@ -7537,13 +7932,14 @@ var EngineV2 = (() => {
           const def = registry.getCard(ent.code);
           const rule = def?.triggers?.find((t) => t.id === step.triggerId);
           if (!rule) break;
-          const intents = rule.resolve({
+          const steps = rule.resolve({
             state,
+            registry,
             self: ent,
             seat: step.seat,
             event: step.triggeringEvent
           });
-          enqueueIntents(state, intents);
+          enqueueScriptSteps(state, steps);
           break;
         }
         case "OFFER_FORCED_BATCH": {
@@ -7621,7 +8017,7 @@ var EngineV2 = (() => {
             for (const act of def.actions) {
               if (act.phaseRestriction && act.phaseRestriction !== state.phase) continue;
               if (act.valourRequired && (state.seats[seat]?.threat ?? 0) < 40) continue;
-              if (act.condition(state, ent, seat)) {
+              if (act.condition(state, ent, seat, registry)) {
                 actionOptions.push({
                   optionId: `act-${ent.entityId}-${act.id}`,
                   label: `${def.title}: ${act.label}`,
@@ -7656,6 +8052,561 @@ var EngineV2 = (() => {
           };
           return state.pendingPrompt;
         }
+        // ======================================================================
+        // FULL INTERACTIVE FRAMEWORK STEPS (Phases 2, 3, 4, 5, 6)
+        // ======================================================================
+        case "PLANNING_SEAT_LOOP": {
+          const remaining = step.remainingSeats.filter((s) => !state.seats[s]?.eliminated);
+          if (remaining.length === 0) break;
+          const currentSeat = remaining[0];
+          const playableIds = findPlayableHandCardsInPlanning(state, registry, currentSeat);
+          if (playableIds.length === 0) {
+            if (remaining.length > 1) {
+              state.continuationStack.push({
+                kind: "PLANNING_SEAT_LOOP",
+                remainingSeats: remaining.slice(1)
+              });
+            }
+            break;
+          }
+          const options = playableIds.map((hid) => {
+            const eff = getEffectiveCard(state, registry, hid);
+            return {
+              optionId: `play-${hid}`,
+              label: `Mainkan ${eff.title} (${eff.resourceCost} bekal)`,
+              entityId: hid
+            };
+          });
+          options.push({ optionId: "pass", label: "Selesai Merencanakan", isPass: true });
+          state.continuationStack.push({ kind: "PLANNING_SEAT_LOOP", remainingSeats: remaining });
+          state.pendingPrompt = {
+            promptId: state.nextPromptId++,
+            seatId: currentSeat,
+            kind: "PLANNING_ACTION",
+            visibility: "PUBLIC",
+            perilLocked: false,
+            title: `Fase Persiapan \u2014 Pemain ${currentSeat + 1}`,
+            description: "Pilih kartu dari tangan untuk dimainkan atau selesai merencanakan.",
+            legalOptions: options
+          };
+          return state.pendingPrompt;
+        }
+        case "PLANNING_ATTACH_HOST": {
+          const validHosts = step.candidateHostIds.filter((hid) => Boolean(state.entities[hid]));
+          if (validHosts.length === 0) break;
+          const options = validHosts.map((hid) => ({
+            optionId: `host-${hid}`,
+            label: `Pasang pada ${getEffectiveCard(state, registry, hid).title}`,
+            entityId: hid
+          }));
+          state.continuationStack.push(step);
+          state.pendingPrompt = {
+            promptId: state.nextPromptId++,
+            seatId: step.seat,
+            kind: "TARGET",
+            visibility: "PUBLIC",
+            perilLocked: false,
+            title: "Pilih Sasaran Perlengkapan",
+            description: `Pilih sasaran untuk ${getEffectiveCard(state, registry, step.attachmentId).title}.`,
+            legalOptions: options
+          };
+          return state.pendingPrompt;
+        }
+        case "QUEST_CHOOSE_ACTIVE_QUEST": {
+          const sideQuestIds = state.sharedZones.StagingArea.filter((eid) => {
+            const t = getEffectiveCard(state, registry, eid).effectiveType;
+            return t === "Player Side Quest" || t === "Encounter Side Quest";
+          });
+          if (sideQuestIds.length === 0) break;
+          if (state.activeQuestTargetId !== null && sideQuestIds.includes(state.activeQuestTargetId)) {
+            break;
+          }
+          const mainQId = state.sharedZones.ActiveQuest[0];
+          const options = [];
+          if (mainQId !== void 0) {
+            options.push({
+              optionId: `qtarget-${mainQId}`,
+              label: `Misi Utama: ${getEffectiveCard(state, registry, mainQId).title}`,
+              entityId: mainQId
+            });
+          }
+          for (const sqId of sideQuestIds) {
+            const sqEff = getEffectiveCard(state, registry, sqId);
+            options.push({
+              optionId: `qtarget-${sqId}`,
+              label: `Misi Sampingan: ${sqEff.title} (${sqEff.questMode})`,
+              entityId: sqId
+            });
+          }
+          state.continuationStack.push(step);
+          state.pendingPrompt = {
+            promptId: state.nextPromptId++,
+            seatId: state.firstPlayer,
+            kind: "QUEST_SELECT_TARGET",
+            visibility: "PUBLIC",
+            perilLocked: false,
+            title: "Pilih Misi Aktif Fase Ini",
+            description: "Pemain pertama memilih misi yang menjadi tujuan kemajuan pada fase Misi ini.",
+            legalOptions: options
+          };
+          return state.pendingPrompt;
+        }
+        case "QUEST_COMMIT_SEAT_LOOP": {
+          const remaining = step.remainingSeats.filter((s) => !state.seats[s]?.eliminated);
+          if (remaining.length === 0) break;
+          const currentSeat = remaining[0];
+          const seatObj = state.seats[currentSeat];
+          const candidates = (seatObj?.zones.PlayArea ?? []).filter((eid) => {
+            const ent = state.entities[eid];
+            if (!ent || ent.committedToQuest || ent.exhausted) return false;
+            const eff = getEffectiveCard(state, registry, eid);
+            const isChar = eff.effectiveType === "Hero" || eff.effectiveType === "Ally" || eff.effectiveType === "Objective-Ally";
+            if (!isChar) return false;
+            if (eff.restrictions.has("CANNOT_COMMIT_TO_QUEST")) return false;
+            if (!eff.doesNotExhaustToQuest && eff.restrictions.has("CANNOT_EXHAUST")) return false;
+            return true;
+          });
+          if (candidates.length === 0) {
+            if (remaining.length > 1) {
+              state.continuationStack.push({
+                kind: "QUEST_COMMIT_SEAT_LOOP",
+                remainingSeats: remaining.slice(1)
+              });
+            }
+            break;
+          }
+          const options = candidates.map((cid) => {
+            const eff = getEffectiveCard(state, registry, cid);
+            return {
+              optionId: `commit-${cid}`,
+              label: `Utus ${eff.title} (WP ${eff.willpower} / ATK ${eff.attack} / DEF ${eff.defense})`,
+              entityId: cid
+            };
+          });
+          options.push({ optionId: "pass", label: "Selesai Mengirim ke Misi", isPass: true });
+          state.continuationStack.push({ kind: "QUEST_COMMIT_SEAT_LOOP", remainingSeats: remaining });
+          state.pendingPrompt = {
+            promptId: state.nextPromptId++,
+            seatId: currentSeat,
+            kind: "QUEST_COMMIT",
+            visibility: "PUBLIC",
+            perilLocked: false,
+            title: `Komitmen Misi \u2014 Pemain ${currentSeat + 1}`,
+            description: "Pilih karakter untuk dikirim ke misi atau lanjutkan.",
+            legalOptions: options
+          };
+          return state.pendingPrompt;
+        }
+        case "TRAVEL_PHASE_PROMPT": {
+          if (state.sharedZones.ActiveLocation.length > 0) break;
+          const stagingLocs = state.sharedZones.StagingArea.filter((eid) => {
+            const eff = getEffectiveCard(state, registry, eid);
+            return eff.effectiveType === "Location" && !eff.restrictions.has("CANNOT_LEAVE_STAGING_AREA");
+          });
+          if (stagingLocs.length === 0) break;
+          const options = stagingLocs.map((lid) => {
+            const eff = getEffectiveCard(state, registry, lid);
+            return {
+              optionId: `travel-${lid}`,
+              label: `Bepergian ke ${eff.title} (${eff.questPoints} QP)`,
+              entityId: lid
+            };
+          });
+          options.push({ optionId: "pass", label: "Tidak Bepergian", isPass: true });
+          state.continuationStack.push(step);
+          state.pendingPrompt = {
+            promptId: state.nextPromptId++,
+            seatId: state.firstPlayer,
+            kind: "TRAVEL_CHOICE",
+            visibility: "PUBLIC",
+            perilLocked: false,
+            title: "Fase Perjalanan (Travel)",
+            description: "Pemain pertama dapat memilih satu lokasi di area ancaman untuk menjadi lokasi aktif.",
+            legalOptions: options
+          };
+          return state.pendingPrompt;
+        }
+        case "OPTIONAL_ENGAGE_SEAT_LOOP": {
+          const remaining = step.remainingSeats.filter((s) => !state.seats[s]?.eliminated);
+          if (remaining.length === 0) break;
+          const currentSeat = remaining[0];
+          const already = step.engagedCountForCurrentSeat ?? 0;
+          const maxAllowed = getSeatMaxOptionalEngagements(state, registry, currentSeat);
+          const engageableEnemies = already < maxAllowed ? state.sharedZones.StagingArea.filter((eid) => {
+            const eff = getEffectiveCard(state, registry, eid);
+            return (eff.effectiveType === "Enemy" || eff.effectiveType === "Ship-Enemy") && !eff.restrictions.has("CANNOT_LEAVE_STAGING_AREA");
+          }) : [];
+          if (engageableEnemies.length === 0) {
+            if (remaining.length > 1) {
+              state.continuationStack.push({
+                kind: "OPTIONAL_ENGAGE_SEAT_LOOP",
+                remainingSeats: remaining.slice(1),
+                engagedCountForCurrentSeat: 0
+              });
+            }
+            break;
+          }
+          const options = engageableEnemies.map((eid) => {
+            const eff = getEffectiveCard(state, registry, eid);
+            return {
+              optionId: `opteng-${eid}`,
+              label: `Hadapi ${eff.title} (Ambang ${eff.engagementCost})`,
+              entityId: eid
+            };
+          });
+          options.push({ optionId: "pass", label: "Lewati Hadapi Sukarela", isPass: true });
+          state.continuationStack.push({
+            kind: "OPTIONAL_ENGAGE_SEAT_LOOP",
+            remainingSeats: remaining,
+            engagedCountForCurrentSeat: already
+          });
+          state.pendingPrompt = {
+            promptId: state.nextPromptId++,
+            seatId: currentSeat,
+            kind: "OPTIONAL_ENGAGE",
+            visibility: "PUBLIC",
+            perilLocked: false,
+            title: `Hadapi Sukarela \u2014 Pemain ${currentSeat + 1}`,
+            description: "Kamu boleh menarik musuh dari area ancaman secara sukarela.",
+            legalOptions: options
+          };
+          return state.pendingPrompt;
+        }
+        case "ENGAGEMENT_CHECK_LOOP": {
+          const activeSeats = getActiveSeatsClockwise(state, state.firstPlayer);
+          if (activeSeats.length === 0 || step.consecutivePasses >= activeSeats.length) {
+            break;
+          }
+          const seat = activeSeats.includes(step.nextSeat) ? step.nextSeat : activeSeats[0];
+          const seatThreat = state.seats[seat]?.threat ?? 0;
+          const curIdx = activeSeats.indexOf(seat);
+          const clockwiseNext = activeSeats[(curIdx + 1) % activeSeats.length];
+          const eligible = state.sharedZones.StagingArea.map(
+            (eid) => getEffectiveCard(state, registry, eid)
+          ).filter(
+            (eff) => (eff.effectiveType === "Enemy" || eff.effectiveType === "Ship-Enemy") && !eff.restrictions.has("CANNOT_LEAVE_STAGING_AREA") && seatThreat >= eff.engagementCost
+          );
+          if (eligible.length === 0) {
+            state.continuationStack.push({
+              kind: "ENGAGEMENT_CHECK_LOOP",
+              nextSeat: clockwiseNext,
+              consecutivePasses: step.consecutivePasses + 1
+            });
+            break;
+          }
+          const maxCost = Math.max(...eligible.map((e) => e.engagementCost));
+          const topTied = eligible.filter((e) => e.engagementCost === maxCost);
+          if (topTied.length === 1) {
+            state.continuationStack.push({
+              kind: "ENGAGEMENT_CHECK_LOOP",
+              nextSeat: clockwiseNext,
+              consecutivePasses: 0
+            });
+            state.continuationStack.push({
+              kind: "INTENT",
+              intent: {
+                type: "ENGAGE_ENEMY",
+                enemyId: topTied[0].entityId,
+                seat,
+                origin: "framework"
+              }
+            });
+            break;
+          }
+          const options = topTied.map((eff) => ({
+            optionId: `engtie-${eff.entityId}`,
+            label: `${eff.title} (Ambang ${eff.engagementCost})`,
+            entityId: eff.entityId
+          }));
+          state.continuationStack.push(step);
+          state.pendingPrompt = {
+            promptId: state.nextPromptId++,
+            seatId: seat,
+            kind: "ENGAGEMENT_TIEBREAKER",
+            visibility: "PUBLIC",
+            perilLocked: false,
+            title: `Pemeriksaan Pertemuan \u2014 Pemain ${seat + 1}`,
+            description: `Beberapa musuh memiliki ambang pertemuan tertinggi yang sama (${maxCost}). Pilih yang dihadapi lebih dulu.`,
+            legalOptions: options
+          };
+          return state.pendingPrompt;
+        }
+        case "COMBAT_ENEMY_ATTACK_QUEUE": {
+          const nextPair = step.remainingAttacks[0];
+          if (!nextPair) {
+            state.attackingEnemyId = null;
+            break;
+          }
+          const restQueue = step.remainingAttacks.slice(1);
+          if (restQueue.length > 0) {
+            state.continuationStack.push({
+              kind: "COMBAT_ENEMY_ATTACK_QUEUE",
+              remainingAttacks: restQueue
+            });
+          }
+          const enemyEnt = state.entities[nextPair.enemyId];
+          const seatObj = state.seats[nextPair.defendingSeat];
+          if (!enemyEnt || !isEntityInPlay(enemyEnt) || !seatObj || seatObj.eliminated) {
+            break;
+          }
+          const enemyEff = getEffectiveCard(state, registry, nextPair.enemyId);
+          if (enemyEff.restrictions.has("CANNOT_ATTACK")) {
+            break;
+          }
+          state.continuationStack.push({
+            kind: "COMBAT_RESOLVE_SINGLE_ENEMY_ATTACK",
+            enemyId: nextPair.enemyId,
+            defendingSeat: nextPair.defendingSeat,
+            stage: "DECLARE_DEFENDER",
+            defenderId: null
+          });
+          break;
+        }
+        case "COMBAT_RESOLVE_SINGLE_ENEMY_ATTACK": {
+          const enemyEnt = state.entities[step.enemyId];
+          const seatObj = state.seats[step.defendingSeat];
+          if (!enemyEnt || !isEntityInPlay(enemyEnt) || !seatObj || seatObj.eliminated) {
+            state.attackingEnemyId = null;
+            break;
+          }
+          const enemyEff = getEffectiveCard(state, registry, step.enemyId);
+          if (enemyEff.restrictions.has("CANNOT_ATTACK")) {
+            state.attackingEnemyId = null;
+            break;
+          }
+          state.attackingEnemyId = step.enemyId;
+          if (step.stage === "DECLARE_DEFENDER") {
+            const defenders = findLegalDefendersForAttack(state, registry, step.defendingSeat);
+            if (defenders.length === 0) {
+              state.continuationStack.push({
+                kind: "COMBAT_RESOLVE_SINGLE_ENEMY_ATTACK",
+                enemyId: step.enemyId,
+                defendingSeat: step.defendingSeat,
+                stage: "REVEAL_SHADOW",
+                defenderId: null
+              });
+              break;
+            }
+            const options2 = defenders.map((did) => {
+              const dEff = getEffectiveCard(state, registry, did);
+              const sentinelTag = dEff.controller !== step.defendingSeat ? ` [Sentinel P${(dEff.controller ?? 0) + 1}]` : "";
+              return {
+                optionId: `def-${did}`,
+                label: `Bertahan dengan ${dEff.title} (DEF ${dEff.defense}, HP ${dEff.remainingHitPoints})${sentinelTag}`,
+                entityId: did
+              };
+            });
+            options2.push({
+              optionId: "undefended",
+              label: "Biarkan Tak Terbela (Undefended)",
+              isPass: true
+            });
+            state.continuationStack.push(step);
+            state.pendingPrompt = {
+              promptId: state.nextPromptId++,
+              seatId: step.defendingSeat,
+              kind: "COMBAT_DECLARE_DEFENDER",
+              visibility: "PUBLIC",
+              perilLocked: false,
+              title: `Serangan ${enemyEff.title} (ATK ${enemyEff.attack})`,
+              description: `Pemain ${step.defendingSeat + 1} memilih pembela atau membiarkan serangan tak terbela.`,
+              legalOptions: options2
+            };
+            return state.pendingPrompt;
+          }
+          if (step.stage === "REVEAL_SHADOW") {
+            state.continuationStack.push({
+              kind: "COMBAT_RESOLVE_SINGLE_ENEMY_ATTACK",
+              enemyId: step.enemyId,
+              defendingSeat: step.defendingSeat,
+              stage: "APPLY_DAMAGE",
+              defenderId: step.defenderId
+            });
+            const shadows2 = getShadowsOf(state, step.enemyId);
+            for (let i = shadows2.length - 1; i >= 0; i--) {
+              const sh = shadows2[i];
+              if (!sh) continue;
+              sh.faceDown = false;
+              const shDef = registry.getCard(sh.code);
+              if (shDef?.shadowEffect && !isEntityTextBlanked(state, registry, sh.entityId)) {
+                const shadowSteps = shDef.shadowEffect({
+                  state,
+                  registry,
+                  shadowCard: sh,
+                  attackingEnemy: enemyEnt,
+                  defendingSeat: step.defendingSeat,
+                  defenderId: step.defenderId
+                });
+                enqueueScriptSteps(state, shadowSteps);
+              }
+            }
+            break;
+          }
+          const shadows = getShadowsOf(state, step.enemyId);
+          for (const sh of shadows) {
+            moveEntityZoneRaw(state, sh.entityId, { scope: "shared", zone: "EncounterDiscard" });
+          }
+          state.attackingEnemyId = null;
+          const activeDefender = step.defenderId !== null && state.entities[step.defenderId] && isEntityInPlay(state.entities[step.defenderId]) ? state.entities[step.defenderId] : null;
+          const latestEnemyEff = getEffectiveCard(state, registry, step.enemyId);
+          if (activeDefender) {
+            const defEff = getEffectiveCard(state, registry, activeDefender.entityId);
+            const dmg = Math.max(0, latestEnemyEff.attack - defEff.defense);
+            if (dmg > 0) {
+              state.continuationStack.push({
+                kind: "INTENT",
+                intent: {
+                  type: "DEAL_DAMAGE",
+                  targetId: activeDefender.entityId,
+                  amount: dmg,
+                  origin: "encounter"
+                }
+              });
+            }
+            break;
+          }
+          const undefDmg = latestEnemyEff.attack;
+          if (undefDmg <= 0) break;
+          const controlledHeroes = seatObj.zones.PlayArea.filter(
+            (eid) => getEffectiveCard(state, registry, eid).effectiveType === "Hero"
+          );
+          if (controlledHeroes.length === 0) break;
+          if (controlledHeroes.length === 1) {
+            state.continuationStack.push({
+              kind: "INTENT",
+              intent: {
+                type: "DEAL_DAMAGE",
+                targetId: controlledHeroes[0],
+                amount: undefDmg,
+                origin: "encounter"
+              }
+            });
+            break;
+          }
+          const options = controlledHeroes.map((hid) => {
+            const hEff = getEffectiveCard(state, registry, hid);
+            return {
+              optionId: `undef-${hid}-${undefDmg}`,
+              label: `${hEff.title} menerima ${undefDmg} luka (Sisa HP ${hEff.remainingHitPoints})`,
+              entityId: hid
+            };
+          });
+          state.continuationStack.push(step);
+          state.pendingPrompt = {
+            promptId: state.nextPromptId++,
+            seatId: step.defendingSeat,
+            kind: "COMBAT_ASSIGN_UNDEFENDED",
+            visibility: "PUBLIC",
+            perilLocked: false,
+            title: `Luka Serangan Tak Terbela (${undefDmg} luka)`,
+            description: `Pilih 1 Hero milik Pemain ${step.defendingSeat + 1} untuk menerima seluruh luka serangan ${latestEnemyEff.title}.`,
+            legalOptions: options
+          };
+          return state.pendingPrompt;
+        }
+        case "COMBAT_PLAYER_ATTACK_SEAT_LOOP": {
+          const remaining = step.remainingSeats.filter((s) => !state.seats[s]?.eliminated);
+          if (remaining.length === 0) break;
+          const currentSeat = remaining[0];
+          const targets = findAttackableEnemiesForSeat(
+            state,
+            registry,
+            currentSeat,
+            step.attackedEnemyIdsThisSeat
+          );
+          if (targets.length === 0) {
+            if (remaining.length > 1) {
+              state.continuationStack.push({
+                kind: "COMBAT_PLAYER_ATTACK_SEAT_LOOP",
+                remainingSeats: remaining.slice(1),
+                attackedEnemyIdsThisSeat: []
+              });
+            }
+            break;
+          }
+          const options = targets.map((eid) => {
+            const eff = getEffectiveCard(state, registry, eid);
+            return {
+              optionId: `atkfoe-${eid}`,
+              label: `Serang ${eff.title} (DEF ${eff.defense}, HP ${eff.remainingHitPoints})`,
+              entityId: eid
+            };
+          });
+          options.push({ optionId: "pass", label: "Selesai Menyerang", isPass: true });
+          state.continuationStack.push({
+            kind: "COMBAT_PLAYER_ATTACK_SEAT_LOOP",
+            remainingSeats: remaining,
+            attackedEnemyIdsThisSeat: step.attackedEnemyIdsThisSeat
+          });
+          state.pendingPrompt = {
+            promptId: state.nextPromptId++,
+            seatId: currentSeat,
+            kind: "COMBAT_CHOOSE_ENEMY",
+            visibility: "PUBLIC",
+            perilLocked: false,
+            title: `Serangan Pemain \u2014 Pemain ${currentSeat + 1}`,
+            description: "Pilih musuh yang ingin diserang atau selesai menyerang.",
+            legalOptions: options
+          };
+          return state.pendingPrompt;
+        }
+        case "COMBAT_DECLARE_ATTACKERS_STEP": {
+          const availAttackers = findLegalAttackersForTarget(
+            state,
+            registry,
+            step.attackingSeat,
+            step.targetEnemyId
+          ).filter((aid) => !step.selectedAttackerIds.includes(aid));
+          if (availAttackers.length === 0 && step.selectedAttackerIds.length === 0) {
+            state.continuationStack.push({
+              kind: "COMBAT_PLAYER_ATTACK_SEAT_LOOP",
+              remainingSeats: step.remainingSeats,
+              attackedEnemyIdsThisSeat: [
+                ...step.attackedEnemyIdsThisSeat,
+                step.targetEnemyId
+              ]
+            });
+            break;
+          }
+          state.combatTargetEnemyId = step.targetEnemyId;
+          const options = availAttackers.map((aid) => {
+            const aEff = getEffectiveCard(state, registry, aid);
+            const rangedTag = aEff.controller !== step.attackingSeat ? ` [Ranged P${(aEff.controller ?? 0) + 1}]` : "";
+            return {
+              optionId: `addatk-${aid}`,
+              label: `Ikutkan ${aEff.title} (ATK ${aEff.attack})${rangedTag}`,
+              entityId: aid
+            };
+          });
+          const currentPower = step.selectedAttackerIds.reduce(
+            (acc, aid) => acc + getEffectiveCard(state, registry, aid).attack,
+            0
+          );
+          const enemyEff = getEffectiveCard(state, registry, step.targetEnemyId);
+          state.combatTargetEnemyId = null;
+          if (step.selectedAttackerIds.length > 0) {
+            options.push({
+              optionId: "launch",
+              label: `Lancarkan Serangan (Total ATK ${currentPower} vs DEF ${enemyEff.defense})`
+            });
+          }
+          options.push({ optionId: "cancel", label: "Batalkan Serangan Ini", isPass: true });
+          state.continuationStack.push(step);
+          state.pendingPrompt = {
+            promptId: state.nextPromptId++,
+            seatId: step.attackingSeat,
+            kind: "COMBAT_DECLARE_ATTACKERS",
+            visibility: "PUBLIC",
+            perilLocked: false,
+            title: `Pilih Penyerang -> ${enemyEff.title}`,
+            description: `Total serangan saat ini: ${currentPower} melawan Pertahanan ${enemyEff.defense}.`,
+            legalOptions: options
+          };
+          return state.pendingPrompt;
+        }
+        // ======================================================================
+        // FOUR-TIER ATOMIC INTENT EXECUTION
+        // ======================================================================
         case "INTENT": {
           const intent = step.intent;
           const t1 = checkTier1CannotAndImmune(state, registry, intent);
@@ -7668,31 +8619,34 @@ var EngineV2 = (() => {
             });
             break;
           }
-          if (intent.type === "WHEN_REVEALED_EFFECT" && !intent._cancelChecked) {
+          if (intent.type === "WHEN_REVEALED_EFFECT" && !intent.cancelChecked) {
+            const checkedIntent = { ...intent, cancelChecked: true };
             const cancelers = findMatchingTriggers(
               state,
               registry,
               "Response",
               "WHEN_REVEALED_EFFECT_WOULD_RESOLVE",
-              intent
+              checkedIntent
             );
             if (cancelers.length > 0) {
-              const markedIntent = Object.assign({}, intent, { _cancelChecked: true });
-              state.continuationStack.push({ kind: "INTENT", intent: markedIntent });
+              state.continuationStack.push({ kind: "INTENT", intent: checkedIntent });
               state.continuationStack.push({
                 kind: "OFFER_RESPONSES",
                 items: cancelers,
-                triggeringEvent: markedIntent
+                triggeringEvent: checkedIntent
               });
               break;
             }
           }
-          if (intent.type === "WHEN_REVEALED_EFFECT" && intent._canceled) {
+          if (intent.type === "WHEN_REVEALED_EFFECT" && intent.canceled) {
             const ent = state.entities[intent.entityId];
             if (ent) {
               const eff = getEffectiveCard(state, registry, intent.entityId);
               if (eff.effectiveType === "Treachery") {
-                moveEntityZoneRaw(state, intent.entityId, { scope: "shared", zone: "EncounterDiscard" });
+                moveEntityZoneRaw(state, intent.entityId, {
+                  scope: "shared",
+                  zone: "EncounterDiscard"
+                });
               }
             }
             state.perilSeat = null;
@@ -7704,14 +8658,14 @@ var EngineV2 = (() => {
             });
             break;
           }
-          const replacementIntents = checkTier2Replacement(state, registry, intent);
-          if (replacementIntents !== null) {
+          const replacementSteps = checkTier2Replacement(state, registry, intent);
+          if (replacementSteps !== null) {
             state.eventHistory.push({
               eventId: state.nextEventId++,
               intent,
               status: "REPLACED"
             });
-            enqueueIntents(state, replacementIntents);
+            enqueueScriptSteps(state, replacementSteps);
             break;
           }
           const followUps = executeTier3AtomicMutation(state, registry, intent);
@@ -7780,70 +8734,40 @@ var EngineV2 = (() => {
     state.pendingPrompt = null;
     const topStep = state.continuationStack.pop();
     if (!topStep) return drainPipeline(state, registry);
-    if (topStep.kind === "OFFER_FORCED_BATCH") {
-      const idx = Number(decision.optionId.replace("forced-", ""));
-      const picked = topStep.items[idx];
-      const remaining = topStep.items.filter((_, i) => i !== idx);
-      if (remaining.length > 0) {
-        state.continuationStack.push({
-          kind: "OFFER_FORCED_BATCH",
-          items: remaining,
-          triggeringEvent: topStep.triggeringEvent
+    switch (topStep.kind) {
+      case "CARD_SCRIPT_PROMPT": {
+        if (chosen.isPass) break;
+        const spec = topStep.spec;
+        const srcEnt = state.entities[spec.sourceEntityId];
+        if (!srcEnt) break;
+        const def = registry.getCard(srcEnt.code);
+        const handler = def?.promptHandlers?.[spec.handlerId];
+        if (!handler) break;
+        const nextSteps = handler({
+          state,
+          registry,
+          self: srcEnt,
+          seat: spec.seat,
+          selectedEntityId: chosen.entityId,
+          selectedSeat: chosen.targetSeat,
+          choiceId: chosen.optionId,
+          payload: spec.payload ?? {}
         });
+        enqueueScriptSteps(state, nextSteps);
+        break;
       }
-      if (picked) {
-        state.continuationStack.push({
-          kind: "RUN_TRIGGER",
-          sourceEntityId: picked.sourceEntityId,
-          triggerId: picked.triggerId,
-          seat: picked.seat,
-          triggeringEvent: topStep.triggeringEvent
-        });
-      }
-    } else if (topStep.kind === "OFFER_RESPONSES") {
-      if (chosen.isPass) {
-        const remainingOtherSeats = topStep.items.filter((x) => x.seat !== prompt.seatId);
-        if (remainingOtherSeats.length > 0) {
+      case "OFFER_FORCED_BATCH": {
+        const idx = Number(decision.optionId.replace("forced-", ""));
+        const picked = topStep.items[idx];
+        const remaining = topStep.items.filter((_, i) => i !== idx);
+        if (remaining.length > 0) {
           state.continuationStack.push({
-            kind: "OFFER_RESPONSES",
-            items: remainingOtherSeats,
+            kind: "OFFER_FORCED_BATCH",
+            items: remaining,
             triggeringEvent: topStep.triggeringEvent
           });
         }
-      } else {
-        const sameSeatItems = topStep.items.filter((x) => x.seat === prompt.seatId);
-        const idx = Number(decision.optionId.replace("resp-", ""));
-        const picked = sameSeatItems[idx];
         if (picked) {
-          const srcEnt = state.entities[picked.sourceEntityId];
-          const srcDef = srcEnt ? registry.getCard(srcEnt.code) : void 0;
-          if (picked.costResourceAmount && picked.costResourceAmount > 0) {
-            spendSeatSphereResources(
-              state,
-              registry,
-              picked.seat,
-              srcDef?.sphere,
-              picked.costResourceAmount
-            );
-          }
-          if (picked.discardSelfFromHand && srcEnt) {
-            moveEntityZoneRaw(state, srcEnt.entityId, {
-              scope: "seat",
-              seat: picked.seat,
-              zone: "PlayerDiscard"
-            });
-          }
-          if (prompt.kind === "CANCEL_INTERRUPT") {
-            topStep.triggeringEvent._canceled = true;
-          }
-          const remaining = topStep.items.filter((x) => x !== picked);
-          if (remaining.length > 0 && prompt.kind !== "CANCEL_INTERRUPT") {
-            state.continuationStack.push({
-              kind: "OFFER_RESPONSES",
-              items: remaining,
-              triggeringEvent: topStep.triggeringEvent
-            });
-          }
           state.continuationStack.push({
             kind: "RUN_TRIGGER",
             sourceEntityId: picked.sourceEntityId,
@@ -7852,35 +8776,429 @@ var EngineV2 = (() => {
             triggeringEvent: topStep.triggeringEvent
           });
         }
+        break;
       }
-    } else if (topStep.kind === "ACTION_WINDOW_LOOP") {
-      const activeSeats = state.perilSeat !== null ? [state.perilSeat] : getActiveSeatsClockwise(state, state.firstPlayer);
-      const curIdx = Math.max(0, activeSeats.indexOf(prompt.seatId));
-      const nextSeat = activeSeats[(curIdx + 1) % Math.max(1, activeSeats.length)] ?? prompt.seatId;
-      if (chosen.isPass) {
+      case "OFFER_RESPONSES": {
+        if (chosen.isPass) {
+          const remainingOtherSeats = topStep.items.filter((x) => x.seat !== prompt.seatId);
+          if (remainingOtherSeats.length > 0) {
+            state.continuationStack.push({
+              kind: "OFFER_RESPONSES",
+              items: remainingOtherSeats,
+              triggeringEvent: topStep.triggeringEvent
+            });
+          }
+          break;
+        }
+        const sameSeatItems = topStep.items.filter((x) => x.seat === prompt.seatId);
+        const idx = Number(decision.optionId.replace("resp-", ""));
+        const picked = sameSeatItems[idx];
+        if (!picked) break;
+        const srcEnt = state.entities[picked.sourceEntityId];
+        const srcDef = srcEnt ? registry.getCard(srcEnt.code) : void 0;
+        if (picked.costResourceAmount && picked.costResourceAmount > 0) {
+          spendSeatSphereResources(
+            state,
+            registry,
+            picked.seat,
+            srcDef?.sphere,
+            picked.costResourceAmount
+          );
+        }
+        if (picked.discardSelfFromHand && srcEnt) {
+          moveEntityZoneRaw(state, srcEnt.entityId, {
+            scope: "seat",
+            seat: picked.seat,
+            zone: "PlayerDiscard"
+          });
+        }
+        if (prompt.kind === "CANCEL_INTERRUPT" && topStep.triggeringEvent.type === "WHEN_REVEALED_EFFECT") {
+          const targetUid = topStep.triggeringEvent.eventUid;
+          state.continuationStack = state.continuationStack.map((frame) => {
+            if (frame.kind === "INTENT" && frame.intent.type === "WHEN_REVEALED_EFFECT" && frame.intent.eventUid === targetUid) {
+              return {
+                kind: "INTENT",
+                intent: { ...frame.intent, canceled: true }
+              };
+            }
+            return frame;
+          });
+        }
+        const remaining = topStep.items.filter((x) => x !== picked);
+        if (remaining.length > 0 && prompt.kind !== "CANCEL_INTERRUPT") {
+          state.continuationStack.push({
+            kind: "OFFER_RESPONSES",
+            items: remaining,
+            triggeringEvent: topStep.triggeringEvent
+          });
+        }
         state.continuationStack.push({
-          kind: "ACTION_WINDOW_LOOP",
-          windowId: topStep.windowId,
-          nextSeat,
-          consecutivePasses: topStep.consecutivePasses + 1
+          kind: "RUN_TRIGGER",
+          sourceEntityId: picked.sourceEntityId,
+          triggerId: picked.triggerId,
+          seat: picked.seat,
+          triggeringEvent: topStep.triggeringEvent
         });
-      } else if (chosen.entityId !== void 0 && chosen.triggerId !== void 0) {
-        const ent = state.entities[chosen.entityId];
-        const def = ent ? registry.getCard(ent.code) : void 0;
-        const act = def?.actions?.find((a) => a.id === chosen.triggerId);
+        break;
+      }
+      case "ACTION_WINDOW_LOOP": {
+        const activeSeats = state.perilSeat !== null ? [state.perilSeat] : getActiveSeatsClockwise(state, state.firstPlayer);
+        const curIdx = Math.max(0, activeSeats.indexOf(prompt.seatId));
+        const nextSeat = activeSeats[(curIdx + 1) % Math.max(1, activeSeats.length)] ?? prompt.seatId;
+        if (chosen.isPass) {
+          state.continuationStack.push({
+            kind: "ACTION_WINDOW_LOOP",
+            windowId: topStep.windowId,
+            nextSeat,
+            consecutivePasses: topStep.consecutivePasses + 1
+          });
+        } else if (chosen.entityId !== void 0 && chosen.triggerId !== void 0) {
+          const ent = state.entities[chosen.entityId];
+          const def = ent ? registry.getCard(ent.code) : void 0;
+          const act = def?.actions?.find((a) => a.id === chosen.triggerId);
+          state.continuationStack.push({
+            kind: "ACTION_WINDOW_LOOP",
+            windowId: topStep.windowId,
+            nextSeat,
+            consecutivePasses: 0
+          });
+          if (ent && act) {
+            const steps = act.execute(state, ent, prompt.seatId, registry);
+            enqueueScriptSteps(state, steps);
+          }
+        }
+        break;
+      }
+      case "PLANNING_SEAT_LOOP": {
+        const currentSeat = prompt.seatId;
+        if (chosen.isPass || chosen.entityId === void 0) {
+          const rest = topStep.remainingSeats.slice(1);
+          if (rest.length > 0) {
+            state.continuationStack.push({ kind: "PLANNING_SEAT_LOOP", remainingSeats: rest });
+          }
+          break;
+        }
+        const cardId = chosen.entityId;
+        const ent = state.entities[cardId];
+        if (!ent) break;
+        const def = registry.getCard(ent.code);
+        const eff = getEffectiveCard(state, registry, cardId);
+        spendSeatSphereResources(state, registry, currentSeat, def?.sphere, eff.resourceCost);
+        if (eff.effectiveType === "Attachment") {
+          if (def?.attachesToThreatDial) {
+            state.continuationStack.push(topStep);
+            state.continuationStack.push({
+              kind: "INTENT",
+              intent: {
+                type: "ATTACH_TO_DIAL",
+                attachmentId: cardId,
+                seat: currentSeat,
+                origin: "player"
+              }
+            });
+          } else {
+            const hosts = findValidAttachmentHosts(state, registry, currentSeat, cardId);
+            if (hosts.length === 1) {
+              state.continuationStack.push(topStep);
+              state.continuationStack.push({
+                kind: "INTENT",
+                intent: {
+                  type: "ATTACH_ENTITY",
+                  attachmentId: cardId,
+                  hostId: hosts[0],
+                  origin: "player",
+                  sourceSeat: currentSeat
+                }
+              });
+            } else if (hosts.length > 1) {
+              state.continuationStack.push({
+                kind: "PLANNING_ATTACH_HOST",
+                seat: currentSeat,
+                attachmentId: cardId,
+                candidateHostIds: hosts,
+                remainingSeats: topStep.remainingSeats
+              });
+            }
+          }
+        } else if (eff.effectiveType === "Player Side Quest") {
+          state.continuationStack.push(topStep);
+          state.continuationStack.push({
+            kind: "INTENT",
+            intent: {
+              type: "MOVE_ENTITY",
+              entityId: cardId,
+              to: { scope: "shared", zone: "StagingArea" },
+              origin: "player"
+            }
+          });
+        } else if (eff.effectiveType === "Event") {
+          state.continuationStack.push(topStep);
+          state.continuationStack.push({
+            kind: "INTENT",
+            intent: {
+              type: "MOVE_ENTITY",
+              entityId: cardId,
+              to: { scope: "seat", seat: currentSeat, zone: "PlayerDiscard" },
+              origin: "player"
+            }
+          });
+          if (def?.onPlay) {
+            enqueueScriptSteps(state, def.onPlay(state, ent, currentSeat, registry));
+          }
+        } else {
+          state.continuationStack.push(topStep);
+          if (def?.onPlay) {
+            enqueueScriptSteps(state, def.onPlay(state, ent, currentSeat, registry));
+          }
+          state.continuationStack.push({
+            kind: "INTENT",
+            intent: {
+              type: "MOVE_ENTITY",
+              entityId: cardId,
+              to: { scope: "seat", seat: currentSeat, zone: "PlayArea" },
+              origin: "player"
+            }
+          });
+        }
+        break;
+      }
+      case "PLANNING_ATTACH_HOST": {
         state.continuationStack.push({
-          kind: "ACTION_WINDOW_LOOP",
-          windowId: topStep.windowId,
-          nextSeat,
+          kind: "PLANNING_SEAT_LOOP",
+          remainingSeats: topStep.remainingSeats
+        });
+        if (chosen.entityId !== void 0) {
+          state.continuationStack.push({
+            kind: "INTENT",
+            intent: {
+              type: "ATTACH_ENTITY",
+              attachmentId: topStep.attachmentId,
+              hostId: chosen.entityId,
+              origin: "player",
+              sourceSeat: topStep.seat
+            }
+          });
+        }
+        break;
+      }
+      case "QUEST_CHOOSE_ACTIVE_QUEST": {
+        if (chosen.entityId !== void 0) {
+          const mainQ = state.sharedZones.ActiveQuest[0];
+          state.activeQuestTargetId = chosen.entityId === mainQ ? null : chosen.entityId;
+        }
+        break;
+      }
+      case "QUEST_COMMIT_SEAT_LOOP": {
+        const currentSeat = prompt.seatId;
+        if (chosen.isPass || chosen.entityId === void 0) {
+          const rest = topStep.remainingSeats.slice(1);
+          if (rest.length > 0) {
+            state.continuationStack.push({ kind: "QUEST_COMMIT_SEAT_LOOP", remainingSeats: rest });
+          }
+          break;
+        }
+        const charId = chosen.entityId;
+        const eff = getEffectiveCard(state, registry, charId);
+        state.continuationStack.push(topStep);
+        const commitSteps = [];
+        if (!eff.doesNotExhaustToQuest) {
+          commitSteps.push({ type: "EXHAUST_ENTITY", entityId: charId, origin: "player" });
+        }
+        commitSteps.push({
+          type: "COMMIT_CHARACTER",
+          entityId: charId,
+          seat: currentSeat,
+          origin: "player"
+        });
+        enqueueIntents(state, commitSteps);
+        break;
+      }
+      case "TRAVEL_PHASE_PROMPT": {
+        if (chosen.isPass || chosen.entityId === void 0) break;
+        const locId = chosen.entityId;
+        const locEnt = state.entities[locId];
+        const locDef = locEnt ? registry.getCard(locEnt.code) : void 0;
+        state.continuationStack.push({
+          kind: "INTENT",
+          intent: {
+            type: "MOVE_ENTITY",
+            entityId: locId,
+            to: { scope: "shared", zone: "ActiveLocation" },
+            origin: "framework"
+          }
+        });
+        if (locEnt && locDef?.travelCost && !isEntityTextBlanked(state, registry, locId)) {
+          enqueueScriptSteps(state, locDef.travelCost(state, locEnt, state.firstPlayer, registry));
+        }
+        break;
+      }
+      case "OPTIONAL_ENGAGE_SEAT_LOOP": {
+        const currentSeat = prompt.seatId;
+        if (chosen.isPass || chosen.entityId === void 0) {
+          const rest = topStep.remainingSeats.slice(1);
+          if (rest.length > 0) {
+            state.continuationStack.push({
+              kind: "OPTIONAL_ENGAGE_SEAT_LOOP",
+              remainingSeats: rest,
+              engagedCountForCurrentSeat: 0
+            });
+          }
+          break;
+        }
+        state.continuationStack.push({
+          kind: "OPTIONAL_ENGAGE_SEAT_LOOP",
+          remainingSeats: topStep.remainingSeats,
+          engagedCountForCurrentSeat: (topStep.engagedCountForCurrentSeat ?? 0) + 1
+        });
+        state.continuationStack.push({
+          kind: "INTENT",
+          intent: {
+            type: "ENGAGE_ENEMY",
+            enemyId: chosen.entityId,
+            seat: currentSeat,
+            origin: "player"
+          }
+        });
+        break;
+      }
+      case "ENGAGEMENT_CHECK_LOOP": {
+        const activeSeats = getActiveSeatsClockwise(state, state.firstPlayer);
+        const curIdx = Math.max(0, activeSeats.indexOf(prompt.seatId));
+        const clockwiseNext = activeSeats[(curIdx + 1) % Math.max(1, activeSeats.length)] ?? prompt.seatId;
+        state.continuationStack.push({
+          kind: "ENGAGEMENT_CHECK_LOOP",
+          nextSeat: clockwiseNext,
           consecutivePasses: 0
         });
-        if (ent && act) {
-          const intents = act.execute(state, ent, prompt.seatId);
-          enqueueIntents(state, intents);
+        if (chosen.entityId !== void 0) {
+          state.continuationStack.push({
+            kind: "INTENT",
+            intent: {
+              type: "ENGAGE_ENEMY",
+              enemyId: chosen.entityId,
+              seat: prompt.seatId,
+              origin: "framework"
+            }
+          });
         }
+        break;
       }
-    } else if (topStep.kind === "SAILING_PEEK_RESOLUTION") {
-      state.continuationStack.push(topStep);
+      case "COMBAT_RESOLVE_SINGLE_ENEMY_ATTACK": {
+        if (prompt.kind === "COMBAT_DECLARE_DEFENDER") {
+          const defenderId = chosen.isPass || chosen.entityId === void 0 ? null : chosen.entityId;
+          state.continuationStack.push({
+            kind: "COMBAT_RESOLVE_SINGLE_ENEMY_ATTACK",
+            enemyId: topStep.enemyId,
+            defendingSeat: topStep.defendingSeat,
+            stage: "REVEAL_SHADOW",
+            defenderId
+          });
+          if (defenderId !== null) {
+            const dEff = getEffectiveCard(state, registry, defenderId);
+            if (!dEff.doesNotExhaustToDefend) {
+              state.continuationStack.push({
+                kind: "INTENT",
+                intent: { type: "EXHAUST_ENTITY", entityId: defenderId, origin: "player" }
+              });
+            }
+          }
+        } else if (prompt.kind === "COMBAT_ASSIGN_UNDEFENDED" && chosen.entityId !== void 0) {
+          const enemyEff = state.entities[topStep.enemyId] ? getEffectiveCard(state, registry, topStep.enemyId) : null;
+          const dmg = enemyEff?.attack ?? 0;
+          if (dmg > 0) {
+            state.continuationStack.push({
+              kind: "INTENT",
+              intent: {
+                type: "DEAL_DAMAGE",
+                targetId: chosen.entityId,
+                amount: dmg,
+                origin: "encounter"
+              }
+            });
+          }
+        }
+        break;
+      }
+      case "COMBAT_PLAYER_ATTACK_SEAT_LOOP": {
+        if (chosen.isPass || chosen.entityId === void 0) {
+          const rest = topStep.remainingSeats.slice(1);
+          if (rest.length > 0) {
+            state.continuationStack.push({
+              kind: "COMBAT_PLAYER_ATTACK_SEAT_LOOP",
+              remainingSeats: rest,
+              attackedEnemyIdsThisSeat: []
+            });
+          }
+          break;
+        }
+        state.continuationStack.push({
+          kind: "COMBAT_DECLARE_ATTACKERS_STEP",
+          attackingSeat: prompt.seatId,
+          targetEnemyId: chosen.entityId,
+          selectedAttackerIds: [],
+          remainingSeats: topStep.remainingSeats,
+          attackedEnemyIdsThisSeat: topStep.attackedEnemyIdsThisSeat
+        });
+        break;
+      }
+      case "COMBAT_DECLARE_ATTACKERS_STEP": {
+        if (chosen.optionId === "cancel") {
+          state.continuationStack.push({
+            kind: "COMBAT_PLAYER_ATTACK_SEAT_LOOP",
+            remainingSeats: topStep.remainingSeats,
+            attackedEnemyIdsThisSeat: topStep.attackedEnemyIdsThisSeat
+          });
+          break;
+        }
+        if (chosen.optionId === "launch") {
+          state.continuationStack.push({
+            kind: "COMBAT_PLAYER_ATTACK_SEAT_LOOP",
+            remainingSeats: topStep.remainingSeats,
+            attackedEnemyIdsThisSeat: [
+              ...topStep.attackedEnemyIdsThisSeat,
+              topStep.targetEnemyId
+            ]
+          });
+          state.combatTargetEnemyId = topStep.targetEnemyId;
+          let totalAttack = 0;
+          const strikeIntents = [];
+          for (const aid of topStep.selectedAttackerIds) {
+            const aEff = getEffectiveCard(state, registry, aid);
+            totalAttack += aEff.attack;
+            if (!aEff.doesNotExhaustToAttack) {
+              strikeIntents.push({ type: "EXHAUST_ENTITY", entityId: aid, origin: "player" });
+            }
+          }
+          const enemyEff = getEffectiveCard(state, registry, topStep.targetEnemyId);
+          state.combatTargetEnemyId = null;
+          const dmg = Math.max(0, totalAttack - enemyEff.defense);
+          if (dmg > 0) {
+            strikeIntents.push({
+              type: "DEAL_DAMAGE",
+              targetId: topStep.targetEnemyId,
+              amount: dmg,
+              origin: "player"
+            });
+          }
+          enqueueIntents(state, strikeIntents);
+          break;
+        }
+        if (chosen.entityId !== void 0) {
+          state.continuationStack.push({
+            kind: "COMBAT_DECLARE_ATTACKERS_STEP",
+            attackingSeat: topStep.attackingSeat,
+            targetEnemyId: topStep.targetEnemyId,
+            selectedAttackerIds: [...topStep.selectedAttackerIds, chosen.entityId],
+            remainingSeats: topStep.remainingSeats,
+            attackedEnemyIdsThisSeat: topStep.attackedEnemyIdsThisSeat
+          });
+        }
+        break;
+      }
+      default: {
+        void getActiveQuestEntityId;
+        break;
+      }
     }
     return drainPipeline(state, registry);
   }
@@ -7966,13 +9284,25 @@ var EngineV2 = (() => {
         enqueueIntents(state, intents);
         break;
       }
-      case "PLANNING_MAIN":
-      case "QUEST_COMMIT_CHARACTERS":
-      case "TRAVEL_CHOOSE_LOCATION":
-      case "ENCOUNTER_OPTIONAL_ENGAGE":
-      case "COMBAT_DEAL_SHADOW_CARDS":
-      case "COMBAT_RESOLVE_ENEMY_ATTACKS":
-      case "COMBAT_RESOLVE_PLAYER_ATTACKS": {
+      case "PLANNING_MAIN": {
+        if (activeSeats.length > 0) {
+          state.continuationStack.push({
+            kind: "PLANNING_SEAT_LOOP",
+            remainingSeats: activeSeats
+          });
+        }
+        break;
+      }
+      case "QUEST_COMMIT_CHARACTERS": {
+        if (activeSeats.length > 0) {
+          state.continuationStack.push({
+            kind: "QUEST_COMMIT_SEAT_LOOP",
+            remainingSeats: activeSeats
+          });
+          state.continuationStack.push({
+            kind: "QUEST_CHOOSE_ACTIVE_QUEST"
+          });
+        }
         break;
       }
       case "QUEST_STAGING_REVEAL": {
@@ -8036,25 +9366,78 @@ var EngineV2 = (() => {
         enqueueIntents(state, intents);
         break;
       }
-      case "ENCOUNTER_ENGAGEMENT_CHECKS": {
-        const intents = [];
-        for (const sid of activeSeats) {
-          const seat = state.seats[sid];
-          if (!seat) continue;
-          const candidateId = state.sharedZones.StagingArea.find((eid) => {
-            const eff = getEffectiveCard(state, registry, eid);
-            return (eff.effectiveType === "Enemy" || eff.effectiveType === "Ship-Enemy") && !eff.restrictions.has("CANNOT_LEAVE_STAGING_AREA") && seat.threat >= eff.engagementCost;
+      case "TRAVEL_CHOOSE_LOCATION": {
+        state.continuationStack.push({ kind: "TRAVEL_PHASE_PROMPT" });
+        break;
+      }
+      case "ENCOUNTER_OPTIONAL_ENGAGE": {
+        if (activeSeats.length > 0) {
+          state.continuationStack.push({
+            kind: "OPTIONAL_ENGAGE_SEAT_LOOP",
+            remainingSeats: activeSeats,
+            engagedCountForCurrentSeat: 0
           });
-          if (candidateId !== void 0) {
-            intents.push({
-              type: "ENGAGE_ENEMY",
-              enemyId: candidateId,
-              seat: sid,
-              origin: "framework"
-            });
+        }
+        break;
+      }
+      case "ENCOUNTER_ENGAGEMENT_CHECKS": {
+        if (activeSeats.length > 0) {
+          state.continuationStack.push({
+            kind: "ENGAGEMENT_CHECK_LOOP",
+            nextSeat: state.firstPlayer,
+            consecutivePasses: 0
+          });
+        }
+        break;
+      }
+      case "COMBAT_DEAL_SHADOW_CARDS": {
+        for (const sid of activeSeats) {
+          const engaged = getEngagedEnemiesOfSeat(state, registry, sid).sort(
+            (a, b) => b.engagementCost - a.engagementCost
+          );
+          for (const foe of engaged) {
+            if (foe.restrictions.has("CANNOT_ATTACK")) continue;
+            if (state.sharedZones.EncounterDeck.length === 0 && state.sharedZones.EncounterDiscard.length > 0) {
+              const recycled = state.sharedZones.EncounterDiscard.splice(0);
+              for (const rid of recycled) {
+                moveEntityZoneRaw(state, rid, { scope: "shared", zone: "EncounterDeck" });
+              }
+              shuffleInPlace(state, state.sharedZones.EncounterDeck);
+            }
+            const topId = state.sharedZones.EncounterDeck[0];
+            if (topId === void 0) break;
+            moveEntityZoneRaw(state, topId, { scope: "shadow", enemyId: foe.entityId });
           }
         }
-        enqueueIntents(state, intents);
+        break;
+      }
+      case "COMBAT_RESOLVE_ENEMY_ATTACKS": {
+        const attackQueue = [];
+        for (const sid of activeSeats) {
+          const engaged = getEngagedEnemiesOfSeat(state, registry, sid).sort(
+            (a, b) => b.engagementCost - a.engagementCost
+          );
+          for (const foe of engaged) {
+            if (foe.restrictions.has("CANNOT_ATTACK")) continue;
+            attackQueue.push({ enemyId: foe.entityId, defendingSeat: sid });
+          }
+        }
+        if (attackQueue.length > 0) {
+          state.continuationStack.push({
+            kind: "COMBAT_ENEMY_ATTACK_QUEUE",
+            remainingAttacks: attackQueue
+          });
+        }
+        break;
+      }
+      case "COMBAT_RESOLVE_PLAYER_ATTACKS": {
+        if (activeSeats.length > 0) {
+          state.continuationStack.push({
+            kind: "COMBAT_PLAYER_ATTACK_SEAT_LOOP",
+            remainingSeats: activeSeats,
+            attackedEnemyIdsThisSeat: []
+          });
+        }
         break;
       }
       case "REFRESH_READY_AND_THREAT": {
@@ -8102,7 +9485,21 @@ var EngineV2 = (() => {
   }
   function advanceGame(state, registry, options) {
     const stopAtBarrier = options?.stopAtRoundBarrier ?? false;
-    let prompt = drainPipeline(state, registry);
+    const autoPass = options?.autoPassPrompts ?? false;
+    const drainOrAutoPass = () => {
+      let p = drainPipeline(state, registry);
+      while (p !== null && autoPass && state.outcome === null) {
+        const passOpt = p.legalOptions.find((o) => o.isPass) ?? p.legalOptions[0];
+        if (!passOpt) break;
+        p = submitPromptDecision(state, registry, {
+          promptId: p.promptId,
+          seatId: p.seatId,
+          optionId: passOpt.optionId
+        });
+      }
+      return p;
+    };
+    let prompt = drainOrAutoPass();
     if (prompt !== null || state.outcome !== null) return prompt;
     while (state.outcome === null) {
       if (state.atRoundEndBarrier) {
@@ -8142,7 +9539,7 @@ var EngineV2 = (() => {
       } else {
         assertNever(nextStep);
       }
-      prompt = drainPipeline(state, registry);
+      prompt = drainOrAutoPass();
       if (prompt !== null) return prompt;
     }
     return null;
@@ -8160,14 +9557,20 @@ var EngineV2 = (() => {
     const eff = getEffectiveCard(sim, registry, handEntityId);
     const avail = totalAvailableResourcesForSphere(sim, registry, seatId, def?.sphere);
     if (avail < eff.resourceCost) {
-      return { legal: false, reason: `Insufficient ${def?.sphere ?? "Neutral"} resources (${avail}/${eff.resourceCost})` };
+      return {
+        legal: false,
+        reason: `Insufficient ${def?.sphere ?? "Neutral"} resources (${avail}/${eff.resourceCost})`
+      };
     }
     if (!spendSeatSphereResources(sim, registry, seatId, def?.sphere, eff.resourceCost)) {
       return { legal: false, reason: "Failed to pay resource cost in simulation" };
     }
     if (eff.effectiveType === "Attachment" && !def?.attachesToThreatDial) {
       if (targetEntityId === void 0) {
-        return { legal: false, reason: "Attachment requires a valid host target" };
+        if (findValidAttachmentHosts(sim, registry, seatId, handEntityId).length === 0) {
+          return { legal: false, reason: "Attachment has no legal host target in play" };
+        }
+        return { legal: true };
       }
       const check = checkTier1CannotAndImmune(sim, registry, {
         type: "ATTACH_ENTITY",
@@ -8265,6 +9668,9 @@ var EngineV2 = (() => {
     addResources(entityId, amount, origin = "player") {
       return { type: "ADD_RESOURCES", entityId, amount, origin };
     },
+    spendResources(entityId, amount, origin = "player") {
+      return { type: "SPEND_RESOURCES", entityId, amount, origin };
+    },
     drawCards(seat, count, origin = "player") {
       return { type: "DRAW_CARDS", seat, count, origin };
     },
@@ -8285,6 +9691,22 @@ var EngineV2 = (() => {
         sourceEntityId: sourceEntityId ?? null,
         origin: "framework"
       };
+    },
+    /** Serializable mid-effect Target Selection prompt (automatically pre-filtered against Tier 1 Cannot & Immune!). */
+    promptTarget(spec) {
+      const prompt = {
+        kind: "PROMPT_TARGETS",
+        ...spec
+      };
+      return { type: "SCRIPT_PROMPT", prompt };
+    },
+    /** Serializable mid-effect Multiple-Choice / Player-Selection prompt (zero JS closures in GameState!). */
+    promptChoice(spec) {
+      const prompt = {
+        kind: "PROMPT_CHOICE",
+        ...spec
+      };
+      return { type: "SCRIPT_PROMPT", prompt };
     },
     /**
      * Executes a resolution block while temporarily blanking the printed text box of `blankedIds`
@@ -8364,9 +9786,14 @@ var EngineV2 = (() => {
     keywords: ["Indestructible"],
     layers: [
       {
-        layer: "STAT_AND_KEYWORD",
+        layer: "TYPE_SPHERE_CONTROL",
         apply: ({ state }) => ({
-          virtualEngagedWithSeats: state.seatOrder.filter((sid) => !state.seats[sid]?.eliminated),
+          virtualEngagedWithSeats: state.seatOrder.filter((sid) => !state.seats[sid]?.eliminated)
+        })
+      },
+      {
+        layer: "FLOOR_CAP_CANNOT",
+        apply: () => ({
           addRestrictions: [
             "IMMUNE_TO_PLAYER_CARD_EFFECTS",
             "CANNOT_LEAVE_STAGING_AREA",
@@ -8701,25 +10128,11 @@ var EngineV2 = (() => {
     144: 3,
     145: 4
   };
-  var immutableMetaByCode = /* @__PURE__ */ new Map();
-  function indexImmutableCardDefinitions(defs) {
-    for (const d of defs) {
-      immutableMetaByCode.set(d.code, d);
-    }
-  }
-  function getPrintedMeta(entity) {
-    return immutableMetaByCode.get(entity.code);
-  }
-  function printedTypeOf(entity) {
-    return immutableMetaByCode.get(entity.code)?.type;
-  }
-  function isRestrictedEntity(entity) {
-    const idx = cardIdx(entity);
-    if ([20, 53, 54, 55, 56, 115, 116, 117, 167].includes(idx)) return true;
-    return Boolean(immutableMetaByCode.get(entity.code)?.keywords?.includes("Restricted"));
-  }
   function cardIdx(entity) {
     return numericIndexFromCode(entity.code) ?? -1;
+  }
+  function isCharacterType(type) {
+    return type === "Hero" || type === "Ally" || type === "Objective-Ally";
   }
   function getActiveQuestStageNumber(state) {
     const qid = state.sharedZones.ActiveQuest[0];
@@ -8743,38 +10156,23 @@ var EngineV2 = (() => {
     const sid = seat ?? state.firstPlayer;
     return state.seats[sid]?.threat ?? 0;
   }
-  function countEngagedEnemiesWithSeat(state, seat) {
-    const sid = seat ?? state.firstPlayer;
-    return state.seats[sid]?.zones.EngagementArea.length ?? 0;
+  function countAttachedRestrictedViaL2(ctx, hostId) {
+    return getAttachmentsOf(ctx.state, hostId).filter(
+      (att) => ctx.l2(att).printedKeywords.has("Restricted")
+    ).length;
   }
-  function hasAttachedCardIndex(state, hostId, targetNumericId) {
-    return getAttachmentsOf(state, hostId).some((a) => cardIdx(a) === targetNumericId);
-  }
-  function countAttachedRestrictedOnHost(state, hostId) {
-    return getAttachmentsOf(state, hostId).filter((a) => isRestrictedEntity(a)).length;
-  }
-  function entityHasEffectiveTrait(state, entity, traitName) {
-    const meta = getPrintedMeta(entity);
-    if (meta?.traits?.includes(traitName)) return true;
-    if (traitName === "Gondor" && hasAttachedCardIndex(state, entity.entityId, 19)) return true;
-    if ((traitName === "Noldor" || traitName === "Silvan") && hasAttachedCardIndex(state, entity.entityId, 371)) {
-      return true;
-    }
-    if (traitName === "Rohan" && cardIdx(entity) === 276 && Object.values(state.entities).some((e) => isEntityInPlay(e) && cardIdx(e) === 274)) {
-      return true;
-    }
-    return false;
-  }
-  function sharesTraitWithVictoryDisplay(state, target, victoryType) {
-    const targetMeta = getPrintedMeta(target);
-    const targetTraits = targetMeta?.traits ?? [];
-    if (targetTraits.length === 0) return false;
-    return state.sharedZones.VictoryDisplay.some((vid) => {
-      const vEnt = state.entities[vid];
+  function sharesTraitWithVictoryDisplayViaL2(ctx, target, victoryType) {
+    const targetSnap = ctx.l2(target);
+    if (targetSnap.traits.size === 0) return false;
+    return ctx.state.sharedZones.VictoryDisplay.some((vid) => {
+      const vEnt = ctx.state.entities[vid];
       if (!vEnt) return false;
-      const vMeta = getPrintedMeta(vEnt);
-      if (!vMeta || vMeta.type !== victoryType) return false;
-      return (vMeta.traits ?? []).some((tr) => targetTraits.includes(tr));
+      const vSnap = ctx.l2(vEnt);
+      if (vSnap.effectiveType !== victoryType) return false;
+      for (const tr of vSnap.traits) {
+        if (targetSnap.traits.has(tr)) return true;
+      }
+      return false;
     });
   }
 
@@ -8790,7 +10188,7 @@ var EngineV2 = (() => {
           timing: "AFTER_INTENT_RESOLVED",
           condition: ({ self, event }) => event.type === "COMMIT_CHARACTER" && event.entityId === self.entityId && self.exhausted && self.resources >= 1,
           resolve: ({ self }) => [
-            { type: "SPEND_RESOURCES", entityId: self.entityId, amount: 1, origin: "player" },
+            Effects.spendResources(self.entityId, 1, "player"),
             Effects.ready(self.entityId, "player")
           ]
         }
@@ -8822,62 +10220,141 @@ var EngineV2 = (() => {
         }
       ]
     },
-    // #10 Glorfindel (Lore Hero) — Action: Pay 1 resource from pool to heal 1 damage on any character
+    // #10 Glorfindel (Lore Hero) — Action: Pay 1 resource from pool to heal 1 damage on ANY chosen character!
     10: {
       actions: [
         {
           id: "glorfindel-heal",
-          label: "Bayar 1 bekal Glorfindel untuk memulihkan 1 luka karakter",
-          condition: (state, self) => self.resources >= 1 && Object.values(state.entities).some((e) => e.damage > 0 && e.owner !== null),
-          execute: (state, self) => {
-            const wounded = Object.values(state.entities).find(
-              (e) => e.damage > 0 && e.owner !== null
-            );
-            if (!wounded) return [];
+          label: "Bayar 1 bekal Glorfindel untuk memilih & memulihkan 1 luka karakter mana pun",
+          condition: (state, self, _seat, registry) => self.resources >= 1 && Object.values(state.entities).some((e) => {
+            if (!isEntityInPlay(e) || e.damage <= 0) return false;
+            const eff = getEffectiveCard(state, registry, e.entityId);
+            return isCharacterType(eff.effectiveType) && !eff.restrictions.has("CANNOT_HEAL") && !eff.restrictions.has("IMMUNE_TO_PLAYER_CARD_EFFECTS");
+          }),
+          execute: (state, self, seat, registry) => {
+            const candidates = Object.values(state.entities).filter((e) => {
+              if (!isEntityInPlay(e) || e.damage <= 0) return false;
+              const eff = getEffectiveCard(state, registry, e.entityId);
+              return isCharacterType(eff.effectiveType);
+            }).map((e) => e.entityId);
             return [
-              { type: "SPEND_RESOURCES", entityId: self.entityId, amount: 1, origin: "player" },
-              Effects.healDamage(wounded.entityId, 1, "player")
+              Effects.spendResources(self.entityId, 1, "player"),
+              Effects.promptTarget({
+                sourceEntityId: self.entityId,
+                handlerId: "glorfindel-heal-target",
+                seat,
+                title: "Glorfindel \u2014 Pilih Karakter Terluka",
+                description: "Pilih 1 karakter di meja untuk dipulihkan 1 luka.",
+                candidateEntityIds: candidates,
+                filterForIntent: "HEAL_DAMAGE",
+                origin: "player"
+              })
             ];
           }
         }
-      ]
+      ],
+      promptHandlers: {
+        "glorfindel-heal-target": ({ selectedEntityId }) => selectedEntityId !== void 0 ? [Effects.healDamage(selectedEntityId, 1, "player")] : []
+      }
     },
-    // #11 Beravor (Lore Hero) — Action: Exhaust Beravor to choose a player to draw 2 cards
+    // #11 Beravor (Lore Hero) — Action: Exhaust Beravor to CHOOSE A PLAYER to draw 2 cards!
     11: {
       actions: [
         {
           id: "beravor-draw-2",
-          label: "Lelahkan Beravor untuk menarik 2 kartu",
-          condition: (_state, self) => !self.exhausted,
-          execute: (_state, self, seat) => [
-            Effects.exhaust(self.entityId, "player"),
-            Effects.drawCards(seat, 2, "player")
-          ]
+          label: "Lelahkan Beravor untuk memilih pemain yang menarik 2 kartu",
+          condition: (state, self, _seat, registry) => !self.exhausted && getActiveSeatsClockwise(state, state.firstPlayer).some(
+            (sid) => !isSeatRestricted(state, registry, sid, "CANNOT_DRAW_CARDS")
+          ),
+          execute: (state, self, seat, registry) => {
+            const eligibleSeats = getActiveSeatsClockwise(state, state.firstPlayer).filter(
+              (sid) => !isSeatRestricted(state, registry, sid, "CANNOT_DRAW_CARDS")
+            );
+            if (eligibleSeats.length === 1) {
+              return [
+                Effects.exhaust(self.entityId, "player"),
+                Effects.drawCards(eligibleSeats[0], 2, "player")
+              ];
+            }
+            return [
+              Effects.exhaust(self.entityId, "player"),
+              Effects.promptChoice({
+                sourceEntityId: self.entityId,
+                handlerId: "beravor-choose-seat",
+                seat,
+                title: "Beravor \u2014 Pilih Pemain",
+                description: "Pilih pemain yang akan menarik 2 kartu.",
+                choices: eligibleSeats.map((sid) => ({
+                  choiceId: `seat-${sid}`,
+                  label: `Pemain ${sid + 1} menarik 2 kartu`,
+                  targetSeat: sid
+                }))
+              })
+            ];
+          }
         }
-      ]
+      ],
+      promptHandlers: {
+        "beravor-choose-seat": ({ selectedSeat, seat }) => [
+          Effects.drawCards(selectedSeat ?? seat, 2, "player")
+        ]
+      }
     },
-    // #13 Faramir (Leadership Ally) — Action: Exhaust Faramir to give each character controlled by a player +1 Willpower until end of phase
+    // #13 Faramir (Leadership Ally) — Action: Exhaust Faramir to choose a player; each character controlled by that player gets +1 Willpower until end of phase
     13: {
       actions: [
         {
           id: "faramir-willpower-boost",
-          label: "Lelahkan Faramir untuk memberi +1 Tekad ke seluruh karakter pemain ini sampai akhir fase",
+          label: "Lelahkan Faramir untuk memilih pemain (+1 Tekad ke seluruh karakternya sampai akhir fase)",
           condition: (_state, self) => !self.exhausted,
           execute: (state, self, seat) => {
-            const chars = state.seats[seat]?.zones.PlayArea ?? [];
+            const activeSeats = getActiveSeatsClockwise(state, state.firstPlayer);
+            if (activeSeats.length <= 1) {
+              const chars = state.seats[seat]?.zones.PlayArea ?? [];
+              return [
+                Effects.exhaust(self.entityId, "player"),
+                Effects.lastingEffect(
+                  "Faramir +1 Willpower",
+                  "EndOfPhase",
+                  { willpowerDelta: 1 },
+                  { entityIds: [...chars] },
+                  self.entityId
+                )
+              ];
+            }
             return [
               Effects.exhaust(self.entityId, "player"),
-              Effects.lastingEffect(
-                "Faramir +1 Willpower",
-                "EndOfPhase",
-                { willpowerDelta: 1 },
-                { entityIds: [...chars] },
-                self.entityId
-              )
+              Effects.promptChoice({
+                sourceEntityId: self.entityId,
+                handlerId: "faramir-choose-seat",
+                seat,
+                title: "Faramir \u2014 Pilih Pemain",
+                description: "Seluruh karakter yang dikendalikan pemain terpilih mendapat +1 Tekad sampai akhir fase.",
+                choices: activeSeats.map((sid) => ({
+                  choiceId: `seat-${sid}`,
+                  label: `Pemain ${sid + 1}`,
+                  targetSeat: sid
+                }))
+              })
             ];
           }
         }
-      ]
+      ],
+      promptHandlers: {
+        "faramir-choose-seat": ({ state, self, selectedSeat, seat }) => {
+          const targetSeat = selectedSeat ?? seat;
+          const chars = state.seats[targetSeat]?.zones.PlayArea ?? [];
+          return [
+            Effects.lastingEffect(
+              "Faramir +1 Willpower",
+              "EndOfPhase",
+              { willpowerDelta: 1 },
+              { entityIds: [...chars] },
+              self.entityId
+            )
+          ];
+        }
+      }
     },
     // #19 Steward of Gondor — Attach to a Hero. Attached hero gains Gondor trait. Action: Exhaust to add 2 resources
     19: {
@@ -8901,7 +10378,7 @@ var EngineV2 = (() => {
         }
       ]
     },
-    // #20 Celebrían's Stone — Restricted. Attached hero gets +2 Willpower (and Spirit resource icon if Aragorn)
+    // #20 Celebrían's Stone — Restricted. Attached hero gets +2 Willpower (and Spirit resource icon if Aragorn by title!)
     20: {
       keywords: ["Restricted"],
       canAttachTo: (_state, _self, target) => target.effectiveType === "Hero",
@@ -8909,7 +10386,7 @@ var EngineV2 = (() => {
         {
           layer: "TYPE_SPHERE_CONTROL",
           whileAttached: true,
-          apply: (_ctx, candidate) => cardIdx(candidate) === 0 || cardIdx(candidate) === 304 ? { addSpheres: ["Spirit"] } : {}
+          apply: (ctx, candidate) => ctx.registry.getCard(candidate.code)?.title === "Aragorn" ? { addSpheres: ["Spirit"] } : {}
         },
         {
           layer: "STAT_AND_KEYWORD",
@@ -8920,6 +10397,7 @@ var EngineV2 = (() => {
     },
     // #32 Forest Snare — Attached enemy cannot attack
     32: {
+      canAttachTo: (_state, _self, target) => target.effectiveType === "Enemy" && state_isEngagedCheck(_state, target.entityId),
       layers: [
         {
           layer: "FLOOR_CAP_CANNOT",
@@ -8939,19 +10417,51 @@ var EngineV2 = (() => {
         }
       ]
     },
-    // #53 Blade of Gondolin — Restricted. +1 Attack when attacking an Orc
+    // #48 Feint — Combat Action: Choose an enemy engaged with a player. That enemy cannot attack that player this phase.
+    48: {
+      onPlay: (state, self, seat, registry) => {
+        const engagedEnemies = Object.values(state.entities).filter((e) => {
+          if (e.zone.scope !== "seat" || e.zone.zone !== "EngagementArea") return false;
+          const eff = getEffectiveCard(state, registry, e.entityId);
+          return eff.effectiveType === "Enemy" && !eff.restrictions.has("IMMUNE_TO_PLAYER_CARD_EFFECTS");
+        }).map((e) => e.entityId);
+        if (engagedEnemies.length === 0) return [];
+        return [
+          Effects.promptTarget({
+            sourceEntityId: self.entityId,
+            handlerId: "feint-target",
+            seat,
+            title: "Feint \u2014 Pilih Musuh Terlibat",
+            description: "Musuh terpilih tidak dapat menyerang pada fase pertempuran ini.",
+            candidateEntityIds: engagedEnemies,
+            origin: "player"
+          })
+        ];
+      },
+      promptHandlers: {
+        "feint-target": ({ self, selectedEntityId }) => selectedEntityId !== void 0 ? [
+          Effects.lastingEffect(
+            "Feint: Cannot Attack",
+            "EndOfPhase",
+            { addRestrictions: ["CANNOT_ATTACK"] },
+            { entityIds: [selectedEntityId] },
+            self.entityId
+          )
+        ] : []
+      }
+    },
+    // #53 Blade of Gondolin — Restricted. +1 Attack when attacking an Orc (via pure `ctx.l2(foe).traits.has('Orc')`!)
     53: {
       keywords: ["Restricted"],
+      canAttachTo: (_state, _self, target) => target.effectiveType === "Hero",
       layers: [
         {
           layer: "STAT_AND_KEYWORD",
           whileAttached: true,
-          apply: ({ state }) => {
-            const foeId = state.combatTargetEnemyId;
-            if (foeId === null) return {};
-            const foe = state.entities[foeId];
-            if (!foe) return {};
-            return entityHasEffectiveTrait(state, foe, "Orc") ? { attackDelta: 1 } : {};
+          apply: (ctx) => {
+            const foeId = ctx.state.combatTargetEnemyId;
+            if (foeId === null || !ctx.state.entities[foeId]) return {};
+            return ctx.l2(foeId).traits.has("Orc") ? { attackDelta: 1 } : {};
           }
         }
       ]
@@ -8968,7 +10478,7 @@ var EngineV2 = (() => {
         }
       ]
     },
-    // #55 Dwarven Axe — Restricted. Attached hero gets +1 Attack (+2 Attack instead if Dwarf)
+    // #55 Dwarven Axe — Restricted. Attached hero gets +1 Attack (+2 Attack instead if Dwarf via `ctx.l2`!)
     55: {
       keywords: ["Restricted"],
       canAttachTo: (_state, _self, target) => target.effectiveType === "Hero",
@@ -8976,15 +10486,16 @@ var EngineV2 = (() => {
         {
           layer: "STAT_AND_KEYWORD",
           whileAttached: true,
-          apply: ({ state }, candidate) => ({
-            attackDelta: entityHasEffectiveTrait(state, candidate, "Dwarf") ? 2 : 1
+          apply: (ctx, candidate) => ({
+            attackDelta: ctx.l2(candidate).traits.has("Dwarf") ? 2 : 1
           })
         }
       ]
     },
     // #56 Horn of Gondor — Restricted
     56: {
-      keywords: ["Restricted"]
+      keywords: ["Restricted"],
+      canAttachTo: (_state, _self, target) => target.effectiveType === "Hero"
     },
     // #64 A Test of Will — Response: Cancel the "When Revealed" effects of a card just revealed from the encounter deck
     64: {
@@ -9014,6 +10525,7 @@ var EngineV2 = (() => {
     },
     // #70 Power in the Earth — Attached location gets -1 Threat
     70: {
+      canAttachTo: (_state, _self, target) => target.effectiveType === "Location",
       layers: [
         {
           layer: "STAT_AND_KEYWORD",
@@ -9051,7 +10563,7 @@ var EngineV2 = (() => {
       layers: [
         {
           layer: "FLOOR_CAP_CANNOT",
-          appliesTo: ({ state, self }, candidate) => self.zone.scope === "shared" && self.zone.zone === "ActiveLocation" && candidate.controller !== null,
+          appliesTo: ({ self }, candidate) => self.zone.scope === "shared" && self.zone.zone === "ActiveLocation" && candidate.controller !== null,
           apply: () => ({ addRestrictions: ["CANNOT_DRAW_CARDS"] })
         }
       ]
@@ -9080,6 +10592,10 @@ var EngineV2 = (() => {
     116: { keywords: ["Restricted"] },
     117: { keywords: ["Restricted"] }
   };
+  function state_isEngagedCheck(state, entityId) {
+    const ent = state.entities[entityId];
+    return Boolean(ent && ent.zone.scope === "seat" && ent.zone.zone === "EngagementArea");
+  }
 
   // src/cards/mec102.ts
   var MEC102_CARD_PATCHES = {
@@ -9115,11 +10631,10 @@ var EngineV2 = (() => {
       layers: [
         {
           layer: "STAT_AND_KEYWORD",
-          apply: ({ state }) => {
-            const locCount = state.sharedZones.StagingArea.filter((eid) => {
-              const e = state.entities[eid];
-              return e ? printedTypeOf(e) === "Location" : false;
-            }).length;
+          apply: (ctx) => {
+            const locCount = ctx.state.sharedZones.StagingArea.filter(
+              (eid) => ctx.state.entities[eid] && ctx.l2(eid).effectiveType === "Location"
+            ).length;
             return { setThreat: locCount };
           }
         }
@@ -9134,7 +10649,15 @@ var EngineV2 = (() => {
         },
         {
           layer: "STAT_AND_KEYWORD",
-          appliesTo: ({ state, self }, candidate) => candidate.entityId !== self.entityId && cardIdx(candidate) !== 157 && self.zone.scope === "seat" && self.zone.zone === "EngagementArea" && candidate.zone.scope === "seat" && candidate.zone.zone === "EngagementArea" && candidate.zone.seat === self.zone.seat && printedTypeOf(candidate) === "Enemy" && entityHasEffectiveTrait(state, candidate, "Goblin"),
+          appliesTo: (ctx, candidate) => {
+            if (candidate.entityId === ctx.self.entityId) return false;
+            if (ctx.self.zone.scope !== "seat" || ctx.self.zone.zone !== "EngagementArea") return false;
+            if (candidate.zone.scope !== "seat" || candidate.zone.zone !== "EngagementArea" || candidate.zone.seat !== ctx.self.zone.seat) {
+              return false;
+            }
+            const snap = ctx.l2(candidate);
+            return snap.title !== "Goblin Troop" && snap.effectiveType === "Enemy" && snap.traits.has("Goblin");
+          },
           apply: () => ({ attackDelta: 1, defenseDelta: 1 })
         }
       ]
@@ -9187,7 +10710,13 @@ var EngineV2 = (() => {
       layers: [
         {
           layer: "STAT_AND_KEYWORD",
-          appliesTo: ({ state, self }, candidate) => self.zone.scope === "shared" && self.zone.zone === "StagingArea" && isEntityInPlay(candidate) && printedTypeOf(candidate) === "Location" && entityHasEffectiveTrait(state, candidate, "Dark"),
+          appliesTo: (ctx, candidate) => {
+            if (ctx.self.zone.scope !== "shared" || ctx.self.zone.zone !== "StagingArea" || !isEntityInPlay(candidate)) {
+              return false;
+            }
+            const snap = ctx.l2(candidate);
+            return snap.effectiveType === "Location" && snap.traits.has("Dark");
+          },
           apply: () => ({ threatDelta: 1 })
         }
       ]
@@ -9221,11 +10750,10 @@ var EngineV2 = (() => {
       layers: [
         {
           layer: "STAT_AND_KEYWORD",
-          appliesTo: ({ state, self }, candidate) => {
-            if (self.exhausted || !isEntityInPlay(candidate)) return false;
-            const t = printedTypeOf(candidate);
-            const isChar = t === "Hero" || t === "Ally" || t === "Objective-Ally" || hasAttachedCardIndex(state, candidate.entityId, 373);
-            return isChar && entityHasEffectiveTrait(state, candidate, "Dwarf");
+          appliesTo: (ctx, candidate) => {
+            if (ctx.self.exhausted || !isEntityInPlay(candidate)) return false;
+            const snap = ctx.l2(candidate);
+            return isCharacterType(snap.effectiveType) && snap.traits.has("Dwarf");
           },
           apply: () => ({ willpowerDelta: 1, attackDelta: 1 })
         }
@@ -9236,6 +10764,7 @@ var EngineV2 = (() => {
     // ==========================================================================
     // #231 Nenya — Attached hero gains Lore resource icon
     231: {
+      canAttachTo: (_state, _self, target) => target.effectiveType === "Hero",
       layers: [
         {
           layer: "TYPE_SPHERE_CONTROL",
@@ -9265,6 +10794,7 @@ var EngineV2 = (() => {
     },
     // #244 Vilya — Attached hero gains Spirit resource icon
     244: {
+      canAttachTo: (_state, _self, target) => target.effectiveType === "Hero",
       layers: [
         {
           layer: "TYPE_SPHERE_CONTROL",
@@ -9281,7 +10811,11 @@ var EngineV2 = (() => {
       layers: [
         {
           layer: "STAT_AND_KEYWORD",
-          appliesTo: ({ state, self }, candidate) => self.resources >= 1 && isEntityInPlay(candidate) && printedTypeOf(candidate) === "Ally" && !hasAttachedCardIndex(state, candidate.entityId, 373) && entityHasEffectiveTrait(state, candidate, "Gondor"),
+          appliesTo: (ctx, candidate) => {
+            if (ctx.self.resources < 1 || !isEntityInPlay(candidate)) return false;
+            const snap = ctx.l2(candidate);
+            return snap.effectiveType === "Ally" && snap.traits.has("Gondor");
+          },
           apply: () => ({ attackDelta: 1 })
         }
       ]
@@ -9291,7 +10825,7 @@ var EngineV2 = (() => {
       layers: [
         {
           layer: "STAT_AND_KEYWORD",
-          apply: ({ state, self }) => getSeatThreat(state, self.controller) >= 40 ? { attackDelta: 2 } : {}
+          apply: ({ state, self }) => getSeatThreat(state, self.controller) >= 40 ? { attackDelta: 2, doesNotExhaustToQuest: true } : {}
         }
       ]
     },
@@ -9300,10 +10834,12 @@ var EngineV2 = (() => {
       layers: [
         {
           layer: "STAT_AND_KEYWORD",
-          apply: ({ state }) => {
-            const gondorAllies = Object.values(state.entities).filter(
-              (e) => isEntityInPlay(e) && printedTypeOf(e) === "Ally" && entityHasEffectiveTrait(state, e, "Gondor")
-            ).length;
+          apply: (ctx) => {
+            const gondorAllies = Object.values(ctx.state.entities).filter((e) => {
+              if (!isEntityInPlay(e)) return false;
+              const snap = ctx.l2(e);
+              return snap.effectiveType === "Ally" && snap.traits.has("Gondor");
+            }).length;
             return { costDelta: -gondorAllies };
           }
         }
@@ -9312,17 +10848,18 @@ var EngineV2 = (() => {
     // #258 Gondorian Shield — Restricted. Attached hero gets +1 Defense (+2 Defense instead if Gondor)
     258: {
       keywords: ["Restricted"],
+      canAttachTo: (_state, _self, target) => target.effectiveType === "Hero",
       layers: [
         {
           layer: "STAT_AND_KEYWORD",
           whileAttached: true,
-          apply: ({ state }, candidate) => ({
-            defenseDelta: entityHasEffectiveTrait(state, candidate, "Gondor") ? 2 : 1
+          apply: (ctx, candidate) => ({
+            defenseDelta: ctx.l2(candidate).traits.has("Gondor") ? 2 : 1
           })
         }
       ]
     },
-    // #260 Valiant Sword — Restricted. Attached hero gets +1 Attack (+2 Attack instead if controller threat >= 40)
+    // #260 Valiant Sword — Restricted. Attached Noble hero gets +1 Attack (+2 Attack instead if controller threat >= 40)
     260: {
       keywords: ["Restricted"],
       layers: [
@@ -9340,12 +10877,12 @@ var EngineV2 = (() => {
       layers: [
         {
           layer: "STAT_AND_KEYWORD",
-          appliesTo: ({ state, attachedHost }, candidate) => {
-            if (!attachedHost || attachedHost.resources < 1 || !isEntityInPlay(candidate)) {
+          appliesTo: (ctx, candidate) => {
+            if (!ctx.attachedHost || ctx.attachedHost.resources < 1 || !isEntityInPlay(candidate)) {
               return false;
             }
-            const t = printedTypeOf(candidate);
-            return (t === "Hero" || t === "Ally" || t === "Objective-Ally") && entityHasEffectiveTrait(state, candidate, "Gondor");
+            const snap = ctx.l2(candidate);
+            return isCharacterType(snap.effectiveType) && snap.traits.has("Gondor");
           },
           apply: () => ({ willpowerDelta: 1 })
         }
@@ -9360,10 +10897,11 @@ var EngineV2 = (() => {
       layers: [
         {
           layer: "STAT_AND_KEYWORD",
-          apply: ({ state }) => {
-            const stagingEnemies = state.sharedZones.StagingArea.filter((eid) => {
-              const e = state.entities[eid];
-              return e ? printedTypeOf(e) === "Enemy" : false;
+          apply: (ctx) => {
+            const stagingEnemies = ctx.state.sharedZones.StagingArea.filter((eid) => {
+              if (!ctx.state.entities[eid]) return false;
+              const t = ctx.l2(eid).effectiveType;
+              return t === "Enemy" || t === "Ship-Enemy";
             }).length;
             return { attackDelta: stagingEnemies };
           }
@@ -9388,7 +10926,12 @@ var EngineV2 = (() => {
       layers: [
         {
           layer: "TYPE_SPHERE_CONTROL",
-          apply: ({ state }) => Object.values(state.entities).some((e) => isEntityInPlay(e) && cardIdx(e) === 274) ? { addTraits: ["Rohan"] } : {}
+          apply: (ctx) => {
+            const eomerInPlay = Object.values(ctx.state.entities).some(
+              (e) => isEntityInPlay(e) && ctx.registry.getCard(e.code)?.title === "\xC9omer"
+            );
+            return eomerInPlay ? { addTraits: ["Rohan"] } : {};
+          }
         }
       ]
     },
@@ -9401,15 +10944,17 @@ var EngineV2 = (() => {
         }
       ]
     },
-    // #279 Guthlaf — While a Gondor hero is in play, gains Sentinel
+    // #279 Guthlaf — While a Gondor hero is in play, gains Sentinel (reads `ctx.l2(e).effectiveType === 'Hero'` & `traits.has('Gondor')`!)
     279: {
       layers: [
         {
           layer: "STAT_AND_KEYWORD",
-          apply: ({ state }) => {
-            const hasGondorHero = Object.values(state.entities).some(
-              (e) => isEntityInPlay(e) && (printedTypeOf(e) === "Hero" || hasAttachedCardIndex(state, e.entityId, 373)) && entityHasEffectiveTrait(state, e, "Gondor")
-            );
+          apply: (ctx) => {
+            const hasGondorHero = Object.values(ctx.state.entities).some((e) => {
+              if (!isEntityInPlay(e)) return false;
+              const snap = ctx.l2(e);
+              return snap.effectiveType === "Hero" && snap.traits.has("Gondor");
+            });
             return hasGondorHero ? { addKeywords: ["Sentinel"] } : {};
           }
         }
@@ -9422,8 +10967,8 @@ var EngineV2 = (() => {
         {
           layer: "STAT_AND_KEYWORD",
           whileAttached: true,
-          apply: (_ctx, candidate) => ({
-            attackDelta: cardIdx(candidate) === 274 ? 2 : 1
+          apply: (ctx, candidate) => ({
+            attackDelta: ctx.l2(candidate).title === "\xC9omer" ? 2 : 1
           })
         }
       ]
@@ -9445,8 +10990,8 @@ var EngineV2 = (() => {
         {
           layer: "STAT_AND_KEYWORD",
           whileAttached: true,
-          apply: ({ state }, candidate) => ({
-            attackDelta: countAttachedRestrictedOnHost(state, candidate.entityId)
+          apply: (ctx, candidate) => ({
+            attackDelta: countAttachedRestrictedViaL2(ctx, candidate.entityId)
           })
         }
       ]
@@ -9470,21 +11015,37 @@ var EngineV2 = (() => {
 
   // src/cards/mec107.ts
   var MEC107_CARD_PATCHES = {
-    // #302 Amarthiúl — While engaged with >= 1 enemy, gains Tactics resource icon
+    // #302 Amarthiúl — While engaged with >= 1 enemy (physical OR virtual!), gains Tactics resource icon
     302: {
       layers: [
         {
           layer: "TYPE_SPHERE_CONTROL",
-          apply: ({ state, self }) => countEngagedEnemiesWithSeat(state, self.controller) >= 1 ? { addSpheres: ["Tactics"] } : {}
+          apply: (ctx) => ctx.countEngagedEnemies(ctx.self.controller) >= 1 ? { addSpheres: ["Tactics"] } : {}
         }
       ]
     },
-    // #304 Aragorn (Tactics Hero) — Each enemy engaged with controller gets -1 Defense
+    // #303 Halbarad — While engaged with any enemy, does not exhaust to commit to a quest; may optionally engage +1 enemy
+    303: {
+      maxOptionalEngagements: 2,
+      layers: [
+        {
+          layer: "STAT_AND_KEYWORD",
+          apply: (ctx) => ctx.countEngagedEnemies(ctx.self.controller) >= 1 ? { doesNotExhaustToQuest: true } : {}
+        }
+      ]
+    },
+    // #304 Aragorn (Tactics Hero) — Each enemy engaged with controller (physical OR virtual!) gets -1 Defense
     304: {
       layers: [
         {
           layer: "STAT_AND_KEYWORD",
-          appliesTo: ({ self }, candidate) => printedTypeOf(candidate) === "Enemy" && candidate.zone.scope === "seat" && candidate.zone.zone === "EngagementArea" && candidate.zone.seat === self.controller,
+          appliesTo: (ctx, candidate) => {
+            if (ctx.self.controller === null) return false;
+            const snap = ctx.l2(candidate);
+            if (snap.effectiveType !== "Enemy" && snap.effectiveType !== "Ship-Enemy") return false;
+            const physical = candidate.zone.scope === "seat" && candidate.zone.zone === "EngagementArea" && candidate.zone.seat === ctx.self.controller;
+            return physical || snap.virtualEngagedSeats.has(ctx.self.controller);
+          },
           apply: () => ({ defenseDelta: -1 })
         }
       ]
@@ -9498,19 +11059,19 @@ var EngineV2 = (() => {
       layers: [
         {
           layer: "STAT_AND_KEYWORD",
-          apply: ({ state }) => {
+          apply: (ctx) => {
             let willpowerDelta = 0;
             let defenseDelta = 0;
-            const activeLocId = state.sharedZones.ActiveLocation[0];
+            const activeLocId = ctx.state.sharedZones.ActiveLocation[0];
             if (activeLocId !== void 0) {
-              const locEnt = state.entities[activeLocId];
-              if (locEnt && sharesTraitWithVictoryDisplay(state, locEnt, "Location")) {
+              const locEnt = ctx.state.entities[activeLocId];
+              if (locEnt && sharesTraitWithVictoryDisplayViaL2(ctx, locEnt, "Location")) {
                 willpowerDelta = 2;
               }
             }
-            if (state.attackingEnemyId !== null) {
-              const atkEnt = state.entities[state.attackingEnemyId];
-              if (atkEnt && sharesTraitWithVictoryDisplay(state, atkEnt, "Enemy")) {
+            if (ctx.state.attackingEnemyId !== null) {
+              const atkEnt = ctx.state.entities[ctx.state.attackingEnemyId];
+              if (atkEnt && sharesTraitWithVictoryDisplayViaL2(ctx, atkEnt, "Enemy")) {
                 defenseDelta = 2;
               }
             }
@@ -9525,20 +11086,20 @@ var EngineV2 = (() => {
       layers: [
         {
           layer: "STAT_AND_KEYWORD",
-          apply: ({ state, self }) => ({
-            defenseDelta: countEngagedEnemiesWithSeat(state, self.controller)
+          apply: (ctx) => ({
+            defenseDelta: ctx.countEngagedEnemies(ctx.self.controller)
           })
         }
       ]
     },
-    // #312 Ingold — Gets +1 Willpower for each Hero with >= 1 resource controlled by same seat
+    // #312 Ingold — Gets +1 Willpower for each Hero (`ctx.l2(e).effectiveType === 'Hero'`) with >= 1 resource controlled by same seat
     312: {
       layers: [
         {
           layer: "STAT_AND_KEYWORD",
-          apply: ({ state, self }) => {
-            const heroesWithRes = Object.values(state.entities).filter(
-              (e) => isEntityInPlay(e) && e.controller === self.controller && e.resources > 0 && (printedTypeOf(e) === "Hero" || hasAttachedCardIndex(state, e.entityId, 373))
+          apply: (ctx) => {
+            const heroesWithRes = Object.values(ctx.state.entities).filter(
+              (e) => isEntityInPlay(e) && e.controller === ctx.self.controller && e.resources > 0 && ctx.l2(e).effectiveType === "Hero"
             ).length;
             return { willpowerDelta: heroesWithRes };
           }
@@ -9594,8 +11155,8 @@ var EngineV2 = (() => {
       layers: [
         {
           layer: "STAT_AND_KEYWORD",
-          apply: ({ state, self }) => ({
-            attackDelta: countEngagedEnemiesWithSeat(state, self.controller)
+          apply: (ctx) => ({
+            attackDelta: ctx.countEngagedEnemies(ctx.self.controller)
           })
         }
       ]
@@ -9622,8 +11183,8 @@ var EngineV2 = (() => {
       layers: [
         {
           layer: "STAT_AND_KEYWORD",
-          apply: ({ state, self }) => ({
-            willpowerDelta: countEngagedEnemiesWithSeat(state, self.controller)
+          apply: (ctx) => ({
+            willpowerDelta: ctx.countEngagedEnemies(ctx.self.controller)
           })
         }
       ]
@@ -9634,9 +11195,9 @@ var EngineV2 = (() => {
         {
           layer: "STAT_AND_KEYWORD",
           whileAttached: true,
-          apply: ({ state }, candidate) => {
-            if (countEngagedEnemiesWithSeat(state, candidate.controller) < 1) return {};
-            const printedWp = getPrintedMeta(candidate)?.willpower ?? 0;
+          apply: (ctx, candidate) => {
+            if (ctx.countEngagedEnemies(candidate.controller) < 1) return {};
+            const printedWp = ctx.registry.getCard(candidate.code)?.willpower ?? 0;
             return {
               willpowerDelta: 1,
               minWillpowerFloor: printedWp + 1
@@ -9650,10 +11211,10 @@ var EngineV2 = (() => {
       layers: [
         {
           layer: "STAT_AND_KEYWORD",
-          apply: ({ state, self }) => {
-            if (!self.committedToQuest || state.activeQuestTargetId === null) return {};
-            const qEnt = state.entities[state.activeQuestTargetId];
-            const qType = qEnt ? printedTypeOf(qEnt) : void 0;
+          apply: (ctx) => {
+            if (!ctx.self.committedToQuest || ctx.state.activeQuestTargetId === null) return {};
+            if (!ctx.state.entities[ctx.state.activeQuestTargetId]) return {};
+            const qType = ctx.l2(ctx.state.activeQuestTargetId).effectiveType;
             const isSQ = qType === "Player Side Quest" || qType === "Encounter Side Quest";
             return isSQ ? { willpowerDelta: 2 } : {};
           }
@@ -9801,12 +11362,6 @@ var EngineV2 = (() => {
       MEC103_106_CARD_PATCHES,
       MEC107_CARD_PATCHES
     ]);
-    const allDefs = [];
-    for (const code of registry.listCodes()) {
-      const d = registry.getCard(code);
-      if (d) allDefs.push(d);
-    }
-    indexImmutableCardDefinitions(allDefs);
     registerInstalledScenarios(registry);
     return {
       registry,

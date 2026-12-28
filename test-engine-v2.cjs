@@ -325,7 +325,7 @@ assert.equal(
   assert.equal(state.seats[0].eliminated, false, 'Sword-thain Hero Ingold keeps Seat 0 alive when Aragorn falls!');
 
   // Advance 1 Round -> Ingold collects 1 resource during Resource Phase!
-  advanceGame(state, reg, { stopAtRoundBarrier: true });
+  advanceGame(state, reg, { stopAtRoundBarrier: true, autoPassPrompts: true });
   assert.equal(ingold.resources, 1, 'Sword-thain Hero Ingold collected 1 resource during Resource Phase');
 }
 
@@ -422,7 +422,7 @@ assert.equal(
   // Run full Round 1 with DreamChaserSailingScenario injected steps:
   // Heading starts OnCourse -> drifts 1 worse to SlightlyOffCourse -> 2 sailors find 2 sailing icons -> shifts back to OnCourse!
   // And at Refresh Phase, Time X ticks from 2 -> 1 (and on Round 2 ticks 1 -> 0 triggering Forced +4 threat!)
-  advanceGame(state, reg, { scenario: DreamChaserSailingScenario, stopAtRoundBarrier: true });
+  advanceGame(state, reg, { scenario: DreamChaserSailingScenario, stopAtRoundBarrier: true, autoPassPrompts: true });
   assert.equal(state.heading, 'OnCourse', 'Sailing sub-phase shifted heading worse then restored OnCourse via 2 sailing icons');
   assert.equal(timeSQ.timeCounters, 1, 'Time X decremented from 2 to 1 at Refresh Phase');
 
@@ -434,7 +434,7 @@ assert.equal(
   spawnEntity(state, 'TEST-SAIL-FAIL', { scope: 'shared', zone: 'EncounterDeck' }, null, reg.getCard('TEST-SAIL-FAIL'));
   spawnEntity(state, 'TEST-SAIL-FAIL', { scope: 'shared', zone: 'EncounterDeck' }, null, reg.getCard('TEST-SAIL-FAIL'));
   spawnEntity(state, 'TEST-SAIL-FAIL', { scope: 'shared', zone: 'EncounterDeck' }, null, reg.getCard('TEST-SAIL-FAIL'));
-  advanceGame(state, reg, { scenario: DreamChaserSailingScenario, stopAtRoundBarrier: true });
+  advanceGame(state, reg, { scenario: DreamChaserSailingScenario, stopAtRoundBarrier: true, autoPassPrompts: true });
   assert.equal(timeSQ.timeCounters, 0, 'Time X reached 0 in Round 2');
   assert.ok(state.seats[0].threat >= threatBeforeR2 + 5, 'Depleted Time X automatically fired its Forced +4 threat trigger!');
 }
@@ -474,13 +474,13 @@ assert.equal(
   const epic = createEpicCoordinator('epic-pelennor-finale', [tableBlackGate, tableMountDoom]);
 
   // Table 1 finishes Round 1 early -> pauses at synchronization barrier while Table 2 is still mid-round!
-  advanceGame(tableBlackGate, reg, { stopAtRoundBarrier: true });
+  advanceGame(tableBlackGate, reg, { stopAtRoundBarrier: true, autoPassPrompts: true });
   assert.equal(tableBlackGate.atRoundEndBarrier, true);
   assert.equal(isEpicBarrierReady(epic), false, 'Barrier NOT ready until Mount Doom table also finishes Round 1');
   assert.equal(releaseEpicRoundBarrier(epic), false);
 
   // Table 2 finishes Round 1 -> barrier is now ready! Release barrier & transfer The Eye of Sauron across tables!
-  advanceGame(tableMountDoom, reg, { stopAtRoundBarrier: true });
+  advanceGame(tableMountDoom, reg, { stopAtRoundBarrier: true, autoPassPrompts: true });
   assert.equal(isEpicBarrierReady(epic), true, 'Both tables at end-of-round barrier');
 
   let transferredEyeId = -1;

@@ -67,9 +67,14 @@ export const WatcherInTheWaterCard = defineCard({
   keywords: ['Indestructible'],
   layers: [
     {
-      layer: 'STAT_AND_KEYWORD',
+      layer: 'TYPE_SPHERE_CONTROL',
       apply: ({ state }) => ({
         virtualEngagedWithSeats: state.seatOrder.filter((sid) => !state.seats[sid]?.eliminated),
+      }),
+    },
+    {
+      layer: 'FLOOR_CAP_CANNOT',
+      apply: () => ({
         addRestrictions: [
           'IMMUNE_TO_PLAYER_CARD_EFFECTS',
           'CANNOT_LEAVE_STAGING_AREA',
