@@ -81,16 +81,16 @@ const ExpansionPack = (() => {
     },
     {
       id: 'mec109', sku: 'MEC109', name: 'The Fellowship of the Ring (Saga)',
-      category: 'saga', tags: ['saga', 'scenario', 'campaign', 'hero', 'player'],
-      status: 'next', required: false,
-      heroes: 6, scenarios: 6, uniqueCards: 95,
-      desc: 'Ekspansi Saga Bagian 1: mengikuti kisah novel dari Shire, Weathertop, Moria hingga Amon Hen dengan Frodo sebagai Ring-bearer.',
-      detail: '<b>Isi:</b> 6 skenario Saga + Hero & kartu Hobbit/Fellowship + mekanik The One Ring.'
+      category: 'saga', tags: ['saga', 'scenario', 'campaign', 'hero', 'player', 'starter'],
+      status: 'installed', required: false,
+      heroes: 7, scenarios: 6, uniqueCards: 175,
+      desc: 'Ekspansi Saga Bagian 1 (175 kartu lengkap): ikuti perjalanan Cincin dari Shire, Bree, Weathertop, Sungai Bruinen, Gerbang Durin, Tambang Moria, hingga Amon Hen bersama Frodo sebagai Ring-bearer & The One Ring!',
+      detail: '<b>Hero (7):</b> Frodo Baggins (2 versi Fellowship) · Sam Gamgee · Merry · Fatty Bolger · Pippin · Gandalf (Neutral) · <b>6 Skenario Saga + Kampanye 6 Bab</b> · 2 Dek Starter resmi (<i>Stealth and Steadfastness</i> &amp; <i>Wisdom and Wizardry</i>).'
     },
     {
       id: 'mec110', sku: 'MEC110', name: 'Dream-chaser Hero Expansion',
       category: 'hero', tags: ['hero', 'player'],
-      status: 'planned', required: false,
+      status: 'next', required: false,
       heroes: 8, scenarios: 0, uniqueCards: 80,
       desc: 'Ekspansi Hero & kartu pemain bertema pelaut Grey Havens, Noldor, dan penjelajah samudra Barat.',
       detail: '<b>Isi:</b> 8 Hero & koleksi kartu pemain baru (tanpa skenario).'
@@ -140,7 +140,7 @@ const ExpansionPack = (() => {
   let filterTab = 'all';
 
   function loadEnabled() {
-    const base = { mec101: true, mec102: true, mec103: true, mec104: true, mec105: true, mec106: true, mec107: true, mec108: true };
+    const base = { mec101: true, mec102: true, mec103: true, mec104: true, mec105: true, mec106: true, mec107: true, mec108: true, mec109: true };
     try {
       const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
       if (saved && typeof saved === 'object') Object.assign(base, saved);
@@ -167,9 +167,14 @@ const ExpansionPack = (() => {
         if (typeof lobby !== 'undefined' && lobby && !lobby.previous && (lobby.sc === 3 || lobby.sc === 4)) { lobby.sc = 0; lobby.campaign = false; }
       }
       if (!isEnabled('mec108')) {
-        if (typeof buildState !== 'undefined' && buildState && !buildState.campMode && buildState.sc >= 5) buildState.sc = 0;
+        if (typeof buildState !== 'undefined' && buildState && !buildState.campMode && buildState.sc >= 5 && buildState.sc <= 13) buildState.sc = 0;
         if (typeof buildState !== 'undefined' && buildState && buildState.campMode === 'angmar9') { buildState.campMode = 'core'; buildState.sc = 0; }
-        if (typeof lobby !== 'undefined' && lobby && !lobby.previous && (lobby.sc >= 5 || lobby.campMode === 'angmar9')) { lobby.sc = 0; lobby.campaign = false; lobby.campMode = null; }
+        if (typeof lobby !== 'undefined' && lobby && !lobby.previous && ((lobby.sc >= 5 && lobby.sc <= 13) || lobby.campMode === 'angmar9')) { lobby.sc = 0; lobby.campaign = false; lobby.campMode = null; }
+      }
+      if (!isEnabled('mec109')) {
+        if (typeof buildState !== 'undefined' && buildState && !buildState.campMode && buildState.sc >= 14 && buildState.sc <= 19) buildState.sc = 0;
+        if (typeof buildState !== 'undefined' && buildState && buildState.campMode === 'fellowship6') { buildState.campMode = 'core'; buildState.sc = 0; }
+        if (typeof lobby !== 'undefined' && lobby && !lobby.previous && ((lobby.sc >= 14 && lobby.sc <= 19) || lobby.campMode === 'fellowship6')) { lobby.sc = 0; lobby.campaign = false; lobby.campMode = null; }
       }
       if (typeof buildState !== 'undefined' && buildState && Array.isArray(buildState.ids) && typeof packEnabled === 'function') {
         const kept = buildState.ids.filter(id => id != null && C[id] && packEnabled(C[id].pack));
@@ -211,9 +216,9 @@ const ExpansionPack = (() => {
   }
 
   function applyPreset(kind) {
-    const map = { mec101: true, mec102: false, mec103: false, mec104: false, mec105: false, mec106: false, mec107: false, mec108: false };
+    const map = { mec101: true, mec102: false, mec103: false, mec104: false, mec105: false, mec106: false, mec107: false, mec108: false, mec109: false };
     if (kind === 'nextwave') {
-      for (const id of ['mec102', 'mec103', 'mec104', 'mec105', 'mec106', 'mec107', 'mec108']) map[id] = true;
+      for (const id of ['mec102', 'mec103', 'mec104', 'mec105', 'mec106', 'mec107', 'mec108', 'mec109']) map[id] = true;
     } else if (kind === 'all') {
       for (const item of CATALOG) map[item.id] = true;
     }
@@ -251,7 +256,7 @@ const ExpansionPack = (() => {
 
     const tabs = [
       ['all', `Semua (${CATALOG.length})`],
-      ['next', '⭐ Terpasang & Berikutnya (9)'],
+      ['next', '⭐ Terpasang & Berikutnya (10)'],
       ['scenario', '🗺️ Skenario & Kampanye'],
       ['hero', '⚔️ Hero & Dek Pemula'],
       ['saga', '📖 Saga (3)']
@@ -279,9 +284,9 @@ const ExpansionPack = (() => {
     }).join('')}</div>`;
 
     const intro = `<div class="expIntro">
-      <p>Klasifikasi resmi <b>MEC101–MEC115</b> dari koleksi Google Drive-mu. Aktifkan toggle untuk memilih paket yang ikut masuk ke pool Hero, Dek, Skenario, dan Kampanye. <b>MEC102–108</b> (<i>The Dark of Mirkwood</i>, 4 Dek Starter, <i>Angmar Awakened Hero</i>, &amp; <i>Angmar Awakened Campaign 9 Skenario</i>) sudah terpasang penuh!</p>
+      <p>Klasifikasi resmi <b>MEC101–MEC115</b> dari koleksi Google Drive-mu. Aktifkan toggle untuk memilih paket yang ikut masuk ke pool Hero, Dek, Skenario, dan Kampanye. <b>MEC102–109</b> (<i>The Dark of Mirkwood</i>, 4 Dek Starter, <i>Angmar Awakened</i>, &amp; <i>The Fellowship of the Ring Saga</i>) sudah terpasang penuh!</p>
       <div class="expQuickBtns">
-        ${btn('exp-preset-nextwave', '⭐ Aktifkan MEC102–108', 'dbGold')}
+        ${btn('exp-preset-nextwave', '⭐ Aktifkan MEC102–109', 'dbGold')}
         ${btn('exp-preset-core', 'Hanya Core Set', 'choice')}
       </div>
     </div>`;

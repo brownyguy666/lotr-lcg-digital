@@ -44,6 +44,7 @@ main{display:grid;grid-template-rows:1fr 5px 1fr;min-width:0;background:radial-g
 .Leadership{--base:#412b59;--top:#805b97;--accent:#e6c5ff}
 .Spirit,.back{--base:#143454;--top:#346599;--accent:#abd9ff}
 .Neutral{--base:#424646;--top:#8e8c7d;--accent:#fff0cc}
+.Fellowship{--base:#4e3612;--top:#a97d28;--accent:#ffea9e}
 .red,.Tactics{--base:#572326;--top:#a0423a;--accent:#ffb397}
 .green,.Lore{--base:#173f36;--top:#337a59;--accent:#a8eebc}
 .card,.backcard{position:relative;border-radius:10px;border:1px solid #e2c383;outline:2px solid #201d1a;box-shadow:inset 0 0 0 2px #160e15,inset 0 0 0 3px #c6a56b80,0 7px 13px #0009;isolation:isolate;flex:none;scroll-snap-align:center;

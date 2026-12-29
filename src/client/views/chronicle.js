@@ -24,7 +24,11 @@ const HallOfFame = (() => {
     { id: 'angmar_first_clear', icon: '🗡️', title: 'Penjaga Arnor', desc: 'Menangkan skenario mana saja dari ekspansi Angmar Awakened (MEC108).' },
     { id: 'carn_dum_clear', icon: '⚔️', title: 'Pahlawan Carn Dûm', desc: 'Kalahkan Thaurdir di The Battle of Carn Dûm.' },
     { id: 'dread_realm_clear', icon: '👁️', title: 'Penakluk Dread Realm', desc: 'Kalahkan Daechanar dan menangkan The Dread Realm.' },
-    { id: 'angmar_campaign_clear', icon: '👑', title: 'Legenda Angmar Awakened', desc: 'Selesaikan Bab 9 dalam Kampanye Angmar Awakened.' }
+    { id: 'angmar_campaign_clear', icon: '👑', title: 'Legenda Angmar Awakened', desc: 'Selesaikan Bab 9 dalam Kampanye Angmar Awakened.' },
+    { id: 'saga_first_clear', icon: '💍', title: 'Pembawa Cincin', desc: 'Menangkan skenario Saga mana saja dari The Fellowship of the Ring (MEC109).' },
+    { id: 'weathertop_clear', icon: '🗡️', title: 'Bertahan di Weathertop', desc: 'Pukul mundur The Witch-king & para Nazgûl di A Knife in the Dark.' },
+    { id: 'moria_clear', icon: '🔥', title: 'Jembatan Khazad-dûm', desc: 'Lolos dari The Balrog dan menangkan Journey in the Dark.' },
+    { id: 'fellowship_saga_clear', icon: '🌟', title: 'Persaudaraan Cincin', desc: 'Tamatkan Bab 6 Breaking of the Fellowship dalam Kampanye Saga.' }
   ];
 
   let lastRecordedKey = '';
@@ -103,6 +107,10 @@ const HallOfFame = (() => {
       if (run.sc === 12) grant('carn_dum_clear');
       if (run.sc === 13) grant('dread_realm_clear');
       if (run.campaign && run.sc === 13) grant('angmar_campaign_clear');
+      if (run.sc >= 14 && run.sc <= 19) grant('saga_first_clear');
+      if (run.sc === 15) grant('weathertop_clear');
+      if (run.sc === 18) grant('moria_clear');
+      if (run.campaign && run.sc === 19) grant('fellowship_saga_clear');
       if (!run.easy) grant('standard_victor');
       if (run.deadCount === 0) grant('flawless_party');
       if (run.score < 80) grant('gold_score');
@@ -209,12 +217,13 @@ const HallOfFame = (() => {
     if (tab === 'overview') {
       const showMec102 = (typeof ExpansionPack !== 'undefined' && ExpansionPack.isEnabled('mec102')) || st.bestBySc[3] || st.bestBySc[4];
       const showMec108 = (typeof ExpansionPack !== 'undefined' && ExpansionPack.isEnabled('mec108')) || st.bestBySc.slice(5, 14).some(Boolean);
-      const scList = [0, 1, 2, ...(showMec102 ? [3, 4] : []), ...(showMec108 ? [5, 6, 7, 8, 9, 10, 11, 12, 13] : [])];
+      const showMec109 = (typeof ExpansionPack !== 'undefined' && ExpansionPack.isEnabled('mec109')) || st.bestBySc.slice(14, 20).some(Boolean);
+      const scList = [0, 1, 2, ...(showMec102 ? [3, 4] : []), ...(showMec108 ? [5, 6, 7, 8, 9, 10, 11, 12, 13] : []), ...(showMec109 ? [14, 15, 16, 17, 18, 19] : [])];
       const recCards = scList.map(sc => {
         const best = st.bestBySc[sc];
         const heroNames = best ? (best.heroes || []).slice(0, 3).map(id => C[id]?.name).filter(Boolean).join(' · ') : '';
         return `<article class="hofRecCard">
-          <small>${sc >= 5 ? 'MEC108 · Bab ' + (sc - 4) : sc >= 3 ? 'MEC102 · Skenario ' + (sc - 2) : 'Skenario ' + (sc + 1)}</small>
+          <small>${sc >= 14 ? 'MEC109 · Saga ' + (sc - 13) : sc >= 5 ? 'MEC108 · Bab ' + (sc - 4) : sc >= 3 ? 'MEC102 · Skenario ' + (sc - 2) : 'Skenario ' + (sc + 1)}</small>
           <h4>${scenarios[sc]}</h4>
           ${best
             ? `<div class="hofScore">${best.score} <small style="font-size:12px;color:#9edbc0">poin FFG</small></div>

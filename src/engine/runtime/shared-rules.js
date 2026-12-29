@@ -1,10 +1,10 @@
 // @lotr/engine/runtime/shared-rules — Headless Board State, Seeded PRNG, Stat Formulas & Shared Helpers
 
 // Shared headless campaign progression rules (single source of truth for 1–4 seats & UI views)
-const campStartSc=c=>c?.mode==='angmar9'?5:c?.mode==='mini'?3:0;
-const campLastSc=c=>c?.mode==='angmar9'?13:(c?.mode==='mirkwood5'||c?.mode==='mini')?4:2;
-const campRuleId=k=>k<=2?128+k:k===3?188:k===4?189:[539,543,550,555,558,566,568,572,577][k-5]||539;
-const isAngmarFreeSwap=(c,sc)=>c?.mode==='angmar9'&&(sc===8||sc===12);
+const campStartSc=c=>c?.mode==='fellowship6'?14:c?.mode==='angmar9'?5:c?.mode==='mini'?3:0;
+const campLastSc=c=>c?.mode==='fellowship6'?19:c?.mode==='angmar9'?13:(c?.mode==='mirkwood5'||c?.mode==='mini')?4:2;
+const campRuleId=k=>k<=2?128+k:k===3?188:k===4?189:k<=13?([539,543,550,555,558,566,568,572,577][k-5]||539):([604,625,644,663,688,713][k-14]||604);
+const isAngmarFreeSwap=(c,sc)=>(c?.mode==='angmar9'&&(sc===8||sc===12))||(c?.mode==='fellowship6'&&sc===17);
 
 let S;
 // A renderer can subscribe for the duration of one user decision. Never store
@@ -136,32 +136,55 @@ ready=()=>S.team.filter(c=>!c.t), tired=()=>S.team.filter(c=>c.t),questers=()=>S
 field=()=>[...S.stage,...S.fight,...(S.loc?[S.loc]:[])],
 enemies=()=>field().filter(c=>c.type==='Enemy'),locations=()=>field().filter(c=>c.type==='Location'),
 board=()=>S?S.team.concat(field()):[],gear=()=>board().flatMap(c=>c.a),has=(c,i)=>c.a.some(by(i)),
-stageNum=()=>S?(C[S.q]?.stage_num||{118:1,119:2,120:3,121:3,122:1,123:2,124:3,125:1,126:2,127:3,139:1,140:2,141:3,142:1,143:2,144:3,145:4}[S.q]||1):1,
+stageNum=()=>S?(C[S.q]?.stage_num||{118:1,119:2,120:3,121:3,122:1,123:2,124:3,125:1,126:2,127:3,139:1,140:2,141:3,142:1,143:2,144:3,145:4,605:1,606:2,607:3,626:1,627:2,628:3,645:1,646:2,664:1,665:2,666:3,667:4,689:1,690:2,691:3,714:1,715:2,716:3,717:3,718:3,719:3,720:4}[S.q]||1):1,
+playerCount=()=>S?.players?Math.max(1,S.players.filter(pl=>!pl.out).length):1,
+isSaga=(sc=S?.sc)=>sc>=14&&sc<=19,
+ringBearer=()=>S?.team?.find(h=>h.ringBearer||(h.traits||[]).includes('Ring-bearer')||h.i===578||h.i===579)||null,
+oneRing=()=>S?gear().find(by(743))||null:null,
+ringExhausted=()=>!!oneRing()?.t,
+hobbitHeroCount=(p=null)=>!S?0:heroes().filter(h=>(S.players&&p!=null?h.ctrl===p:true)&&trait(h,'Hobbit')).length,
+gandalfTopCard=(p=null)=>{
+ if(!S||S.setting)return null;
+ let deck=S.players?(p!=null?S.players[p]?.deck:null):S.deck;
+ if(!deck?.length)return null;
+ let g=heroes().find(h=>h.i===584&&(S.players?h.ctrl===p:true));
+ return g&&!g.b?.gandalfTopUsed?deck[0]:null
+},
+toughnessOf=c=>(!c||c.lostKeywords)?0:(c.toughness||0),
+archeryOf=c=>{
+ if(!c||c.lostKeywords)return 0;
+ if(c.i===731)return S?.stage?.includes(c)?2:0;
+ if(c.archery==='X')return playerCount();
+ return typeof c.archery==='number'?c.archery:0
+},
+totalArchery=()=>!S?0:sum(field(),archeryOf)+(S.roundArcheryBonus||0),
 questCardsInPlay=()=>1+(S?.stage?S.stage.filter(isSideQuest).length:0),
 sorceryCount=()=>!S?0:board().concat(gear()).filter(x=>trait(x,'Sorcery')||[552,553,554].includes(x.i)||x.asSorcery).length+(S.questGear?.length||0),
 isNight=()=>!!S?.isNight,
 clueCount=()=>S?gear().filter(a=>a.clue).length:0,
 activeBattle=()=>!!(S?.currentQuest?S.currentQuest.battle:C[S?.q]?.battle)||S?.loc?.i===519,
-trait=(c,t)=>(c.traits||[]).includes(t)||(t==='Gondor'&&has(c,19))||(t==='Rohan'&&c.i===276&&!!S?.team?.some(by(274)))||((t==='Noldor'||t==='Silvan')&&has(c,371)),
+trait=(c,t)=>(c.traits||[]).includes(t)||(t==='Gondor'&&has(c,19))||(t==='Rohan'&&c.i===276&&!!S?.team?.some(by(274)))||((t==='Noldor'||t==='Silvan')&&has(c,371))||(t==='Ranger'&&has(c,640))||(t==='Healer'&&has(c,641))||(t==='Warrior'&&has(c,642))||(t==='Noble'&&has(c,643)),
 threatOf=p=>S?.players?(S.players[p]?.threat||0):(S?.threat||0),
 engagedCount=p=>!S?0:S.players?S.fight.filter(e=>e.ctrl===p).length:S.fight.length,
 isSideQuest=c=>c&&(c.type==='Player Side Quest'||c.type==='Encounter Side Quest'),
-canHaveRestricted=c=>![326,327,359].includes(c.i),
-match=(c,s,payCard=null)=>s==='Neutral'||c.sphere===s||(s==='Spirit'&&c.i===0&&has(c,20))||(s==='Lore'&&has(c,182))||(s==='Tactics'&&has(c,183))||(s==='Spirit'&&has(c,184))||(s==='Leadership'&&has(c,185))||(s==='Lore'&&has(c,231))||(s==='Spirit'&&has(c,244))||(s==='Tactics'&&c.i===302&&engagedCount(c.ctrl)>=1)||(c.b?.sphere===s)||(c.i===245&&payCard?.type==='Ally'&&['Spirit','Leadership','Tactics'].includes(s))||(payCard?.i===294&&trait(c,'Rohan')&&s==='Spirit'),
+canHaveRestricted=c=>![326,327,359,585].includes(c.i),
+match=(c,s,payCard=null)=>s==='Neutral'||c.sphere===s||(c.i===584&&payCard&&payCard===gandalfTopCard(c.ctrl)&&['Leadership','Tactics','Spirit','Lore'].includes(s))||(s==='Spirit'&&c.i===0&&has(c,20))||(s==='Lore'&&has(c,182))||(s==='Tactics'&&has(c,183))||(s==='Spirit'&&has(c,184))||(s==='Leadership'&&has(c,185))||(s==='Lore'&&has(c,231))||(s==='Spirit'&&has(c,244))||(s==='Tactics'&&c.i===302&&engagedCount(c.ctrl)>=1)||(c.b?.sphere===s)||(c.i===245&&payCard?.type==='Ally'&&['Spirit','Leadership','Tactics'].includes(s))||(payCard?.i===294&&trait(c,'Rohan')&&s==='Spirit'),
 sources=c=>heroes().filter(h=>match(h,c.sphere,c)),money=c=>sum(sources(c),h=>h.r),
 count=(c,i)=>c.a.filter(by(i)).length,canEnter=c=>!c.unique||![...board(),...gear()].some(k=>k.name===c.name),
-restricted=c=>[20,53,54,55,56,115,116,117,167].includes(c.i)||!!c.restricted,
+restricted=c=>[20,53,54,55,56,115,116,117,167,590,599,683,685,686].includes(c.i)||!!c.restricted,
 ranged=k=>[4,16,44,131,323,329].includes(k.i)||!!k.ranged,
 sentinel=k=>[0,43,305,311,323,327].includes(k.i)||!!k.sentinel||!!k.b?.sentinel||(k.i===279&&!!S&&heroes().some(h=>trait(h,'Gondor'))),
-objective=c=>c.i>=115&&c.i<=117, permanent=c=>[133,137,182,183,184,185].includes(c.i)||!!c.permanent,
+objective=c=>c.i>=115&&c.i<=117, permanent=c=>[133,137,182,183,184,185,621,640,641,642,643,647,721,743].includes(c.i)||!!c.permanent,
 isTrap=c=>c.i===269||c.i===270,
-noAttach=c=>[109,157,165,168].includes(c.i)||!!c.no_attach||!!c.immune_player,
-isIndestructible=c=>!!(c.indestructible&&!((c.i===515||c.i===407)&&S?.q===394&&S.progress>=15)),
-immuneDamage=c=>(c.i===165&&!(S.q===145&&S.progress>=8))||(c.i===460&&!(S.q===384&&S.progress>=5))||((c.i===515||c.i===407)&&S.q===393)||(c.type==='Enemy'&&S.stage.includes(c)&&S.stage.some(by(409))),
+noAttach=c=>[109,157,165,168,585,669,694,695,722].includes(c.i)||!!c.no_attach||!!c.immune_player,
+isIndestructible=c=>!!(!c.lostKeywords&&c.indestructible&&!((c.i===515||c.i===407)&&S?.q===394&&S.progress>=15)),
+immuneDamage=c=>(c.i===165&&!(S.q===145&&S.progress>=8))||(c.i===460&&!(S.q===384&&S.progress>=5))||((c.i===515||c.i===407)&&S.q===393)||(c.type==='Enemy'&&S.stage.includes(c)&&S.stage.some(by(409)))||(c.type==='Enemy'&&S.loc?.i===632)||(has(c,746)&&!S.inCombatAttack),
 cancelBlocked=()=>S.loc?.i===148||(S.sc===8&&isNight()),
-skipEngagementChecks=()=>S.q===123||S.q===377||(S.sc===8&&!isNight())||!!S.loc?.safe,
-encCost=(e,p=null)=>S.q===143?0:Math.max(0,(e.engagement_cost||0)+(S.stage.some(by(515))&&e.i!==515?10:0)-(S.stage.some(by(407))&&e.i!==407?10:0)-(e.i===463?(S.players&&p!=null?S.team.filter(x=>x.ctrl===p&&x.d>0).length:S.team.filter(x=>x.d>0).length):0)+(S.roundEngDelta||0)),
-noStageProg=l=>(S.stage.includes(l)&&(l.i===166||l.i===175))||(l.i===528&&enemies().some(by(527))),
+skipEngagementChecks=()=>S.q===123||S.q===377||S.q===714||(S.sc===8&&!isNight())||!!S.loc?.safe||S.loc?.i===632,
+encCost=(e,p=null)=>(S.q===143||(S.q===715&&S.zeroEngRound))?0:Math.max(0,(e.engagement_cost||0)+(S.team?sum(heroes().filter(by(583)),h=>hobbitHeroCount(h.ctrl)):0)+(S.stage.some(by(515))&&e.i!==515?10:0)-(S.stage.some(by(407))&&e.i!==407?10:0)-(e.i===463?(S.players&&p!=null?S.team.filter(x=>x.ctrl===p&&x.d>0).length:S.team.filter(x=>x.d>0).length):0)-(e.i===634&&ringExhausted()?10:0)-(e.i===744&&ringExhausted()?30:0)-10*count(e,750)-(e.i===670&&S.stage?5*S.stage.filter(x=>x.type==='Enemy'&&x!==e).length:0)+(S.loc?.i===676&&S.stage?.includes(e)?5:0)+(e.wargEngDelta||0)+(S.roundEngDelta||0)),
+isHigherEng=(e,p=null)=>!!e&&e.type==='Enemy'&&encCost(e,p)>threatOf(p),
+locGoal=l=>(l.quest_points||0)+count(l,597)+(S?.stage?.includes(l)&&l.i===748?4:0)+(S?.stage?.includes(l)&&S?.stage?.some(by(507))?2:0),
+noStageProg=l=>(S.stage.includes(l)&&(l.i===166||l.i===175))||(l.i===528&&enemies().some(by(527)))||(l.i===674&&!!S.capturedRingBearer),
 webCount=h=>count(h,79)+count(h,156),
 cardCostVal=c=>typeof c?.cost==='number'?c.cost:0,
 caveTorch=()=>gear().find(by(167))||null,
@@ -181,6 +204,8 @@ effectiveCost=(c,p=null,target=null)=>{
  if(c.i===264&&threatOf(p)<40)base=Math.max(0,base-4);
  if(c.i===279&&S&&heroes().some(h=>trait(h,'Rohan')))base=Math.max(0,base-1);
  if(c.i===375&&S)base=Math.max(0,base-S.victory.filter(v=>!v.victory_points).length);
+ if(c.i===585&&S?.team?.some(x=>(S.players&&p!=null?x.ctrl===p:true)&&(x.i===580||x.name==='Sam Gamgee')))base=Math.max(0,base-2);
+ if(c.i===598&&S)base=Math.max(0,base-heroes().filter(h=>(S.players&&p!=null?h.ctrl===p:true)&&(trait(h,'Hobbit')||trait(h,'Ranger'))).length);
  let disc=S?.players?(S.players[p]?.silvanDisc||0):(S?.silvanDisc||0);
  if(c.type==='Ally'&&trait(c,'Silvan')&&disc)base=Math.max(1,base-disc);
  let dunDisc=S?.players?(S.players[p]?.dunedainDisc||0):(S?.dunedainDisc||0);
@@ -197,22 +222,28 @@ troopAura=c=>S&&c.type==='Enemy'&&c.i!==157&&trait(c,'Goblin')&&S.fight.includes
 spiderBonus=c=>S&&c.i===146&&S.fight.includes(c)?(S.players?S.team.filter(h=>h.ctrl===c.ctrl&&h.t).length:tired().length):0,
 orcAmbushBonus=c=>S&&c.type==='Enemy'&&trait(c,'Orc')&&S.stage.some(by(438))&&!S.loc?.safe?1:0,
 broochBonus=c=>S&&c.type==='Ally'&&heroes().some(h=>has(h,561)&&(S.players?h.ctrl===c.ctrl:true)&&(h.traits||[]).some(tr=>trait(c,tr)))?1:0,
-hp=c=>(c.hit_points||0)+count(c,54)*4+count(c,546)*2+count(c,551)+count(c,564)*2+count(c,575)*2,life=c=>hp(c)-c.d,
+hp=c=>(c.hit_points||0)+count(c,54)*4+count(c,546)*2+count(c,551)+count(c,564)*2+count(c,575)*2+count(c,641)*2+count(c,684)+(S&&trait(c,'Hobbit')&&(c.type==='Hero'||c.type==='Ally')&&S.team?.some(by(585))?1:0),life=c=>hp(c)-c.d,
 wp=c=>{
- if(has(c,537))return 0;
+ if(has(c,537)||has(c,639)||c.zeroStatsRound||c.lustZeroW)return 0;
  let base=c.i===398?questCardsInPlay():(c.willpower||0),
-  mod=2*count(c,20)+count(c,69)-count(c,34)+count(c,289)+count(c,540)+count(c,547)+count(c,551)+count(c,570)+count(c,405)-2*count(c,552)+broochBonus(c)+(S?.q===382&&!isNight()&&c.type==='Hero'?1:0)-(S?.q===379&&c.d>0?1:0)-(S?.q===390&&c.d>0&&!S?.loc?.safe?2:0)-(S?.currentQuest?.i===514&&c.type==='Ally'?2:0)+(trait(c,'Dwarf')&&dainReady()?1:0)+(trait(c,'Gondor')&&visionaryActive()?1:0)+(c.i===278&&c.q?2:0)+(c.i===309&&S?.loc&&sharesVictoryTrait(S.loc,'Location')?2:0)+(c.i===312&&S?heroes().filter(h=>(S.players?h.ctrl===c.ctrl:true)&&h.r>0).length:0)+(c.i===313&&threatOf(c.ctrl)>=40?1:0)+(c.i===345?engagedCount(c.ctrl):0)+(has(c,348)&&engagedCount(c.ctrl)>=1?1:0)+(c.i===355&&c.q&&S?.currentQuest?2:0)+(c.roundW||0)+(c.b.w||0)+(c.support||0);
+  mod=2*count(c,20)+count(c,69)-count(c,34)+count(c,289)+count(c,540)+count(c,547)+count(c,551)+count(c,570)+count(c,405)+count(c,643)+count(c,683)+count(c,686)-2*count(c,552)+broochBonus(c)+(c.type==='Hero'&&S&&gear().some(by(602))?1:0)+(c.type==='Hero'&&S?.loc?.i===650?1:0)-(S?.team?.includes(c)&&S?.fight?.some(e=>e.i===634&&(S.players?e.ctrl===c.ctrl:true))?1:0)+(S?.q===382&&!isNight()&&c.type==='Hero'?1:0)-(S?.q===379&&c.d>0?1:0)-(S?.q===390&&c.d>0&&!S?.loc?.safe?2:0)-(S?.currentQuest?.i===514&&c.type==='Ally'?2:0)+(trait(c,'Dwarf')&&dainReady()?1:0)+(trait(c,'Gondor')&&visionaryActive()?1:0)+(c.i===278&&c.q?2:0)+(c.i===309&&S?.loc&&sharesVictoryTrait(S.loc,'Location')?2:0)+(c.i===312&&S?heroes().filter(h=>(S.players?h.ctrl===c.ctrl:true)&&h.r>0).length:0)+(c.i===313&&threatOf(c.ctrl)>=40?1:0)+(c.i===345?engagedCount(c.ctrl):0)+(has(c,348)&&engagedCount(c.ctrl)>=1?1:0)+(c.i===355&&c.q&&S?.currentQuest?2:0)+(c.roundW||0)+(c.b.w||0)+(c.support||0);
  let val=Math.max(0,base+mod);
  if(has(c,348)&&engagedCount(c.ctrl)>=1)val=Math.max(base+1,val);
  return val
 },
-atk=(c,e)=>Math.max(0,(c.i===398?questCardsInPlay():c.i===475?(S?board().filter(x=>(x.captured?.length||0)>0).length+((S.questCaptured?.length||0)>0?1:0):0):c.attack==='X'?stageNum():(c.attack||0))+(c.i===3?c.d:0)+(c.i===81?2*c.r:0)+count(c,55)*(trait(c,'Dwarf')?2:1)+(e&&trait(e,'Orc')?count(c,53):0)+(c.i===8&&e&&S?.stage?.includes(e)?1:0)+(trait(c,'Dwarf')&&dainReady()?1:0)+(c.type==='Ally'&&trait(c,'Gondor')&&boromirActive()?1:0)+(c.i===249&&threatOf(c.ctrl)>=40?2:0)+(c.i===267&&S?.stage?S.stage.filter(x=>x.type==='Enemy').length:0)+count(c,241)*(e&&(S?.stage?.includes(e)||(S?.players&&e.ctrl!==c.ctrl))?2:1)+count(c,260)*(threatOf(c.ctrl)>=40?2:1)+count(c,287)*(c.i===274?2:1)+(has(c,290)?c.a.filter(restricted).length:0)+count(c,298)*(e&&S?.stage?.includes(e)?2:1)+(c.i===313&&threatOf(c.ctrl)>=40?1:0)+count(c,317)+(c.i===329?engagedCount(c.ctrl):0)+count(c,548)+2*count(c,575)-2*count(c,553)+(count(c,569)?(e&&trait(e,'Undead')?2:1):0)+(e&&trait(e,'Undead')?count(c,404):0)+(e&&sharesVictoryTrait(e,'Enemy')?count(c,565):0)+orcAmbushBonus(c)+(c.i===465&&isNight()?2:0)+(c.type==='Enemy'&&trait(c,'Orc')&&S?.loc?.i===472?2:0)+(c.i===488&&S?.fight?.includes(c)?(S.players?S.team.filter(x=>x.ctrl===c.ctrl&&x.d>0).length:S.team.filter(x=>x.d>0).length):0)+(c.i===491&&c.d>=3?2:0)+(c.i===527?sorceryCount():0)+(c.i===408&&S?.stage?S.stage.filter(by(534)).length:0)+troopAura(c)+spiderBonus(c)+(c.roundX||0)+(c.b.x||0)+(c.rush||0)+(c.support||0)),
-def=c=>Math.max(0,(c.i===166?risk(c):c.i===398?questCardsInPlay():c.defense==='X'?stageNum():(c.defense||0))+count(c,258)*(trait(c,'Gondor')?2:1)+(c.type==='Enemy'&&S?.fight?.includes(c)&&S?.team?.some(h=>h.i===304&&(S.players?h.ctrl===c.ctrl:true))?-1:0)+(c.i===309&&S?.attacking&&sharesVictoryTrait(S.attacking,'Enemy')?2:0)+(c.i===311?engagedCount(c.ctrl):0)+(c.i===313&&threatOf(c.ctrl)>=40?1:0)+count(c,549)-2*count(c,554)+(count(c,571)?(S?.attacking&&trait(S.attacking,'Undead')?2:1):0)+(S?.attacking&&trait(S.attacking,'Undead')?count(c,406):0)+(S?.attacking&&sharesVictoryTrait(S.attacking,'Enemy')?count(c,565):0)+orcAmbushBonus(c)+(c.i===491&&c.d>=3?2:0)+(c.i===408&&S?.stage?S.stage.filter(by(534)).length:0)-(S?.furiousDefDrop&&S?.team?.includes(c)?2:0)+troopAura(c)+(c.roundF||0)+(c.b.f||0)+(c.support||0)),
-risk=c=>c.b.zero?0:Math.max(0,(c.i===149&&S?.stage?S.stage.filter(x=>x.type==='Location').length:c.i===440?questCardsInPlay():c.i===478?(c.captured?.length||0):c.threat==='X'?stageNum():(c.threat||0))+(c.type==='Location'&&trait(c,'Dark')&&S?.stage?S.stage.filter(by(172)).length:0)+((c.i===419||c.i===430)?(c.r||0):0)+(c.i===439&&S?.currentQuest?2:0)+orcAmbushBonus(c)+(c.i===468&&isNight()?2:0)+(c.type==='Location'&&S?.currentQuest?.i===513?1:0)+(c.i===516?(c.sh?.length||0):0)+(c.i===535?enemies().filter(by(408)).length:0)-count(c,70)-count(c,269)*2-count(c,334)+(c.b.r||0)),
+atk=(c,e)=>{
+ if(S?.team?.includes(c)&&(has(c,639)||c.zeroStatsRound))return 0;
+ return Math.max(0,(c.i===398?questCardsInPlay():c.i===475?(S?board().filter(x=>(x.captured?.length||0)>0).length+((S.questCaptured?.length||0)>0?1:0):0):c.attack==='X'?stageNum():(c.attack||0))+(c.i===3?c.d:0)+(c.i===81?2*c.r:0)+(c.i===581?hobbitHeroCount(c.ctrl):0)+count(c,590)*(e&&isHigherEng(e,c.ctrl)?2:1)+count(c,642)+count(c,683)+2*count(c,685)+count(c,686)+count(c,746)+(c.type==='Hero'&&S?.loc?.i===650?1:0)+(c.type==='Enemy'&&trait(c,'Spy')&&S?.stage?S.stage.filter(by(631)).length:0)-(c.type==='Enemy'&&S?.loc?.i===704?1:0)+(c.i===724&&e&&((e.hit_points||0)<=2)?2:0)+count(c,55)*(trait(c,'Dwarf')?2:1)+(e&&trait(e,'Orc')?count(c,53):0)+(c.i===8&&e&&S?.stage?.includes(e)?1:0)+(trait(c,'Dwarf')&&dainReady()?1:0)+(c.type==='Ally'&&trait(c,'Gondor')&&boromirActive()?1:0)+(c.i===249&&threatOf(c.ctrl)>=40?2:0)+(c.i===267&&S?.stage?S.stage.filter(x=>x.type==='Enemy').length:0)+count(c,241)*(e&&(S?.stage?.includes(e)||(S?.players&&e.ctrl!==c.ctrl))?2:1)+count(c,260)*(threatOf(c.ctrl)>=40?2:1)+count(c,287)*(c.i===274?2:1)+(has(c,290)?c.a.filter(restricted).length:0)+count(c,298)*(e&&S?.stage?.includes(e)?2:1)+(c.i===313&&threatOf(c.ctrl)>=40?1:0)+count(c,317)+(c.i===329?engagedCount(c.ctrl):0)+count(c,548)+2*count(c,575)-2*count(c,553)+(count(c,569)?(e&&trait(e,'Undead')?2:1):0)+(e&&trait(e,'Undead')?count(c,404):0)+(e&&sharesVictoryTrait(e,'Enemy')?count(c,565):0)+orcAmbushBonus(c)+(c.i===465&&isNight()?2:0)+(c.type==='Enemy'&&trait(c,'Orc')&&S?.loc?.i===472?2:0)+(c.i===488&&S?.fight?.includes(c)?(S.players?S.team.filter(x=>x.ctrl===c.ctrl&&x.d>0).length:S.team.filter(x=>x.d>0).length):0)+(c.i===491&&c.d>=3?2:0)+(c.i===527?sorceryCount():0)+(c.i===408&&S?.stage?S.stage.filter(by(534)).length:0)+troopAura(c)+spiderBonus(c)+(c.roundX||0)+(c.b.x||0)+(c.rush||0)+(c.support||0))
+},
+def=c=>{
+ if(S?.team?.includes(c)&&(has(c,639)||c.zeroStatsRound))return 0;
+ return Math.max(0,(c.i===166?risk(c):c.i===398?questCardsInPlay():c.defense==='X'?stageNum():(c.defense||0))+(count(c,587)&&S?.attacking&&isHigherEng(S.attacking,c.ctrl)?2*count(c,587):0)+(c.i===588&&S?.attacking&&isHigherEng(S.attacking,c.ctrl)?2:0)+count(c,640)+count(c,683)+count(c,684)+count(c,686)+(c.type==='Hero'&&S?.loc?.i===650?1:0)+(c.type==='Enemy'&&S?.q===714?2:0)+count(c,258)*(trait(c,'Gondor')?2:1)+(c.type==='Enemy'&&S?.fight?.includes(c)&&S?.team?.some(h=>h.i===304&&(S.players?h.ctrl===c.ctrl:true))?-1:0)+(c.i===309&&S?.attacking&&sharesVictoryTrait(S.attacking,'Enemy')?2:0)+(c.i===311?engagedCount(c.ctrl):0)+(c.i===313&&threatOf(c.ctrl)>=40?1:0)+count(c,549)-2*count(c,554)+(count(c,571)?(S?.attacking&&trait(S.attacking,'Undead')?2:1):0)+(S?.attacking&&trait(S.attacking,'Undead')?count(c,406):0)+(S?.attacking&&sharesVictoryTrait(S.attacking,'Enemy')?count(c,565):0)+orcAmbushBonus(c)+(c.i===491&&c.d>=3?2:0)+(c.i===408&&S?.stage?S.stage.filter(by(534)).length:0)-(S?.furiousDefDrop&&S?.team?.includes(c)?2:0)+troopAura(c)+(c.roundF||0)+(c.b.f||0)+(c.support||0))
+},
+risk=c=>c.b.zero?0:Math.max(0,(c.i===149&&S?.stage?S.stage.filter(x=>x.type==='Location').length:c.i===440?questCardsInPlay():c.i===478?(c.captured?.length||0):[648,698,723,728].includes(c.i)?playerCount():c.threat==='X'?stageNum():(c.threat||0))+(c.i===702&&S?locations().filter(by(702)).length:0)+(c.type==='Enemy'&&trait(c,'Spy')&&S?.stage?S.stage.filter(by(631)).length:0)-(c.type==='Enemy'&&S?.victory?.some(by(630))?1:0)-(c.type==='Enemy'&&S?.loc?.i===675?1:0)+(c.type==='Location'&&trait(c,'Dark')&&S?.stage?S.stage.filter(by(172)).length:0)+((c.i===419||c.i===430)?(c.r||0):0)+(c.i===439&&S?.currentQuest?2:0)+orcAmbushBonus(c)+(c.i===468&&isNight()?2:0)+(c.type==='Location'&&S?.currentQuest?.i===513?1:0)+(c.i===516?(c.sh?.length||0):0)+(c.i===535?enemies().filter(by(408)).length:0)-count(c,70)-count(c,269)*2-count(c,334)+(c.b.r||0)),
 danger=()=>sum(S.stage,risk)+S.bonus,will=()=>activeBattle()?sum(questers(),h=>atk(h)):sum(questers(),wp),
 victory=()=>sum(S.victory,c=>c.victory_points||0),
 score=()=>S.threat+sum(S.dead,c=>c.threat_cost)+sum(heroes(),c=>c.d)+10*(S.round-1)-victory(),
-goal=()=>S.q===143?4*enemies().length:(S.q===144||[378,385,386,391,396,397].includes(S.q))?999:S.q===392?Math.max(5,30-5*clueCount()):(C[S.q].quest_points||0)+(S?.questExtraQP||0)+(S?.stage?.some(by(507))?2:0),held=()=>gear().filter(objective).length;
+goal=()=>S.q===143?4*enemies().length:(S.q===144||[378,385,386,391,396,397,607,628,664,667,715,716,717,718,719].includes(S.q))?999:S.q===392?Math.max(5,30-5*clueCount()):S.q===646?15+(enemies().some(e=>trait(e,'Nazgûl'))?15:0):(C[S.q].quest_points||0)+(S?.questExtraQP||0)+(S?.stage?.some(by(507))?2:0),held=()=>gear().filter(objective).length;
 
 function removeOneSorcery(){
  if(S.questGear?.length){let s=S.questGear.pop();return s}
@@ -310,7 +341,7 @@ function* discardFromHand(c){
  if(galdor&&S.deck.length&&S.loc?.i!==86){galdor.used=true;draw(1);note('Galdor of the Havens (Respons) · Tarik 1 kartu!')}
 }
 function heal(c,n,byEffect=true){
- if(byEffect&&(S?.stage?.some(by(447))||has(c,554)))return;
+ if(has(c,647)||(byEffect&&(S?.stage?.some(by(447))||has(c,554))))return;
  let k=Math.min(n,c.d);
  if(k){
   c.d-=k;traceChanges();if(c.i===3)explain('Gimli','Berkelanjutan',['Serangan '+(atk(c)+k)+' → '+atk(c)+' setelah '+k+' luka pulih.'],C[3].effect_summary,3);fx('heal',c,k);note(c.name+' pulih '+k+' nyawa.');
@@ -376,7 +407,7 @@ function* response(i,desc){
  if(!(yield* yes(c.name,desc,'Gunakan · '+c.cost)))return false;
  yield* pay(c);applyEffect(i,()=>{pull(S.hand,c);S.bin.push(c);note('Respons '+c.name);fx('play',c)},'Respons',desc);return true
 }
-function clean(c){Object.assign(c,{t:false,d:0,p:0,q:false,r:0,rush:0,b:{},temp:false,musterTemp:false,lothTemp:false,noExhaustQuest:false,roundW:0,roundX:0,roundF:0,support:0,boost:false,sh:[],eng:false,done:false,hit:false,used:false,guard:null})}
+function clean(c){Object.assign(c,{t:false,d:0,p:0,q:false,r:0,rush:0,b:{},temp:false,musterTemp:false,lothTemp:false,noExhaustQuest:false,roundW:0,roundX:0,roundF:0,support:0,boost:false,sh:[],eng:false,done:false,hit:false,used:false,guard:null,zeroStatsRound:false,lustZeroW:false,wargEngDelta:0})}
 function* detach(...v){let [c,k,j]=v;return yield* caused(c.i,do_detach(...v),'Dilepas','Bonus dan batasan perlengkapan ini berakhir.')}
 function* do_detach(a){
  if(permanent(a))return;
@@ -396,10 +427,17 @@ function* leave(c,how='dead'){
  if(!S.team.includes(c))return;
  let hero=c.type==='Hero',dead=how==='dead',troll=dead&&S.trollHit===c,wasEnc=!!c.encounter;
  note(c.name+(dead?' gugur.':' meninggalkan permainan.'));
+ if((c.ringBearer||has(c,743))&&!S.ringSetAside)finish(false,'Pembawa Cincin meninggalkan permainan! The One Ring jatuh ke tangan Musuh.');
  if((c.i===398||c.i===399)&&!c.underRescue)finish(false,c.name+' meninggalkan permainan.');
  if(c.i===131&&S.sc<2)finish(false,'Mendor meninggalkan permainan.');
  if(c.i===131&&S.sc>=3)S.mendorRemoved=true;
- if(dead)for(const a of gear().filter(by(137)))applyEffect(137,()=>threat(1));
+ if(dead){
+  for(const a of gear().filter(by(137)))applyEffect(137,()=>threat(1));
+  for(const a of [...gear().filter(by(602))])yield* detach(a);
+  for(const a of [...gear().filter(by(742))])threat(2);
+  let obg=S.stage.find(by(711));if(obg&&heroes().filter(x=>x!==c).length){pull(S.stage,obg);yield* attach(heroes().find(x=>x!==c),obg)}
+  for(let h of heroes().filter(x=>x!==c&&has(x,711))){h.t=true;h.noReadyRound=true}
+ }
  let toHand=!hero&&!wasEnc&&(how==='return'||S.rallyValour||(how!=='shuffle'&&(yield* response(321,'Rallying Cry: kembalikan '+c.name+' ke tangan alih-alih ke tumpukan buangan?'))));
  while(c.a.length){let a=c.a.pop();if(a.i===373)c.type='Ally';clean(a);if(objective(a)||a.i===167)S.stage.push(a);else if([79,156,178,181].includes(a.i))S.ed.push(a);else if(!permanent(a))S.bin.push(a)}
  pull(S.team,c);clean(c);
@@ -426,6 +464,25 @@ function* leave(c,how='dead'){
 }
 function clearShadows(c){S.ed.push(...c.sh);c.sh=[]}
 function takeAside(id){let c=(S.aside||[]).find(by(id));if(c)return pull(S.aside,c);return card(id)}
+function asideAll(ids){
+ for(let id of ids){
+  let found=false;
+  while(S.enc.some(by(id))){S.aside.push(pull(S.enc,S.enc.find(by(id))));found=true}
+  if(!found&&!S.aside.some(by(id)))S.aside.push(card(id));
+ }
+}
+function exhaustOneRingSolo(){
+ let r=oneRing();if(!r||r.t)return false;
+ r.t=true;note('The One Ring dilelahkan.');
+ for(let h of heroes().filter(x=>has(x,687))){threat(1);h.lustZeroW=true;note('Lust for the Ring! Ancaman +1 dan Tekad '+h.name+' menjadi 0 ronde ini.')}
+ return true
+}
+function reduceRingLifeSolo(n,why='Luka Morgul'){
+ if(typeof S.ringLife!=='number'||n<=0)return;
+ S.ringLife=Math.max(0,S.ringLife-n);
+ note(why+' · Nyawa Pembawa Cincin −'+n+' → '+S.ringLife+'/15.');
+ if(S.ringLife<=0)finish(false,'Nyawa Pembawa Cincin mencapai 0!')
+}
 function* exhaustCaveTorch(ct){
  if(!ct||ct.t)return;
  ct.t=true;note('Cave Torch dilelahkan.');fx('ready',ct);
@@ -444,7 +501,7 @@ function* searchEnc(pred,title,desc,withDiscard=true){
  pull(S.enc,c);pull(S.ed,c);shuffle(S.enc);return c
 }
 function* removeField(c){
- let active=S.loc===c,hadMathom=c.type==='Location'&&c.a.filter(by(286)).length,hadProv=c.type==='Location'&&c.a.some(by(316)),hadVigil=c.type==='Enemy'&&c.a.some(by(334)),origThreat=c.threat||0,capCards=c.captured?.splice(0)||[];clearShadows(c);
+ let active=S.loc===c,hadMathom=c.type==='Location'&&c.a.filter(by(286)).length,hadProv=c.type==='Location'&&c.a.some(by(316)),hadElfStone=c.type==='Location'&&c.a.some(by(597)),hadVigil=c.type==='Enemy'&&c.a.some(by(334)),origThreat=c.threat||0,origLocDmg=c.d||0,underFoes=c.underEnemies?.splice(0)||[],capCards=c.captured?.splice(0)||[];clearShadows(c);
  for(let a of [...c.a])yield* detach(a);
  if(active){cue('explore',c);S.loc=null}pull(S.stage,c);pull(S.fight,c);for(let o of S.stage)if(o.guard===c)o.guard=null;
  let backing=c.backing;clean(c);
@@ -459,6 +516,34 @@ function* removeField(c){
   for(let sd of [...S.stage.filter(by(513))]){sd.p+=2;if(sd.p>=sd.quest_points)yield* defeatSideQuest(sd)}
   if(S.q===378&&S.orcDeck?.length){let oc=S.orcDeck.shift();yield* revealed(oc,null)}
   if(S.q===387&&c.i===472)yield* check();
+  // MEC109 Location explored responses & forced triggers
+  if(c.i===608){let hc=hobbitHeroCount();if(hc)draw(hc)}
+  if(c.i===612)finish(true,'Bucklebury Ferry berhasil diseberangi! Kalian lolos dari kejaran Black Riders!');
+  if(c.i===649){for(let fe of [...S.fight])yield* removeField(fe);note('Banjir Sungai Bruinen menyapu seluruh musuh yang terlibat!')}
+  if(c.i===673&&origLocDmg>0){for(let m=0;m<origLocDmg&&S.team.length;m++){let t=yield* pick(c.name,'Sebarkan luka salju Caradhras ('+(m+1)+'/'+origLocDmg+').',S.team);if(t)yield* damage(t,1)}}
+  if(c.i===674)finish(true,'Gerbang Durin terbuka! Rombongan memasuki tambang Moria!');
+  if(c.i===675&&origLocDmg>0)yield* exhaust(origLocDmg,c.name);
+  if(c.i===676&&origLocDmg>0)threat(origLocDmg);
+  if(c.i===677&&origLocDmg>0){for(let m=0;m<origLocDmg&&S.hand.length;m++)S.bin.push(S.hand.splice(Math.floor(rand()*S.hand.length),1)[0])}
+  if(c.i===678&&origLocDmg>0){for(let m=0;m<origLocDmg;m++){let al=allies().find(x=>x.type==='Ally');if(al)yield* leave(al,'discard')}}
+  if(c.i===699){
+   let balrog=enemies().find(by(693)),sacPool=heroes().filter(h=>!h.ringBearer&&!has(h,743));
+   if(balrog&&sacPool.length&&(yield* yes('The Great Bridge','Korbankan 1 Pahlawan untuk melukai The Balrog sebesar ancaman awalnya dan menghapus Indestructible?','Korbankan Pahlawan'))){
+    let sh=yield* pick('You Cannot Pass!','Pilih Pahlawan yang menahan The Balrog di jembatan Khazad-dûm.',sacPool);
+    if(sh){let dmg=sh.threat_cost||10;yield* leave(sh,'dead');balrog.lostKeywords=true;note('The Balrog kehilangan Indestructible!');yield* damage(balrog,dmg)}
+   }
+  }
+  if(c.i===703&&S.enc.length){let top=S.enc.shift();if(top.type==='Location')S.stage.push(top);else S.ed.push(top)}
+  if(c.i===727){
+   let bPool=[...S.stage,...S.enc,...S.ed].filter(x=>x.category==='burden');
+   if(bPool.length){let rm=bPool[0];pull(S.stage,rm);pull(S.enc,rm);pull(S.ed,rm);(S.removedBurdens??=[]).push(rm.i);shuffle(S.enc);note('Seat of Seeing menyingkirkan beban '+rm.name+'!')}
+  }
+  if(c.i===729)yield* splash([...tired()],1);
+ }
+ if(underFoes.length)for(let uf of underFoes)S.stage.push(uf);
+ if(c.i===629){
+  let found=0;
+  while(found<1&&S.enc.length){let tc=S.enc.shift();if(tc.type==='Enemy'){found++;yield* engage(tc)}else S.ed.push(tc)}
  }
  if(c.type==='Location'&&!active&&c.i===504)threat(2);
  let sentVictory=false;
@@ -476,6 +561,7 @@ function* removeField(c){
  else if(c.i!==532)S.ed.push(c);
  }
  if(hadProv){heroes().forEach(h=>change(h,1,true));note('Ranger Provisions · Semua pahlawan mendapat +1 bekal!')}
+ if(hadElfStone&&active&&handAllies().length){let al=yield* pick('Elf-stone','Lokasi dijelajahi! Masukkan 1 sekutu dari tangan ke permainan gratis.',handAllies(),true);if(al)yield* enter(al,S.hand)}
  if(hadVigil&&origThreat){threat(-origThreat);note('Secret Vigil menurunkan ancaman sebesar '+origThreat+'!')}
  if(active)for(let cb of [...S.team.filter(by(341))]){pull(S.team,cb);clean(cb);S.deck.push(cb);note('Curious Brandybuck kembali ke bawah dek!')}
  if(hadMathom&&S.deck.length){for(let m=0;m<hadMathom;m++)if(yield* yes('Ancient Mathom','Lokasi selesai dijelajahi. Tarik 3 kartu?','Tarik 3 kartu'))draw(3)}

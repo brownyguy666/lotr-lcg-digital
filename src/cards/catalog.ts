@@ -1,4 +1,4 @@
-// @lotr/cards — Strict TypeScript Card Catalog & Hydration for MEC101–MEC108 (578 Cards + 14 Scenarios + 6 Starter Decks)
+// @lotr/cards — Strict TypeScript Card Catalog & Hydration for MEC101–MEC109 (753 Cards + 20 Scenarios + 8 Starter Decks)
 
 import {
   RawCardsDataset,
@@ -80,6 +80,7 @@ function parseKeywordsFromRaw(raw: RawJsonCard, numericId: number): {
   if (raw.guarded) kwSet.add('Guarded');
   if (raw.indestructible) kwSet.add('Indestructible');
   if (raw.surge) kwSet.add('Surge');
+  if (raw.peril) kwSet.add('Peril');
   if (typeof raw.doomed === 'number' && raw.doomed > 0) {
     kwSet.add('Doomed');
     kwValues['Doomed'] = raw.doomed;
@@ -91,6 +92,20 @@ function parseKeywordsFromRaw(raw: RawJsonCard, numericId: number): {
   if (typeof raw.capture_x === 'number' && raw.capture_x > 0) {
     kwSet.add('Capture');
     kwValues['Capture'] = raw.capture_x;
+  }
+  if (typeof raw.hide_x === 'number' && raw.hide_x > 0) {
+    kwSet.add('Hide');
+    kwValues['Hide'] = raw.hide_x;
+  }
+  if (typeof raw.archery === 'number' && raw.archery > 0) {
+    kwSet.add('Archery');
+    kwValues['Archery'] = raw.archery;
+  } else if (raw.archery === 'X') {
+    kwSet.add('Archery');
+  }
+  if (typeof raw.toughness === 'number' && raw.toughness > 0) {
+    kwSet.add('Toughness');
+    kwValues['Toughness'] = raw.toughness;
   }
   if (typeof raw.secrecy === 'number') {
     kwSet.add('Secrecy');
@@ -124,6 +139,23 @@ function parseKeywordsFromRaw(raw: RawJsonCard, numericId: number): {
   if (timeMatch && timeMatch[1] !== undefined) {
     kwSet.add('Time');
     kwValues['Time'] = Number(timeMatch[1]);
+  }
+  const hideMatch = /\bHide\s+(\d+)/i.exec(rawKwText);
+  if (hideMatch && hideMatch[1] !== undefined) {
+    kwSet.add('Hide');
+    kwValues['Hide'] = Number(hideMatch[1]);
+  }
+  const archeryMatch = /\bArchery\s+(\d+|X)/i.exec(rawKwText);
+  if (archeryMatch && archeryMatch[1] !== undefined) {
+    kwSet.add('Archery');
+    if (archeryMatch[1].toUpperCase() !== 'X') {
+      kwValues['Archery'] = Number(archeryMatch[1]);
+    }
+  }
+  const toughnessMatch = /\bToughness\s+(\d+)/i.exec(rawKwText);
+  if (toughnessMatch && toughnessMatch[1] !== undefined) {
+    kwSet.add('Toughness');
+    kwValues['Toughness'] = Number(toughnessMatch[1]);
   }
 
   return { keywords: [...kwSet], keywordValues: kwValues };

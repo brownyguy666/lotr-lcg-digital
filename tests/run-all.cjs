@@ -20,6 +20,7 @@ const SUITES = {
     'tests/packs/test-mirkwood5.cjs',
     'tests/packs/test-mec107.cjs',
     'tests/packs/test-mec108.cjs',
+    'tests/packs/test-mec109.cjs',
   ],
   client: [
     'tests/client/test8.cjs',

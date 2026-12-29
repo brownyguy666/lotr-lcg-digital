@@ -9,7 +9,8 @@ export type ContentPackId =
   | 'mec105'
   | 'mec106'
   | 'mec107'
-  | 'mec108';
+  | 'mec108'
+  | 'mec109';
 
 export interface RawCardSourceText {
   readonly number?: string | number;
@@ -44,6 +45,9 @@ export interface RawContentCardRecord {
   readonly victory_points?: number | null;
   readonly time_x?: number;
   readonly capture_x?: number;
+  readonly hide_x?: number;
+  readonly archery?: number | 'X';
+  readonly toughness?: number;
   readonly secrecy?: number;
   readonly copies?: number;
   readonly traits?: readonly string[];
@@ -60,6 +64,7 @@ export interface RawContentCardRecord {
   readonly guarded?: boolean;
   readonly indestructible?: boolean;
   readonly permanent?: boolean;
+  readonly peril?: boolean;
   readonly clue?: boolean;
   readonly surge?: boolean;
   readonly doomed?: number;

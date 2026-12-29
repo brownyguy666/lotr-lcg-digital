@@ -563,6 +563,26 @@
       waterMesh.visible = false;
       motes.material.color.setHex(t[10]);
       moteDriftX = t[11];
+    } else if (sc >= 14 && sc <= 19) {
+      // The Fellowship of the Ring Saga (MEC109) — Shire, Weathertop, Bruinen, Hollin, Moria, Amon Hen
+      const sagaThemes = {
+        14: [0x091a10, 0x0e2617, 21, 0x9ec997, 1.06, 0xfff0c4, 1.96, 0x7be6a2, 1.0, 0,   0xffe894, 0.12, false],
+        15: [0x0c0817, 0x150e26, 29, 0x7f709c, 0.84, 0xd9c8ff, 1.44, 0x9b4dff, 1.25, 2.5, 0xd49eff, 0.28, false],
+        16: [0x071d2b, 0x0c293b, 22, 0x96cce3, 1.10, 0xfff0cf, 1.98, 0x52d8ff, 1.22, 0,   0xc4f2ff, 0.65, true],
+        17: [0x081622, 0x0e2233, 27, 0x86abc4, 0.92, 0xdff0ff, 1.66, 0x4fd4e8, 1.18, 1.4, 0xb8eeff, 0.45, false],
+        18: [0x140604, 0x1f0906, 32, 0x945a49, 0.78, 0xffba8c, 1.42, 0xff451a, 1.38, 3.6, 0xff7b38, 0.15, false],
+        19: [0x081c22, 0x0d2830, 22, 0x94c2b8, 1.05, 0xfff0c8, 1.94, 0x62dec8, 1.10, 0,   0xd6ffcf, 0.38, true]
+      };
+      const t = sagaThemes[sc] || sagaThemes[14];
+      scene.background = new THREE.Color(t[0]);
+      scene.fog = new THREE.FogExp2(t[1], t[2] / 1000);
+      ambientLight.color.setHex(t[3]); ambientLight.intensity = t[4];
+      keyLight.color.setHex(t[5]); keyLight.intensity = t[6];
+      rimLight.color.setHex(t[7]); rimLight.intensity = t[8];
+      torchA.intensity = t[9]; torchB.intensity = t[9];
+      waterMesh.visible = !!t[12];
+      motes.material.color.setHex(t[10]);
+      moteDriftX = t[11];
     } else {
       // Passage Through Mirkwood — Moonlit Emerald Forest Clearing
       scene.background = new THREE.Color(0x051218);

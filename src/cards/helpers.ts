@@ -1,7 +1,7 @@
 // Engine V2 — Pure Stateless Board Query Helpers for Declarative Card Modules (`src/cards/`)
 // Zero module-level Maps or global state; reads strictly from `CardLayerContext` (`ctx.l2`, `ctx.registry`, `ctx.state`).
 
-import { getAttachmentsOf } from '../engine/state';
+import { getAttachmentsOf, isEntityInPlay } from '../engine/state';
 import { CardEntity, CardLayerContext, EntityId, GameState, SeatId } from '../engine/types';
 import { numericIndexFromCode } from './catalog';
 
@@ -44,6 +44,28 @@ const QUEST_STAGE_NUMBER_BY_INDEX: Readonly<Record<number, number>> = {
   395: 1,
   396: 2,
   397: 3,
+  605: 1,
+  606: 2,
+  607: 3,
+  626: 1,
+  627: 2,
+  628: 3,
+  645: 1,
+  646: 2,
+  664: 1,
+  665: 2,
+  666: 3,
+  667: 4,
+  689: 1,
+  690: 2,
+  691: 3,
+  714: 1,
+  715: 2,
+  716: 3,
+  717: 3,
+  718: 3,
+  719: 3,
+  720: 4,
 };
 
 export function cardIdx(entity: CardEntity): number {
@@ -105,4 +127,36 @@ export function sharesTraitWithVictoryDisplayViaL2(
     }
     return false;
   });
+}
+
+/** Counts in-play `Hobbit` heroes controlled by `seat` using pure Layer-2 snapshots. */
+export function countControlledHobbitHeroesViaL2(
+  ctx: CardLayerContext,
+  seat: SeatId | null
+): number {
+  if (seat === null) return 0;
+  let count = 0;
+  for (const e of Object.values(ctx.state.entities)) {
+    if (!isEntityInPlay(e) || e.controller !== seat) continue;
+    const snap = ctx.l2(e);
+    if (snap.effectiveType === 'Hero' && snap.traits.has('Hobbit')) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+/** Checks whether `enemyId`'s printed engagement cost exceeds `seat`'s threat. */
+export function isEnemyHigherEngagementThanThreat(
+  ctx: CardLayerContext,
+  enemyId: EntityId | null,
+  seat: SeatId | null
+): boolean {
+  if (enemyId === null) return false;
+  const enemy = ctx.state.entities[enemyId];
+  if (!enemy) return false;
+  const def = ctx.registry.getCard(enemy.code);
+  const eng = def?.engagementCost;
+  if (typeof eng !== 'number') return false;
+  return eng > getSeatThreat(ctx.state, seat);
 }

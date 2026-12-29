@@ -28,7 +28,7 @@ assert.equal(catalog.registry.size, data.cards.length, 'All cards hydrated into 
 assert.ok(catalog.registry.size >= 578, 'At least 578 cards (Core + MEC102–MEC108)');
 assert.equal(catalog.scenarios.length, Object.keys(data.meta.encounter_decks).length, 'All installed scenarios registered');
 assert.ok(catalog.scenarios.length >= 14, 'At least 14 installed scenarios');
-assert.equal(catalog.starterDecks.length, 6, 'All 6 official Starter/Recommended decks registered');
+assert.ok(catalog.starterDecks.length >= 6, 'At least 6 official Starter/Recommended decks registered');
 assert.deepEqual(catalog.campaign.modes.mirkwood5, [0, 1, 2, 3, 4], '5-chapter Mirkwood Paths registered');
 
 for (let i = 0; i < data.cards.length; i++) {

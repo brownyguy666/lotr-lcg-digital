@@ -1,7 +1,7 @@
 {
   "set": "The Lord of the Rings: The Card Game, Revised Core Set (2022), MEC101",
   "total_cards": 313,
-  "unique_cards": 138,
+  "unique_cards": 753,
   "source_file": "lotr-lcg-revised-core-set-kartu-lengkap.md",
   "sources": [
     "https://www.hallofbeorn.com/LotR?CardSet=Revised+Core+Set&Sort=Set_Number",
@@ -143,6 +143,57 @@
       ],
       "copies_normal": 37,
       "pack": "mec108"
+    },
+    "A Shadow of the Past": {
+      "sets": [
+        "A Shadow of the Past",
+        "Hunted",
+        "The Ring",
+        "The Black Riders"
+      ],
+      "copies_normal": 37,
+      "pack": "mec109"
+    },
+    "A Knife in the Dark": {
+      "sets": [
+        "A Knife in the Dark",
+        "Hunted",
+        "The Ring",
+        "The Nazgûl"
+      ],
+      "copies_normal": 36,
+      "pack": "mec109"
+    },
+    "Flight to the Ford": {
+      "sets": [
+        "Flight to the Ford",
+        "Hunted",
+        "The Black Riders",
+        "The Nazgûl"
+      ],
+      "copies_normal": 38,
+      "pack": "mec109"
+    },
+    "The Ring Goes South": {
+      "sets": [
+        "The Ring Goes South"
+      ],
+      "copies_normal": 38,
+      "pack": "mec109"
+    },
+    "Journey in the Dark": {
+      "sets": [
+        "Journey in the Dark"
+      ],
+      "copies_normal": 38,
+      "pack": "mec109"
+    },
+    "Breaking of the Fellowship": {
+      "sets": [
+        "Breaking of the Fellowship"
+      ],
+      "copies_normal": 38,
+      "pack": "mec109"
     }
   },
   "validated": "2026-12-21 terhadap RingsDB dan Hall of Beorn; lihat lotr-lcg-revised-core-set-validasi.md",
@@ -517,6 +568,134 @@
         67,
         354,
         376
+      ]
+    },
+    {
+      "id": "mec109",
+      "deckKey": "mec109_hobbits",
+      "name": "Stealth and Steadfastness",
+      "desc": "Sinergi Hobbit berancaman rendah & penyergapan musuh berambang tinggi (Sam · Merry · Pippin)",
+      "sphere": "Leadership · Tactics · Lore",
+      "heroes": [
+        580,
+        581,
+        583
+      ],
+      "list": [
+        585,
+        585,
+        585,
+        588,
+        588,
+        13,
+        13,
+        42,
+        42,
+        45,
+        45,
+        28,
+        28,
+        28,
+        29,
+        29,
+        31,
+        31,
+        72,
+        72,
+        72,
+        587,
+        587,
+        587,
+        590,
+        590,
+        590,
+        597,
+        597,
+        597,
+        19,
+        20,
+        56,
+        591,
+        591,
+        603,
+        603,
+        603,
+        21,
+        21,
+        22,
+        22,
+        24,
+        24,
+        24,
+        48,
+        48,
+        48,
+        49,
+        49
+      ]
+    },
+    {
+      "id": "mec109",
+      "deckKey": "mec109_gandalf",
+      "name": "Wisdom and Wizardry",
+      "desc": "Sihir Istari bermain dari kartu teratas dek & pipa penyihir (Gandalf · Théodred · Éowyn)",
+      "sphere": "Neutral · Leadership · Spirit",
+      "heroes": [
+        584,
+        1,
+        6
+      ],
+      "list": [
+        586,
+        586,
+        586,
+        592,
+        592,
+        592,
+        13,
+        15,
+        15,
+        15,
+        57,
+        57,
+        57,
+        59,
+        59,
+        59,
+        599,
+        599,
+        599,
+        600,
+        600,
+        600,
+        602,
+        602,
+        19,
+        19,
+        20,
+        71,
+        71,
+        71,
+        601,
+        601,
+        601,
+        21,
+        22,
+        25,
+        25,
+        26,
+        60,
+        62,
+        62,
+        62,
+        64,
+        64,
+        64,
+        65,
+        65,
+        65,
+        67,
+        67
       ]
     }
   ]

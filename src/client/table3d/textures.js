@@ -36,9 +36,9 @@
 
   function baseArenaSc(sc) {
     if (arenaUrls.has(sc)) return sc;
-    if (sc === 3 || sc === 5) return 0;
-    if (sc === 6 || sc === 8 || sc === 10) return 1;
-    if (sc === 4 || sc === 7 || sc === 9 || sc >= 11) return 2;
+    if (sc === 3 || sc === 5 || sc === 14) return 0;
+    if (sc === 6 || sc === 8 || sc === 10 || sc === 16 || sc === 17 || sc === 19) return 1;
+    if (sc === 4 || sc === 7 || sc === 9 || (sc >= 11 && sc <= 13) || sc === 15 || sc === 18) return 2;
     return sc >= 0 && sc <= 2 ? sc : 0;
   }
 

@@ -1,4 +1,4 @@
-# The Lord of the Rings · The Card Game Digital · v1.4
+# The Lord of the Rings · The Card Game Digital · v1.5
 
 Adaptasi digital berbahasa Indonesia untuk **The Lord of the Rings: The Card Game (Revised Edition)** yang mendukung **1–4 pemain** (Solo, Kooperatif lokal bergantian, Kooperatif Online lintas perangkat, dan Mode Penonton), dilengkapi **meja 3D interaktif berbasis Three.js**, **32 berkas audio offline**, **Penyusun Dek**, **Hall of Fame & Pencapaian**, serta **Sistem Toggle Ekspansi modular (`MEC101–MEC115`)**.
 
@@ -8,20 +8,20 @@ Adaptasi digital berbahasa Indonesia untuk **The Lord of the Rings: The Card Gam
 
 ---
 
-## Status Konten Terpasang (v1.4)
+## Status Konten Terpasang (v1.5)
 
 | Kategori | Jumlah Saat Ini | Cakupan Paket Aktif |
 | :--- | :---: | :--- |
-| **Total Kartu Unik** | **578 kartu** | `MEC101` Core Set (138) + `MEC102` (51) + `MEC103–106` (112) + `MEC107` (75) + `MEC108` (201) + 1 Token |
-| **Hero Tersedia** | **37 Hero** | 12 Core + 17 Dek Starter (`MEC103–106`) + 8 *Angmar Awakened* (`MEC107`) |
-| **Dek Starter & Rekomendasi Resmi** | **6 Dek (50 kartu)** | *Dwarves of Durin*, *Elves of Lórien*, *Defenders of Gondor*, *Riders of Rohan*, *Dúnedain Rangers*, *Elves of Rivendell* |
-| **Skenario & Arena 3D** | **14 Skenario** | 3 Core + 2 *The Dark of Mirkwood* (`MEC102`) + **9 *Angmar Awakened* (`MEC108`)** |
-| **Mode Kampanye** | **4 Mode** | **Angmar Awakened 9 Bab (`MEC108`)**, **Mirkwood Paths 5 Bab**, Kampanye Core 3 Bab, & Mini-Kampanye 2 Bab |
-| **Audio & Visual** | **32 MP3 + 3D Three.js** | 5 BGM orkestra, 3 ambience, 24 SFX Web Audio, tema arena 3D Utara/Angmar, VFX boss, serta mode 2D klasik |
+| **Total Kartu Unik** | **753 kartu** | `MEC101` Core Set (138) + `MEC102` (51) + `MEC103–106` (112) + `MEC107` (75) + `MEC108` (201) + **`MEC109` (175)** + 1 Token |
+| **Hero Tersedia** | **44 Hero** | 12 Core + 17 Dek Starter (`MEC103–106`) + 8 *Angmar Awakened* (`MEC107`) + **7 *The Fellowship of the Ring* (`MEC109`, termasuk 2 versi Frodo Ring-bearer & Gandalf Neutral)** |
+| **Dek Starter & Rekomendasi Resmi** | **8 Dek (50 kartu)** | *Dwarves of Durin*, *Elves of Lórien*, *Defenders of Gondor*, *Riders of Rohan*, *Dúnedain Rangers*, *Elves of Rivendell*, ***Stealth and Steadfastness***, ***Wisdom and Wizardry*** |
+| **Skenario & Arena 3D** | **20 Skenario** | 3 Core + 2 *The Dark of Mirkwood* (`MEC102`) + 9 *Angmar Awakened* (`MEC108`) + **6 *The Fellowship of the Ring* Saga (`MEC109`)** |
+| **Mode Kampanye** | **5 Mode** | **Saga *The Fellowship of the Ring* 6 Bab (`MEC109`)**, **Angmar Awakened 9 Bab (`MEC108`)**, **Mirkwood Paths 5 Bab**, Kampanye Core 3 Bab, & Mini-Kampanye 2 Bab |
+| **Audio & Visual** | **32 MP3 + 3D Three.js** | 5 BGM orkestra, 3 ambience, 24 SFX Web Audio, tema arena 3D Mirkwood/Angmar/Shire/Weathertop/Moria/Amon Hen, VFX boss, serta mode 2D klasik |
 
 ---
 
-## Riwayat Progres Pengembangan (`v0.8` → `v1.4`)
+## Riwayat Progres Pengembangan (`v0.8` → `v1.5`)
 
 ### `v0.8 – v0.9` · Fondasi Mesin Aturan Core Set (`MEC101`)
 - Mesin aturan deterministik penuh (7 fase resmi, jendela aksi Ringkas/Rinci, PRNG deterministik, simpan/muat berbasis riwayat pilihan, dan latihan terpandu 1 ronde).
@@ -83,30 +83,33 @@ Fondasi arsitektur full-otomasi untuk skala penuh **1.193 kartu unik (`MEC101–
 - **Implementasi Penuh 7 `FrameworkStepOp` Interaktif (`scheduler.ts` & `pipeline.ts`)**:
   - *Planning* (mainkan sekutu, perlengkapan + pemilihan sasaran, *side quest*, & event), *Quest* (pemilihan *Active Side Quest* `Willpower/Battle/Siege` + komitmen karakter per kursi), *Travel* (+ `travelCost`), *Optional Engage* (mendukung bonus *Halbarad*), serta *Combat* lengkap (*Deal Shadow Cards*, pembela **`Sentinel`** lintas kursi, pembukaan *Shadow* — termasuk konversi otomatis ke **Undefended** bila pembela gugur karena efek *Shadow* — dan serangan balik koperatif **`Ranged`** lintas kursi).
 
-### `v1.4` · *Angmar Awakened Campaign Expansion* (`MEC108`) ← **Versi Saat Ini**
-- **201 Kartu Baru (`#377–#577`, Total 578 Kartu)**: Seluruh 15 set pertemuan Utara + 21 kartu Quest + 39 kartu Kampanye/Boon/Burden resmi (*Iârion*, *Amarthiúl* Objective-Ally, *Thaurdir* dua sisi, *Daechanar*, *Reanimated Dead*, *Daybreak/Nightfall*, *Clue*, dll.).
-- **9 Skenario Epik Solo & Kooperatif 2–4P (`sc = 5..13`)**:
-  1. *Intruders in Chetwood* (`Iârion X/X/X/4`, *Encounter Side Quests*)
-  2. *The Weather Hills* (*Orc Deck*, *Hunting the Orcs* → *Savage Counter-attack*)
-  3. *Deadmen's Dike* (*Undead*, *Thaurdir* `Indestructible` di 0 HP)
-  4. *The Wastes of Eriador* (Siklus Siang/Malam *Daybreak* ↔ *Nightfall*, *Pack Leader*)
-  5. *Escape from Mount Gram* (Penawanan hero & kartu `Capture X` + penyelamatan tawanan)
-  6. *Across the Ettenmoors* (Lokasi `Safe`, *Guarded*, badai *Weather*)
-  7. *The Treachery of Rhudaur* (3 Side Quest investigasi + hitungan mundur `Time 5` + koleksi *Clue*)
-  8. *The Battle of Carn Dûm* (`Battle` quest + *Thaurdir* *Captain* ↔ *Champion* + lepas `Indestructible` di ≥15 kemajuan)
-  9. *The Dread Realm* (*Reanimated Dead* `2/2/2/2` + perisai *Sorcery* *Daechanar* + pelarian Tahap 3)
-- **Kampanye *Angmar Awakened* 9 Bab (`angmar9`)**: Terusannya penuh dari Bab 1 (*Chetwood*) hingga Bab 9 (*Dread Realm*), ganti hero bebas penalti di jeda Bab 4 (*Eriador*) & Bab 8 (*Carn Dûm*), kunci resmi Hero *Amarthiúl (`#302`)* hingga Bab 8, serta katalog Engine V2 (`src/cards/mec108.ts`), 9 atmosfer arena 3D Utara/Angmar (`stage3d.js`), & 4 pencapaian baru di Hall of Fame (`chronicle.js`).
+### `v1.4` · *Angmar Awakened Campaign Expansion* (`MEC108`) & Modular 4-Layer Headless Refactor
+- **201 Kartu Baru (`#377–#577`) & 9 Skenario Epik (`sc = 5..13`)**: *Intruders in Chetwood* s.d. *The Dread Realm*, lengkap dengan *Time X*, *Orc Deck*, siklus *Daybreak/Nightfall*, *Capture X*, lokasi *Safe*, *Clue*, *Thaurdir* dua sisi, *Reanimated Dead*, & **Kampanye 9 Bab `angmar9`**.
+- **Modular 4-Layer Headless Architecture (`client → cards → engine → content`)**: Pemisahan penuh dataset per ekspansi (`src/content/packs/`), mesin aturan 100% *headless* (`src/engine/`), *reusable ability builders* (`src/cards/dsl/abilities.ts`), *Pure View Mirror* (`src/client/`), serta penjaga otomatis `tests/architecture.guard.cjs`.
+
+### `v1.5` · *The Fellowship of the Ring* Saga Expansion (`MEC109`) ← **Versi Saat Ini**
+- **175 Kartu Baru (`#578–#752`, Total 753 Kartu)** & **2 Dek Starter Resmi 50 Kartu** (*Stealth and Steadfastness* & *Wisdom and Wizardry*):
+  - **7 Hero Baru**: *Frodo Baggins* (2 versi `Fellowship` *Ring-bearer*), *Sam Gamgee* (`Leadership`), *Merry* (`Tactics`), *Fatty Bolger* (`Spirit`), *Pippin* (`Lore`), dan *Gandalf* (`Neutral` — bermain dengan kartu teratas dek terbuka 1× per fase memakai ikon ke-4 bidang bekal!).
+  - **19 Kartu Pemain Baru + *The One Ring (`#743`)***: *Bill the Pony*, *Galadriel* (Ally), *Hobbit Cloak*, *Boromir* (Ally), *Farmer Maggot*, *Dagger of Westernesse*, *Halfling Determination*, *Bilbo Baggins*, *Hobbit Pipe*, *Smoke Rings*, *Barliman Butterbur*, *Elrond* (Ally), *Elf-stone*, *Take No Notice*, *Gandalf's Staff*, *Wizard Pipe*, *Flame of Anor*, *Fellowship of the Ring*, & *Frodo's Intuition*.
+- **Mekanik Inti Saga & 6 Skenario Novel (`sc = 14..19`)** (Solo & Kooperatif 2–4P):
+  1. *A Shadow of the Past* (*Bag End* → *Bucklebury Ferry*, uji **`Hide X`** melawan *Black Riders*)
+  2. *A Knife in the Dark* (*The Prancing Pony*, *Bill Ferny*, & kepungan *The Witch-king* + para *Nazgûl* di puncak *Weathertop*)
+  3. *Flight to the Ford* (*An Evil Wound* & hitungan mundur **Nyawa Pembawa Cincin 15**, *Burden Deck*, *The Last Bridge*, & banjir *Ford of Bruinen*)
+  4. *The Ring Goes South* (*The Council of Elrond*, badai salju *Redhorn Pass*, penyelamatan Frodo dari *Watcher in the Water*, & *Doors of Durin*)
+  5. *Journey in the Dark* (Hitungan mundur *Doom, Doom, Doom* → ***The Balrog*** & pengorbanan pahlawan di *The Great Bridge* Khazad-dûm untuk menghapus `Indestructible`)
+  6. *Breaking of the Fellowship* (*The Argonath*, **`Archery X`**, **`Toughness X`**, perpecahan rombongan ke Tahap 3 Amon Hen, *Frodo's Choice*, & *Parth Galen*)
+- **Kampanye Saga 6 Bab (`fellowship6`)**: Bantuan & beban resmi (*Mr. Underhill*, *Gildor Inglorion*, 4 Gelar Permanen Bree, pertukaran hero bebas penalti & 4 Pusaka Rivendell *Sting/Mithril Shirt/Glamdring/Andúril*, beban Moria, & 4 Hadiah Galadriel), 6 atmosfer arena 3D Saga, serta 4 pencapaian baru di Hall of Fame.
 
 ---
 
-## Roadmap Pengembangan Selanjutnya (`v1.5` → `v2.5`)
+## Roadmap Pengembangan Selanjutnya (`v1.6` → `v2.5`)
 
 Seluruh 15 buku aturan resmi dan daftar kartu `MEC101–MEC115` telah terklasifikasi di katalog ekspansi dan siap dikembangkan secara berurutan:
 
 | Versi | Kode | Ekspansi / Fokus | Sorotan Fitur & Mekanik Utama | Status |
 | :---: | :---: | :--- | :--- | :---: |
-| **`v1.5`** | `MEC109` | **The Fellowship of the Ring (Saga 1)** | 6 skenario novel (*A Shadow of the Past* s.d. *Breaking of the Fellowship*), 6 Hero Hobbit/Fellowship, mekanik *The One Ring* & *Baggins/Fellowship Sphere* | 🔨 Berikutnya |
-| **`v1.6`** | `MEC110` | **Dream-chaser Hero Expansion** | 8 Hero baru (*Círdan*, *Denethor*, *Na’asiyah*, *Glorfindel*, dll.) & kartu pelaut/Noldor Grey Havens | 📋 Direncanakan |
+| **`v1.5`** | `MEC109` | **The Fellowship of the Ring (Saga 1)** | 6 skenario novel (*A Shadow of the Past* s.d. *Breaking of the Fellowship*), 7 Hero Hobbit/Fellowship/Gandalf, *The One Ring*, *Hide X*, *Archery X*, *Toughness X*, & Kampanye Saga 6 Bab | ✅ Terpasang |
+| **`v1.6`** | `MEC110` | **Dream-chaser Hero Expansion** | 8 Hero baru (*Círdan*, *Denethor*, *Na’asiyah*, *Glorfindel*, dll.) & kartu pelaut/Noldor Grey Havens | 🔨 Berikutnya |
 | **`v1.7`** | `MEC111` | **Dream-chaser Campaign Expansion** | 9 skenario pelayaran samudra, *Ship-Objective*, navigasi *Sailing Tests*, & Kampanye 9 Bab | 📋 Direncanakan |
 | **`v1.8`** | `MEC112` | **The Two Towers (Saga 2)** | 6 skenario (*Helm’s Deep*, *Isengard*, *Shelob’s Lair*, dll.), Hero Ent/Rohan/Gondor, & lanjutan Kampanye Saga | 📋 Direncanakan |
 | **`v1.9`** | `MEC113` | **The Return of the King (Saga 3)** | 6 skenario penutup (*Pelennor Fields*, *Mount Doom*, dll.), Hero legendaris, & penutupan Kampanye Trilogi Saga | 📋 Direncanakan |
@@ -133,9 +136,9 @@ Buka `http://127.0.0.1:5197/`. Jalankan kembali `npm run build` setiap kali meng
 
 Detail lengkap aturan lapisan dan cara menambahkan ekspansi baru ada di [ARCHITECTURE.md](ARCHITECTURE.md):
 
-- `src/content/` — **Data Kartu & Skenario Terisolasi per Ekspansi**: `meta.json`, `packs/mec101.json` s.d. `mec108.json` (578 kartu, 14 skenario, 6 dek starter), `schema.ts`, & `loader.cjs`.
+- `src/content/` — **Data Kartu & Skenario Terisolasi per Ekspansi**: `meta.json`, `packs/mec101.json` s.d. `mec109.json` (753 kartu, 20 skenario, 8 dek starter), `schema.ts`, & `loader.cjs`.
 - `src/engine/` — **100% Headless Rules Engine (Nol Ketergantungan UI)**: `types.ts`, `state.ts`, `layers.ts`, `scheduler.ts`, `dsl.ts`, `pipeline/` (`resources`, `legality`, `triggers`, `mutations`, `runner`, `decisions`), serta `runtime/` (`deck-builder`, `shared-rules`, `solo-game`, `coop-game`).
-- `src/cards/` — **Reusable Ability DSL & Skrip Ekspansi**: `dsl/abilities.ts`, `catalog.ts`, `helpers.ts`, `scenarios.ts`, `bridge.ts`, dan modul per-ekspansi (`mec101.ts` s.d. `mec108.ts`).
+- `src/cards/` — **Reusable Ability DSL & Skrip Ekspansi**: `dsl/abilities.ts`, `catalog.ts`, `helpers.ts`, `scenarios.ts`, `bridge.ts`, dan modul per-ekspansi (`mec101.ts` s.d. `mec109.ts`).
 - `src/client/` — **Pure View Mirror (2D + 3D + Audio + Online)**:
   - `styles/` — 9 stylesheet berlapis (`base.css`, `stage3d.css`, dll.)
   - `views/` — Menu Utama (`hub.js`), Hall of Fame (`chronicle.js`), Manajer Ekspansi (`expansions.js`), ikon (`art.js`), & pintasan (`release.js`)

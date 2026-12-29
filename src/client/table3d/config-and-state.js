@@ -47,7 +47,13 @@ const Stage3D = (() => {
     501: { color: 0x8f3dff, label: '💀 Thaurdir · Rhudaur', accent: '#d8b5ff', shake: 0.27 },
     515: { color: 0xb030ff, label: '👑 Thaurdir · Captain', accent: '#e6b8ff', shake: 0.28 },
     407: { color: 0xff2b55, label: '🔥 Thaurdir · Champion', accent: '#ff9eb2', shake: 0.30 },
-    527: { color: 0x7a1cff, label: '👁 Daechanar', accent: '#d9a8ff', shake: 0.30 }
+    527: { color: 0x7a1cff, label: '👁 Daechanar', accent: '#d9a8ff', shake: 0.30 },
+    616: { color: 0x7d3bff, label: '🐎 Black Rider', accent: '#d5b8ff', shake: 0.25 },
+    668: { color: 0x2bd9c4, label: '🐙 Watcher in the Water', accent: '#9effef', shake: 0.29 },
+    693: { color: 0xff3b14, label: '🔥 The Balrog of Moria', accent: '#ffb38a', shake: 0.34 },
+    694: { color: 0xff6b2e, label: '⚔ Orc-chieftain', accent: '#ffb899', shake: 0.23 },
+    722: { color: 0xd93829, label: '🛡 Uruk-hai Captain', accent: '#ffa69e', shake: 0.24 },
+    744: { color: 0x9e2bff, label: '👑 The Witch-king', accent: '#e4b5ff', shake: 0.31 }
   };
   const RELIC_CONFIG = {
     19:  { color: 0xffd766, label: '✦ Steward of Gondor', accent: '#fff0b3' },
@@ -70,7 +76,15 @@ const Stage3D = (() => {
     540: { color: 0x88e6ff, label: '✦ Ranger of the North', accent: '#d1f6ff' },
     565: { color: 0xffcc66, label: '⚔ Troll-bane', accent: '#ffebba' },
     569: { color: 0x99d6ff, label: '🗡 Ancient Blade', accent: '#d6efff' },
-    575: { color: 0xff884d, label: '👑 Champion of Arnor', accent: '#ffd4bd' }
+    575: { color: 0xff884d, label: '👑 Champion of Arnor', accent: '#ffd4bd' },
+    599: { color: 0xffe699, label: "✦ Gandalf's Staff", accent: '#fff5cc' },
+    602: { color: 0xffd266, label: '💍 Fellowship of the Ring', accent: '#ffefb8' },
+    683: { color: 0x80e8ff, label: '🗡 Sting', accent: '#d1f7ff' },
+    684: { color: 0xd4f2ff, label: '🛡 Mithril Shirt', accent: '#f0fbff' },
+    685: { color: 0x99d4ff, label: '⚔ Glamdring', accent: '#dcefff' },
+    686: { color: 0xffe07d, label: '👑 Andúril', accent: '#fff4c7' },
+    737: { color: 0xb8f7ff, label: '🌟 Phial of Galadriel', accent: '#e8fdff' },
+    743: { color: 0xffb81c, label: '💍 The One Ring', accent: '#ffe694' }
   };
   const ICONIC_EVENTS = { 48: 'feint', 64: 'testofwill', 24: 'sneak', 40: 'search', 41: 'hospitality' };
 
@@ -84,7 +98,9 @@ const Stage3D = (() => {
   const realmNames = [
     'Hutan Mirkwood', 'Sungai Anduin', 'Benteng Dol Guldur', 'Reruntuhan Sumpah · Mirkwood', 'Gua Nibin-dûm',
     'Hutan Chetwood', 'Bukit Weather Hills', 'Reruntuhan Fornost · Deadmen’s Dike', 'Gurun Eriador',
-    'Penjara Mount Gram', 'Pegunungan Ettenmoors', 'Reruntuhan Rhudaur', 'Medan Perang Carn Dûm', 'Alam Kegelapan · Dread Realm'
+    'Penjara Mount Gram', 'Pegunungan Ettenmoors', 'Reruntuhan Rhudaur', 'Medan Perang Carn Dûm', 'Alam Kegelapan · Dread Realm',
+    'Shire · Bag End & Buckland', 'Bree & Puncak Weathertop', 'Arungan Ford of Bruinen',
+    'Hollin & Gerbang Durin', 'Tambang Gelap Moria', 'Sungai Agung & Amon Hen'
   ];
   const locationFxMap = {
     76:  { name: 'Great Forest Web', tag: 'Jaring Raksasa', fog: 0x08171c, fogD: 0.025, amb: 0x80a6ab, ambI: 0.9, key: 0xdff5ff, keyI: 1.55, rim: 0x7ef2ff, rimI: 1.15, mote: 0xd8f8ff, fx: 'web', tint: 0x8be8ff, tintOp: 0.14, drift: 0 },
@@ -111,7 +127,15 @@ const Stage3D = (() => {
     172: { name: 'Branching Paths', tag: 'Simpang Gua', fog: 0x07131a, fogD: 0.032, amb: 0x5f8599, ambI: 0.75, key: 0xb5dcf0, keyI: 1.2, rim: 0x4ae0b8, rimI: 1.1, mote: 0x7affdc, fx: 'wisp', tint: 0x288c7a, tintOp: 0.16, drift: 0.15 },
     173: { name: 'Collapsed Mine', tag: 'Tambang Runtuh', fog: 0x140e0a, fogD: 0.033, amb: 0x8c7561, ambI: 0.76, key: 0xe6c8a8, keyI: 1.25, rim: 0xe88940, rimI: 1.0, mote: 0xffb878, fx: 'dust', tint: 0xa66233, tintOp: 0.17, drift: 0.5 },
     174: { name: 'Goblin Dungeon', tag: 'Penjara Bawah Tanah', fog: 0x090812, fogD: 0.034, amb: 0x6b6085, ambI: 0.72, key: 0xc4b5e6, keyI: 1.15, rim: 0x9952ff, rimI: 1.15, mote: 0xb880ff, fx: 'necro', tint: 0x5e2ea6, tintOp: 0.18, drift: 0 },
-    175: { name: 'Crumbling Stairs', tag: 'Tangga Rapuh', fog: 0x0a131c, fogD: 0.03, amb: 0x70879e, ambI: 0.82, key: 0xd1e2f2, keyI: 1.32, rim: 0x66b8ff, rimI: 1.1, mote: 0xa3d4ff, fx: 'crag', tint: 0x3b78ad, tintOp: 0.15, drift: 0.2 }
+    175: { name: 'Crumbling Stairs', tag: 'Tangga Rapuh', fog: 0x0a131c, fogD: 0.03, amb: 0x70879e, ambI: 0.82, key: 0xd1e2f2, keyI: 1.32, rim: 0x66b8ff, rimI: 1.1, mote: 0xa3d4ff, fx: 'crag', tint: 0x3b78ad, tintOp: 0.15, drift: 0.2 },
+    608: { name: 'Bag End', tag: 'Perbukitan Shire', fog: 0x0d1f14, fogD: 0.018, amb: 0xa8cc98, ambI: 1.14, key: 0xfff0c2, keyI: 2.05, rim: 0x8ef0a8, rimI: 1.05, mote: 0xffe899, fx: 'road', tint: 0xffd670, tintOp: 0.13, drift: 0.1 },
+    612: { name: 'Bucklebury Ferry', tag: 'Feri Brandywine', fog: 0x081e29, fogD: 0.024, amb: 0x85b8cc, ambI: 1.0, key: 0xdcf4ff, keyI: 1.75, rim: 0x52dcff, rimI: 1.25, mote: 0xa8f0ff, fx: 'stream', tint: 0x33c4eb, tintOp: 0.16, drift: 0.45 },
+    630: { name: 'Weathertop', tag: 'Puncak Amon Sûl', fog: 0x11081c, fogD: 0.031, amb: 0x7c689c, ambI: 0.82, key: 0xd8c2ff, keyI: 1.35, rim: 0xa84dff, rimI: 1.3, mote: 0xd499ff, fx: 'necro', tint: 0x8233db, tintOp: 0.18, drift: 0.3 },
+    649: { name: 'Ford of Bruinen', tag: 'Banjir Bruinen', fog: 0x072433, fogD: 0.021, amb: 0x92d4eb, ambI: 1.15, key: 0xe6fbff, keyI: 2.1, rim: 0x45e3ff, rimI: 1.4, mote: 0x9ef7ff, fx: 'stream', tint: 0x2ecfff, tintOp: 0.19, drift: 0.8 },
+    673: { name: 'Redhorn Pass', tag: 'Badai Caradhras', fog: 0x101c29, fogD: 0.032, amb: 0x9eb8cf, ambI: 0.96, key: 0xeaf4ff, keyI: 1.7, rim: 0x80c8ff, rimI: 1.25, mote: 0xe8f6ff, fx: 'crag', tint: 0x7ab8eb, tintOp: 0.17, drift: 1.2 },
+    674: { name: 'Doors of Durin', tag: 'Gerbang Ithildin', fog: 0x061521, fogD: 0.028, amb: 0x72a6c4, ambI: 0.9, key: 0xcceeff, keyI: 1.55, rim: 0x4ee8ff, rimI: 1.35, mote: 0x99f2ff, fx: 'gate', tint: 0x3bc8eb, tintOp: 0.17, drift: 0.1 },
+    699: { name: 'The Great Bridge', tag: 'Jembatan Khazad-dûm', fog: 0x1c0704, fogD: 0.03, amb: 0xa65c47, ambI: 0.85, key: 0xffb380, keyI: 1.6, rim: 0xff4019, rimI: 1.45, mote: 0xff7733, fx: 'alarm', tint: 0xff3b14, tintOp: 0.22, drift: 0.2 },
+    728: { name: 'The Argonath', tag: 'Pilar Raja-Raja', fog: 0x08202e, fogD: 0.02, amb: 0x96c7db, ambI: 1.12, key: 0xfff2cf, keyI: 2.0, rim: 0x63d8ff, rimI: 1.25, mote: 0xc9f2ff, fx: 'gate', tint: 0x4ec4eb, tintOp: 0.15, drift: 0.5 }
   };
   const palettes = {
     Leadership: { top: '#885ca6', base: '#38214f', dark: '#160d22', accent: '#eccdff', glow: 0xc996ff },
@@ -119,6 +143,7 @@ const Stage3D = (() => {
     Spirit:     { top: '#356da8', base: '#143254', dark: '#081526', accent: '#b3deff', glow: 0x63c5ff },
     Lore:       { top: '#33835e', base: '#163f34', dark: '#081c17', accent: '#aef5c3', glow: 0x5ce09b },
     Neutral:    { top: '#8e8a79', base: '#3e4242', dark: '#171a1c', accent: '#fff0cc', glow: 0xe6d3a3 },
+    Fellowship: { top: '#b88728', base: '#4d3510', dark: '#1c1205', accent: '#ffec9e', glow: 0xffcf52 },
     red:        { top: '#9e382f', base: '#48181b', dark: '#1a0709', accent: '#ffad91', glow: 0xff5a36 },
     green:      { top: '#377355', base: '#19382e', dark: '#091814', accent: '#b7ecc7', glow: 0x6fd99c }
   };

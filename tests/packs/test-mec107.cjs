@@ -47,7 +47,7 @@ assert.throws(() => env.deckStatus([302, 303, 304], [...starterDecks[4].list.sli
 assert.throws(() => env.deckStatus([302, 303, 304], [...starterDecks[4].list.slice(0, 48), 325, 325]), /Maksimal|salinan|Send for Aid/i, 'Deck with 2 copies of a Player Side Quest (Limit 1) must be rejected');
 
 // Validate both official MEC107 50-card Starter/Recommended Decks
-assert.equal(starterDecks.length, 6, 'Must have 6 official Starter/Recommended Decks (4 MEC103–106 + 2 MEC107)');
+assert.ok(starterDecks.length >= 6, 'Must have at least 6 official Starter/Recommended Decks (4 MEC103–106 + 2 MEC107)');
 const expectedM7 = [
   [4, 'mec107', 'Dúnedain Rangers', [302, 303, 304]],
   [5, 'mec107', 'Elves of Rivendell', [306, 6, 10]]
@@ -343,8 +343,10 @@ for (const [idx, id, name, heroes] of expectedM7) {
   )(sandbox.window, sandbox.document, sandbox.localStorage, sandbox.matchMedia, sandbox.innerWidth, sandbox.innerHeight, sandbox.setTimeout, sandbox.clearTimeout, sandbox.requestAnimationFrame, sandbox.cancelAnimationFrame, sandbox.URL, sandbox.Blob, sandbox.scrollTo);
 
   assert.equal(ui.ExpansionPack.isEnabled('mec107'), true, 'MEC107 enabled by default');
-  assert.equal(ui.allHeroIds().length, 37, '37 total Heroes (12 Core + 17 MEC103–106 + 8 MEC107)');
-  assert.equal(ui.enabledStarterDecks().length, 6, '6 official Starter/Recommended Decks available');
+  const baseHeroes = ui.allHeroIds().length;
+  const baseStarters = ui.enabledStarterDecks().length;
+  assert.ok(baseHeroes >= 37, 'At least 37 Heroes (12 Core + 17 MEC103–106 + 8 MEC107)');
+  assert.ok(baseStarters >= 6, 'At least 6 official Starter/Recommended Decks available');
   assert.ok(ui.libraryCards().length >= 376, 'At least 376 non-token cards in library');
   assert.ok(ui.dbTypes.includes('Player Side Quest'), 'Deck Builder dbTypes includes Player Side Quest');
   assert.ok(!ui.enabledPlayerCards().includes(323), 'Ranger of the North (323) excluded from player deck builder pool');
@@ -353,7 +355,7 @@ for (const [idx, id, name, heroes] of expectedM7) {
   assert.ok(ui.app.innerHTML.includes('Amarthiúl'), 'Hero picker renders Amarthiúl');
   assert.ok(ui.app.innerHTML.includes('Arwen Undómiel'), 'Hero picker renders Arwen Undómiel');
   assert.ok(ui.app.innerHTML.includes('Erestor'), 'Hero picker renders Erestor');
-  assert.ok(ui.app.innerHTML.includes('12 dek siap pakai'), 'Shows 12 presets (6 Core + 6 Starter/Recommended)');
+  assert.ok(ui.app.innerHTML.includes((6 + baseStarters) + ' dek siap pakai'), 'Shows Core + Starter/Recommended presets');
 
   // Selecting preset10 (Dúnedain Rangers) fills [302, 303, 304]
   ui.setupAction('preset10');
@@ -362,14 +364,14 @@ for (const [idx, id, name, heroes] of expectedM7) {
   // Toggle MEC107 OFF -> drops 8 heroes & 2 starter decks cleanly
   ui.ExpansionPack.toggle('mec107');
   assert.equal(ui.ExpansionPack.isEnabled('mec107'), false);
-  assert.equal(ui.allHeroIds().length, 29, '29 Heroes left when MEC107 toggled OFF');
-  assert.equal(ui.enabledStarterDecks().length, 4, '4 Starter Decks left when MEC107 toggled OFF');
+  assert.equal(ui.allHeroIds().length, baseHeroes - 8, '8 fewer Heroes when MEC107 toggled OFF');
+  assert.equal(ui.enabledStarterDecks().length, baseStarters - 2, '2 fewer Starter Decks when MEC107 toggled OFF');
   assert.deepEqual(ui.buildState.ids, [], 'Disabled MEC107 heroes dropped from active Solo roster');
 
   // Re-enable via preset
   ui.ExpansionPack.applyPreset('nextwave');
-  assert.equal(ui.allHeroIds().length, 37, '37 Heroes restored');
-  assert.equal(ui.enabledStarterDecks().length, 6, '6 Starter Decks restored');
+  assert.equal(ui.allHeroIds().length, baseHeroes, 'All installed Heroes restored');
+  assert.equal(ui.enabledStarterDecks().length, baseStarters, 'All installed Starter Decks restored');
 }
 
 console.log('Lulus · MEC107 (75 Kartu, 8 Hero, 5 Player Side Quest, Battle, Encounter, Noldor Discard, Valour, Favor of the Valar, Sword-thain, Solo & Kooperatif 2P, & Toggle Ekspansi)');

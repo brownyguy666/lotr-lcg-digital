@@ -16,6 +16,7 @@ import { MEC102_CARD_PATCHES } from './mec102';
 import { MEC103_106_CARD_PATCHES } from './mec103_106';
 import { MEC107_CARD_PATCHES } from './mec107';
 import { MEC108_CARD_PATCHES } from './mec108';
+import { MEC109_CARD_PATCHES } from './mec109';
 import {
   CampaignDefinition,
   INSTALLED_SCENARIOS,
@@ -40,6 +41,7 @@ export function createFullCatalogRegistry(dataset: RawCardsDataset): FullCatalog
     MEC103_106_CARD_PATCHES,
     MEC107_CARD_PATCHES,
     MEC108_CARD_PATCHES,
+    MEC109_CARD_PATCHES,
   ]);
 
   registerInstalledScenarios(registry);
@@ -64,6 +66,7 @@ export {
   MEC103_106_CARD_PATCHES,
   MEC107_CARD_PATCHES,
   MEC108_CARD_PATCHES,
+  MEC109_CARD_PATCHES,
   MirkwoodPathsCampaign,
   normalizeRawCard,
   numericIndexFromCode,
