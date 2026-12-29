@@ -10,7 +10,8 @@ export type ContentPackId =
   | 'mec106'
   | 'mec107'
   | 'mec108'
-  | 'mec109';
+  | 'mec109'
+  | 'mec110';
 
 export interface RawCardSourceText {
   readonly number?: string | number;

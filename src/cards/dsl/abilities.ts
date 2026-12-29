@@ -10,7 +10,7 @@ import {
   StatModification,
 } from '../../engine/types';
 import { CardPatchMap } from '../catalog';
-import { getSeatThreat } from '../helpers';
+import { getSeatThreat, getTopDiscardEntity } from '../helpers';
 
 export type CardRulePatch = NonNullable<CardPatchMap[number]>;
 
@@ -165,6 +165,28 @@ export function perEngagedEnemySelfBoost(
           if (stat === 'willpower') return { willpowerDelta: n };
           if (stat === 'attack') return { attackDelta: n };
           return { defenseDelta: n };
+        },
+      },
+    ],
+  };
+}
+
+/** Applies `mod` to self while the top card of controller's `PlayerDiscard` has printed type `discardType`. */
+export function whileTopDiscardTypeBoost(
+  discardType: CardType,
+  mod: StatModification,
+  keywords?: readonly Keyword[]
+): CardRulePatch {
+  return {
+    ...(keywords ? { keywords } : {}),
+    layers: [
+      {
+        layer: 'STAT_AND_KEYWORD',
+        apply: (ctx) => {
+          const top = getTopDiscardEntity(ctx.state, ctx.self.controller);
+          if (!top) return {};
+          const topDef = ctx.registry.getCard(top.code);
+          return topDef?.type === discardType ? mod : {};
         },
       },
     ],

@@ -234,6 +234,7 @@ export function projectLiveTableToV2(
     const defDelta = (c.b?.f ?? 0) + (c.roundF ?? 0) + (c.support ?? 0);
     const thrDelta = c.b?.r ?? 0;
     const zeroThreat = Boolean(c.b?.zero);
+    const isBlanked = Boolean((c.b as { blanked?: boolean } | undefined)?.blanked);
     const extraSphere =
       c.b?.sphere && ['Leadership', 'Tactics', 'Spirit', 'Lore'].includes(c.b.sphere)
         ? [c.b.sphere as Sphere]
@@ -255,6 +256,7 @@ export function projectLiveTableToV2(
       defDelta !== 0 ||
       thrDelta !== 0 ||
       zeroThreat ||
+      isBlanked ||
       extraSphere !== undefined ||
       extraKws.length > 0 ||
       extraRestr.length > 0
@@ -272,6 +274,7 @@ export function projectLiveTableToV2(
           ...(defDelta !== 0 ? { defenseDelta: defDelta } : {}),
           ...(thrDelta !== 0 ? { threatDelta: thrDelta } : {}),
           ...(zeroThreat ? { setThreat: 0 } : {}),
+          ...(isBlanked ? { blankPrintedText: true } : {}),
           ...(extraSphere ? { addSpheres: extraSphere } : {}),
           ...(extraKws.length > 0 ? { addKeywords: extraKws } : {}),
           ...(extraRestr.length > 0 ? { addRestrictions: extraRestr } : {}),

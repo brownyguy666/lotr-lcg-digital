@@ -28,7 +28,9 @@ const HallOfFame = (() => {
     { id: 'saga_first_clear', icon: '💍', title: 'Pembawa Cincin', desc: 'Menangkan skenario Saga mana saja dari The Fellowship of the Ring (MEC109).' },
     { id: 'weathertop_clear', icon: '🗡️', title: 'Bertahan di Weathertop', desc: 'Pukul mundur The Witch-king & para Nazgûl di A Knife in the Dark.' },
     { id: 'moria_clear', icon: '🔥', title: 'Jembatan Khazad-dûm', desc: 'Lolos dari The Balrog dan menangkan Journey in the Dark.' },
-    { id: 'fellowship_saga_clear', icon: '🌟', title: 'Persaudaraan Cincin', desc: 'Tamatkan Bab 6 Breaking of the Fellowship dalam Kampanye Saga.' }
+    { id: 'fellowship_saga_clear', icon: '🌟', title: 'Persaudaraan Cincin', desc: 'Tamatkan Bab 6 Breaking of the Fellowship dalam Kampanye Saga.' },
+    { id: 'dreamchaser_hero_win', icon: '⛵', title: 'Nakhoda Grey Havens', desc: 'Menangkan skenario mana saja memimpin pahlawan Dream-chaser (MEC110).' },
+    { id: 'narya_steward_flawless', icon: '🔥', title: 'Penjaga Cincin Api', desc: 'Menang tanpa pahlawan gugur bersama Círdan the Shipwright atau Denethor (MEC110).' }
   ];
 
   let lastRecordedKey = '';
@@ -111,6 +113,8 @@ const HallOfFame = (() => {
       if (run.sc === 15) grant('weathertop_clear');
       if (run.sc === 18) grant('moria_clear');
       if (run.campaign && run.sc === 19) grant('fellowship_saga_clear');
+      if ((run.heroes || []).some(id => id >= 753 && id <= 760)) grant('dreamchaser_hero_win');
+      if (run.deadCount === 0 && (run.heroes || []).some(id => id === 757 || id === 753)) grant('narya_steward_flawless');
       if (!run.easy) grant('standard_victor');
       if (run.deadCount === 0) grant('flawless_party');
       if (run.score < 80) grant('gold_score');

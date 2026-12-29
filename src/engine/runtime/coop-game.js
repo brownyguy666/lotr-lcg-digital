@@ -9,9 +9,9 @@ const seat=p=>S.players[p],live=p=>seat(p)&&!seat(p).out,order=(from=S.first)=>S
  tell=(s,i)=>{S.log.push({msg:s,i,r:S.round,p:S.phase});if(S.log.length>500)S.log.shift()},
  choose=(text,v,c,sub)=>({label:text,v,c,sub}),skip=(t='Lewati')=>choose(t,null),
  options=(a,f)=>a.map(c=>choose(c.name,c,c,f?f(c):[who(c),c.hit_points?life(c)+' nyawa':'',c.type==='Hero'?c.r+' bekal':''].filter(Boolean).join(' · '))),
- blocked=c=>!!c.t||has(c,115)||[195,219,343].includes(c.i)||!!(S?.attacking?.i===694&&c.type==='Ally')||!!(S?.attacking?.i===722&&c.type==='Ally'&&(c.hit_points||0)<3)||!!(S?.attacking?.i===744&&wp(c)<=1),active=()=>S.team.concat(field()),unique=c=>!c.unique||!active().concat(gear()).some(k=>k.name===c.name),
+ blocked=c=>!!c.t||has(c,115)||[195,219,343,808].includes(c.i)||!!(S?.attacking?.i===694&&c.type==='Ally')||!!(S?.attacking?.i===722&&c.type==='Ally'&&(c.hit_points||0)<3)||!!(S?.attacking?.i===744&&wp(c)<=1),active=()=>S.team.concat(field()),unique=c=>!c.unique||!active().concat(gear()).some(k=>(k.source?.name||k.name)===(c.source?.name||c.name)),
  encounter=i=>C[i]?.category==='encounter',stock=(p,c)=>ownH(p).filter(h=>match(h,c.sphere,c)),funds=(p,c)=>sum(stock(p,c),h=>h.r),
- canPay=(p,c)=>stock(p,c).length&&funds(p,c)>=(c.cost==='X'?1:c.i===207?1:c.i===215&&seat(p).deck.length>=2?Math.max(0,effectiveCost(c,p)-2):effectiveCost(c,p)),
+ canPay=(p,c)=>stock(p,c).length&&funds(p,c)>=(c.cost==='X'?1:c.i===207?1:c.i===215&&seat(p).deck.length>=2?Math.max(0,effectiveCost(c,p)-2):c.i===820?Math.max(0,effectiveCost(c,p)-free(p).filter(h=>trait(h,'Healer')).length):effectiveCost(c,p)),
  giveRes2=(h,n)=>{h.r+=n;if(n>0&&h.type==='Hero'&&h.t){let hm=h.a.find(a=>a.i===259&&!a.t);if(hm){hm.t=true;h.t=false;tell('Heir of Mardil menyiapkan '+h.name+'!',259)}}},
  win=(ok,msg)=>{S.end={win:ok,msg};throw S.end};
 function* ask(p,title,desc,opts,extra={}){
@@ -36,7 +36,7 @@ function init2(config){
  S={cfg:config,sc,seed,first,uid:0,easy,round:1,phase:0,setting:true,team:[],fight:[],stage:[],enc:[],ed:[],victory:[],aside:[],orcDeck:[],questCaptured:[],questGear:[],players:[],log:[],bonus:0,currentQuest:null,q:START_QUEST[sc],progress:0,qProgRound:0,noQuestProg:false,campaign:!!camp};
  config.seats.forEach(({ids,list,support},p)=>{
  if(!deckStatus(ids,list).ready)throw Error('Dek '+label(p)+' belum siap.');
- let a=ids.map(i=>piece(i,p));for(let h of a)h.r=+easy;S.team.push(...a);
+ let a=ids.map(i=>piece(i,p));for(let h of a)h.r=+easy+(h.i===753?2:0);S.team.push(...a);
  const deck=list.map(i=>piece(i,p));if(camp?.support&&support!==false)deck.push(piece(132,p));
  for(let bid of (camp?.boons||[]))if(bid===187||bid>=540)deck.push(piece(bid,p));
  const encounterSetAside=deck.some(by(322))?[piece(323,p),piece(323,p),piece(323,p)]:[];
@@ -212,6 +212,7 @@ function threat2(p,n,why){
  if(n<0&&S.stage?.some(by(412)))return tell('Outlying Homestead mencegah penurunan ancaman.',412);
  const s=seat(p),old=s.threat;s.threat=Math.max(0,s.threat+n);
  tell(why+' · '+label(p)+' · Ancaman '+old+' → '+s.threat);
+ if(n>0)for(let sam of S.team.filter(by(795)))sam.threatRaisedRound=true;
  if(n<0)for(let h of ownH(p))if(has(h,564)&&h.d>0)heal2(h,1);
  if(s.threat>=50){
   if(s.favorValar){toss(s.favorValar);s.favorValar=null;s.threat=45;tell('Favor of the Valar mencegah eliminasi '+label(p)+'! Ancaman ke 45.',372);return}
@@ -238,7 +239,7 @@ function* millCard2(p,c){
  let s=seat(p);toss(c);tell(label(p)+' membuang dari dek · '+c.name+'.');
  if(p===S.first)for(let fs of S.stage.filter(by(430)))fs.r=(fs.r||0)+1;
  if(S.sc===7&&!s.deck.length)eliminate(p);
- if(c.i===196&&unique(c)&&(yield* yn(p,c.name,'Ered Luin Miner terbuang dari dek! Masukkan langsung ke permainan?','Masukkan'))){yield* enter2(p,pull(s.bin,c),'mill');return}
+ if((c.i===196||c.i===821)&&unique(c)&&(yield* yn(p,c.name,'Ered Luin Miner terbuang dari dek! Masukkan langsung ke permainan?','Masukkan'))){yield* enter2(p,pull(s.bin,c),'mill');return}
  if(c.i===207&&ownH(p).length&&(yield* yn(p,c.name,'Hidden Cache terbuang! Tambah 2 bekal ke 1 pahlawanmu?','+2 Bekal'))){
   let h=ownH(p).length===1?ownH(p)[0]:yield* pick(p,c.name,'Pilih pahlawanmu penerima +2 bekal.',ownH(p));if(h)giveRes2(h,2)
  }
@@ -260,19 +261,31 @@ function* attach2(h,a){
  if(a.i===373)h.type='Hero';
  h.a.push(a);if(S.team.includes(h))a.ctrl=h.ctrl;
  tell(a.name+' terpasang pada '+h.name+'.',a.i);
- if(h.a.filter(restricted).length>2)yield* detach2(yield* pick(h.ctrl,'Batas Restricted','Maksimal dua. Pilih yang dilepas.',h.a.filter(restricted)))
+ while(restrictedSlots(h)>2)yield* detach2(yield* pick(h.ctrl,'Batas Restricted','Maksimal dua slot Restricted. Pilih yang dilepas.',h.a.filter(restricted)));
+ if(a.i===767&&h.type==='Hero'&&h.d>0)heal2(h,1);
+ if(h.type==='Hero'&&trait(a,'Signal')){
+  for(let rm of gear().filter(x=>x.i===771&&!x.t))if(live(rm.ctrl)&&(yield* yn(rm.ctrl,rm.name,'Lelahkan Rune-master untuk +1 bekal ke '+h.name+'?'))){rm.t=true;giveRes2(h,1)}
+ }
 }
 function* pay2(p,c,n=c.cost){
+ S.lastSinglePayer=null;
  if(!n)return;
+ if(c.i===764){
+  let sp=singleHeroPool(c,p),h=sp.length===1?sp[0]:yield* pick(p,c.name,'Knight of the White Tower wajib dibayar penuh dari satu pahlawan.',sp);
+  if(!h)throw Error('Bekal tunggal tidak mencukupi');
+  h.r-=n;S.lastSinglePayer=h;return
+ }
  let pool=stock(p,c).filter(h=>h.r);
  if(c.i===50){for(let h of pool)h.r--;return}
  if(pool.length>1&&sum(pool,h=>h.r)>n){
  let h=yield* ask(p,'Bayar '+n+' bekal',c.name+' · Pilih sumber atau gunakan pembayaran otomatis.',[choose('Bayar otomatis',null),...options(pool),choose('Atur tiap bekal','manual')]);
- if(h==='manual'){while(n-->0){let a=pool.filter(x=>x.r),x=a.length===1?a[0]:yield* pick(p,'Pilih sumber bekal',c.name+' · Sisa '+(n+1)+' bekal.',a);x.r--}return}
+ if(h==='manual'){let payers=new Set();while(n-->0){let a=pool.filter(x=>x.r),x=a.length===1?a[0]:yield* pick(p,'Pilih sumber bekal',c.name+' · Sisa '+(n+1)+' bekal.',a);x.r--;payers.add(x)}if(payers.size===1)S.lastSinglePayer=[...payers][0];return}
  if(h){pool=[h,...pool.filter(x=>x!==h)]}
  }
- for(let h of pool){let k=Math.min(n,h.r);h.r-=k;n-=k;if(!n)break}
- if(n)throw Error('Bekal tidak mencukupi')
+ let payers=new Set();
+ for(let h of pool){let k=Math.min(n,h.r);if(k){h.r-=k;n-=k;payers.add(h)}if(!n)break}
+ if(n)throw Error('Bekal tidak mencukupi');
+ if(payers.size===1)S.lastSinglePayer=[...payers][0];
 }
 function* response2(i,msg,allowed=order()){
  for(let p of allowed){
@@ -444,6 +457,7 @@ function* hurt2(c,n,troll=false){
   }
  }
  if(S.team.includes(c)){
+  for(let vgHost of S.team.filter(x=>x!==c&&has(x,785)&&life(x)>1))if(n>0&&live(vgHost.ctrl)&&(yield* yn(vgHost.ctrl,'Vigilant Guard','Alihkan 1 luka dari '+c.name+' ke '+vgHost.name+'?','Alihkan 1 luka'))){n--;yield* hurt2(vgHost,1,troll)}
   for(let rh of c.a.filter(a=>a.i===333&&!a.t))if(n>0&&(yield* yn(c.ctrl,rh.name,'Lelahkan Raven-winged Helm untuk mencegah 1 luka pada '+c.name+'?'))){rh.t=true;n--}
   if(c.q)for(let wc of c.a.filter(a=>a.i===362&&!a.t))if(n>0&&(yield* yn(c.ctrl,wc.name,'Lelahkan Weather-stained Cloak untuk membatalkan 1 luka pada '+c.name+'?'))){wc.t=true;n--}
   for(let hg of [...S.team.filter(x=>x.i===330&&!x.t)])if(n>0){
@@ -1027,11 +1041,22 @@ function* revealCard2(c,o){
  }else tell('Efek Saat dibuka dari '+t+' dibatalkan.',64)
  }
  if(treach&&!keep)S.ed.push(c);
- if(surge){tell(t+' · Surge membuka kartu tambahan.',i);yield* reveal2()}refill()
+ if(surge){
+  for(let lan of heroes().filter(x=>x.i===758&&(x.b.lanwynSurge||0)<2))if(live(lan.ctrl)){
+   let opts=[...(lan.t?[choose('Siapkan Lanwyn',1)]:[]),choose('Lanwyn +2 Tekad fase ini',2),skip()];
+   let ch=yield* ask(lan.ctrl,lan.name,t+' memiliki Surge! Gunakan Respons Lanwyn?',opts);
+   if(ch===1){lan.b.lanwynSurge=(lan.b.lanwynSurge||0)+1;lan.t=false}
+   else if(ch===2){lan.b.lanwynSurge=(lan.b.lanwynSurge||0)+1;modify(lan,'w',2,758)}
+  }
+  tell(t+' · Surge membuka kartu tambahan.',i);yield* reveal2()
+ }refill()
 }
 function* enter2(p,c,mode='play'){
  c.ctrl=p;c.temp=mode==='sneak';c.enteredRound=S.round;if([326,327,359].includes(c.i))c.t=true;S.team.push(c);tell(c.name+' bergabung dengan '+label(p)+'.',c.i);
  if(c.type==='Ally'&&trait(c,'Silvan')&&S.team.some(by(218))){c.roundW=(c.roundW||0)+1;c.roundX=(c.roundX||0)+1;c.roundF=(c.roundF||0)+1;tell('Celeborn memberi '+c.name+' +1/+1/+1 sampai akhir ronde!',218)}
+ if(mode==='play'&&c.type==='Ally'&&trait(c,'Silvan')){
+  for(let hl of [...locations().filter(l=>has(l,798))])if(!noStageProg(hl))yield* progress2(1,hl);
+ }
  if(mode==='play'&&trait(c,'Dwarf')){
   if(mine(p).some(by(211)))threat2(p,-1,'Nori');
   for(let ld of mine(p,gear()).filter(a=>a.i===203&&!a.t))if(seat(p).deck.length&&S.loc?.i!==86&&(yield* yn(p,ld.name,'Lelahkan Legacy of Durin untuk menarik 1 kartu?'))){ld.t=true;draw2(p,1)}
@@ -1081,6 +1106,16 @@ function* enter2(p,c,mode='play'){
   else if(ch===2){k=yield* pick(p,t,'Pilih Condition.',gear().filter(a=>!permanent(a)&&trait(a,'Condition')));if(k)yield* detach2(k)}
   else for(let q of order())draw2(q,1);
   break}
+ // MEC110 enter-play triggers (Co-op)
+ case 778:if(enemies().length){k=yield* pick(p,t,'Pilih musuh untuk mendapat −2 Pertahanan ronde ini.',enemies(),true);if(k)k.roundF=(k.roundF||0)-2;break}
+ case 779:if(mode==='play'&&S.lastSinglePayer&&ownH(p).includes(S.lastSinglePayer)){
+  let payer=S.lastSinglePayer,cand=s.hand.concat(s.bin).filter(x=>x.type==='Attachment'&&(trait(x,'Weapon')||trait(x,'Armor'))&&unique(x)&&(!restricted(x)||canHaveRestricted(payer)));
+  if(cand.length){let eq=yield* pick(p,t,'Pasang Weapon/Armor gratis pada '+payer.name+'.',cand,true);if(eq){pull(s.hand,eq);pull(s.bin,eq);yield* attach2(payer,eq)}}
+  break}
+ case 781:s.tacticsDisc=(s.tacticsDisc||0)+1;break;
+ case 792:if(mode==='play'&&S.lastSinglePayer&&ownH(p).includes(S.lastSinglePayer)){S.lastSinglePayer.noExhaustQuest=true;c.noExhaustQuest=true;break}
+ case 797:if(locations().some(l=>!noStageProg(l))){k=yield* pick(p,t,'Taruh kemajuan pada lokasi (2 jika Forest).',locations().filter(l=>!noStageProg(l)),true);if(k)yield* progress2(trait(k,'Forest')?2:1,k);break}
+ case 806:if(foes(p).length){k=foes(p).length===1?foes(p)[0]:yield* pick(p,t,'Kembalikan 1 musuh terlibatmu ke area ancaman.',foes(p),true);if(k){pull(S.fight,k);k.ctrl=null;S.stage.push(k)}break}
  }
 }
 const canHitStage2=(p,h,e)=>h.i===8||has(e,270)||(seat(p).forthEorlingas&&h.type==='Hero'&&trait(h,'Rohan'))||(S.q===394&&(e.i===515||e.i===407))||e.i===668||(e.i===693&&p===S.first),
@@ -1165,13 +1200,37 @@ function targets2(p,c){
  case 683:return heroes().filter(h=>trait(h,'Hobbit')&&canHaveRestricted(h));
  case 685:return S.team.filter(h=>((h.type==='Hero'&&trait(h,'Warrior'))||h.name==='Gandalf'||h.i===584)&&canHaveRestricted(h));
  case 686:return heroes().filter(h=>(trait(h,'Noble')||h.name==='Aragorn')&&canHaveRestricted(h));
+ // MEC110 targets (Co-op)
+ case 766:return heroes().filter(h=>(match(h,'Leadership')||sentinel(h))&&canHaveRestricted(h));
+ case 767:case 825:return heroes();
+ case 768:case 783:return S.team;
+ case 769:return S.team.filter(h=>match(h,'Leadership')||trait(h,'Scout'));
+ case 770:return heroes().filter(h=>trait(h,'Gondor'));
+ case 771:return heroes().filter(h=>trait(h,'Ranger')||match(h,'Leadership'));
+ case 773:return ownH(p).filter(h=>!h.t&&trait(h,'Noble'));
+ case 784:return S.team.filter(h=>trait(h,'Warrior')&&canHaveRestricted(h));
+ case 785:return S.team.filter(h=>trait(h,'Warrior')&&!has(h,785));
+ case 786:return ownH(p).filter(h=>!h.t&&enemies().some(e=>e.ctrl===p||ranged(h)||canHitStage2(p,h,e)));
+ case 787:case 790:case 801:case 802:case 804:case 812:case 816:case 817:case 819:case 826:case 827:return null;
+ case 789:return enemies().filter(e=>!e.unique);
+ case 798:return locations().filter(l=>!has(l,798));
+ case 799:return S.team.filter(h=>trait(h,'Noldor'));
+ case 800:return heroes().filter(h=>(match(h,'Spirit')||h.i===6||h.name==='Éowyn')&&canHaveRestricted(h));
+ case 803:return ownH(p).filter(h=>heroes().some(o=>o.threat_cost<h.threat_cost));
+ case 813:return S.stage.filter(l=>l.type==='Location');
+ case 814:return locations();
+ case 815:return S.team.filter(h=>trait(h,'Ranger')&&canHaveRestricted(h));
+ case 818:return enemies().filter(e=>e.a.some(isTrap));
+ case 820:return order().flatMap(q=>seat(q).dead);
+ case 823:return S.team.filter(h=>h.i===757||h.i===584||h.i===72||h.name==='Círdan the Shipwright'||h.name==='Gandalf');
+ case 824:return S.team.filter(h=>h.i===247||h.i===756||h.name==='Prince Imrahil');
  default:return c.type==='Attachment'?heroes().filter(h=>!restricted(c)||canHaveRestricted(h)):null
  }
 }
 const canFoeAttack=q=>foes(q).some(e=>!e.done&&!e.noAttackRound&&!has(e,32)&&e.b.feint!==q);
 function reason2(p,c,planning){
  let i=c.i,s=seat(p);
- if([25,51,61,62,64,265,271,293,295,321,335,364,365,366,367,368].includes(i))return 'Ditawarkan saat pemicunya terjadi.';
+ if([25,51,61,62,64,265,271,293,295,321,335,364,365,366,367,368,772,774,775,788,805].includes(i))return 'Ditawarkan saat pemicunya terjadi.';
  if([350,352].includes(i))return 'Hanya bisa dimainkan dari tumpukan buangan.';
  if(c.type!=='Event'&&!planning)return 'Hanya saat giliran persiapanmu.';
  if(isSideQuest(c)&&S.stage.some(by(i)))return 'Misi sampingan ini sudah ada di area ancaman.';
@@ -1199,6 +1258,20 @@ function reason2(p,c,planning){
  if(i===301&&!S.team.some(h=>trait(h,'Rohan')&&h.a.some(a=>trait(a,'Mount'))))return 'Belum ada Rohan bermount.';
  if(i===594&&!mine(p,gear()).some(a=>trait(a,'Pipe')))return 'Belum ada Pipe milikmu.';
  if(i===601&&(!s.deck.length||!mine(p).some(h=>trait(h,'Istari'))))return 'Butuh karakter Istari & kartu di dek.';
+ if(i===764&&!singleHeroPool(c,p).length)return 'Wajib dibayar penuh dari 1 pahlawan tunggal.';
+ if(i===822&&s.hand.filter(x=>x!==c).length<2)return 'Butuh 2 kartu tangan lain untuk dibuang.';
+ if([786,801,802,804].includes(i)&&S.phase!==2)return 'Tunggu fase Misi.';
+ if(i===790&&(S.phase!==5||!free(p).some(ranged)||!S.fight.length))return 'Butuh Pertempuran, Ranged siap, & musuh terlibat.';
+ if(i===787&&!S.fight.length)return 'Belum ada musuh terlibat.';
+ if(i===789&&!ownH(p).some(h=>trait(h,'Noldor')))return 'Butuh pahlawan Noldor.';
+ if(i===801&&!mine(p,questers()).some(h=>trait(h,'Hobbit')))return 'Butuh peserta misi Hobbit milikmu.';
+ if(i===802&&!questers().length)return 'Belum ada peserta misi.';
+ if(i===804&&(!mine(p,questers()).length||!mine(p,questers()).every(h=>trait(h,'Scout'))))return 'Seluruh peserta misimu harus Scout.';
+ if(i===816&&(order().some(q=>seat(q).engagedThisRound)||!S.stage.some(x=>x.type==='Enemy')))return 'Hanya jika belum ada musuh terlibat & ada musuh di area ancaman.';
+ if(i===817&&!order().some(q=>seat(q).deck.length))return 'Dek kosong.';
+ if(i===819&&!locations().some(l=>!noStageProg(l)))return 'Belum ada lokasi sah.';
+ if(i===826&&!planning)return 'Hanya saat giliran persiapanmu.';
+ if(i===827&&ctrlHeroCount(p)>2)return 'Hanya jika mengendalikan ≤ 2 pahlawan.';
  if(!stock(p,c).length)return 'Tidak ada ikon bekal '+c.sphere+'.';
  if(!canPay(p,c))return 'Bekal sesuai bidang belum cukup.';
  if(i===50&&stock(p,c).filter(h=>h.r).length!==3)return 'Perlu bekal dari tiga pahlawan.';
@@ -1212,6 +1285,23 @@ function* use2(p,c){
  if(i===215&&s.deck.length>=2&&(funds(p,c)<n||(yield* yn(p,t,'Buang 2 kartu teratas dek untuk mengurangi biaya sebesar 2?','Buang 2 (−2)')))){
   n=Math.max(0,n-2);for(let m=0;m<2&&s.deck.length;m++)yield* millCard2(p,s.deck.shift())
  }
+ if(i===820){
+  let healers=free(p).filter(h=>trait(h,'Healer'));
+  while(n>0&&healers.length&&(funds(p,c)<n||(yield* yn(p,t,'Lelahkan 1 Healer milikmu untuk mengurangi biaya sebesar 1?','Lelahkan Healer')))){
+   let hc=healers.length===1?healers[0]:yield* pick(p,t,'Pilih Healer.',healers);
+   if(!hc)break;hc.t=true;pull(healers,hc);n=Math.max(0,n-1);
+  }
+ }
+ if(i===790){
+  let rc=free(p).filter(ranged),pickR=rc.length===1?rc[0]:yield* pick(p,t,'Lelahkan 1 karakter Ranged milikmu.',rc,true);
+  if(!pickR)return;pickR.t=true;
+ }
+ if(i===822&&s.hand.includes(c)){
+  let others=s.hand.filter(x=>x!==c);if(others.length<2)return;
+  let d1=yield* pick(p,t,'Buang kartu ke-1.',others,true);if(!d1)return;
+  let d2=yield* pick(p,t,'Buang kartu ke-2.',others.filter(x=>x!==d1),true);if(!d2)return;
+  yield* discardFromHand2(p,d1);yield* discardFromHand2(p,d2);
+ }
  if([37,40,41,47,50,52,63,243].includes(i)){
  j=yield* player(p,c,order().filter(q=>i===40?seat(q).deck.length:i===41?ownH(q).some(x=>x.d):i===47||i===243?foes(q).length:i===50?canFoeAttack(q):i===63?seat(q).bin.length:true))
  }
@@ -1223,6 +1313,8 @@ function* use2(p,c){
  if(fromTop){let g=ownH(p).find(by(584));if(g)g.b.gandalfTopUsed=true}
  pull(fromTop?s.deck:s.hand,c);cue('play',c);tell(label(p)+' memainkan '+t+(fromTop?' (dari atas dek)':'')+' · '+n+' bekal.',i);
  if(c.type==='Ally'&&trait(c,'Silvan')&&s.silvanDisc)s.silvanDisc=0;
+ if(c.type==='Ally'&&trait(c,'Noldor')&&s.noldorDisc)s.noldorDisc=0;
+ if(c.sphere==='Tactics'&&s.tacticsDisc)s.tacticsDisc=0;
  if(c.type==='Ally'&&trait(c,'Dúnedain')&&s.dunedainDisc)s.dunedainDisc=0;
  if(c.type==='Event'&&c.valour&&s.valourDisc)s.valourDisc=0;
  if(c.type==='Ally'){S.allyPlayed=true;yield* enter2(p,c,'play');return}
@@ -1342,6 +1434,93 @@ function* use2(p,c){
   ownH(p).forEach(h=>h.roundW=(h.roundW||0)+1);
   let hc=hobbitHeroCount(p);if(hc)draw2(p,hc);
   break}
+ // MEC110 Events (Co-op)
+ case 773:{k.t=true;giveRes2(k,2);break}
+ case 786:{
+  let tgts=enemies().filter(e=>e.ctrl===p||ranged(k)||canHitStage2(p,k,e));
+  let foe=tgts.length===1?tgts[0]:yield* pick(p,t,'Pilih sasaran serangan '+k.name+'.',tgts);
+  if(foe){
+   yield* attack2(foe,[k]);
+   if(S.team.includes(k)&&canSpendSphere('Spirit',1)&&(yield* yn(p,t,'Bayar 1 bekal Spirit agar '+k.name+' ikut misi?','Bayar 1 Spirit'))){spendSphere('Spirit',1);k.q=true}
+  }
+  break}
+ case 787:{
+  j=yield* player(p,c,order().filter(q=>foes(q).length));
+  if(j!=null){
+   foes(j).forEach(e=>modify(e,'f',-1,787));
+   if(canSpendSphere('Lore',2)&&(yield* yn(p,t,'Bayar 2 bekal Lore agar '+label(j)+' tarik 1 kartu tiap menumpas musuh fase ini?','Bayar 2 Lore'))){spendSphere('Lore',2);seat(j).knifeWorkDraw=true}
+  }
+  break}
+ case 789:{k.b.blanked=true;k.lostKeywords=true;break}
+ case 790:{
+  let times=1+discardCount(790,p);
+  for(let m=0;m<times&&S.fight.length;m++){
+   let tgt=S.fight.length===1?S.fight[0]:yield* pick(p,t,'Berikan 2 luka pada musuh terlibat ('+(m+1)+'/'+times+').',S.fight);
+   if(tgt)yield* hurt2(tgt,2);
+  }
+  break}
+ case 801:{
+  let qHobbits=mine(p,questers()).filter(h=>trait(h,'Hobbit')),removed=0;
+  while(qHobbits.length){
+   let h=yield* pick(p,t,'Pilih Hobbit peserta misimu ('+removed+' dipilih).',qHobbits,removed>0);
+   if(!h)break;pull(qHobbits,h);h.t=false;h.q=false;removed++;
+   for(let wf of h.a.filter(a=>a.i===800&&!a.t))if(yield* yn(p,wf.name,'Lelahkan Windfola untuk mengikutkan kembali '+h.name+' ke misi?')){wf.t=true;h.q=true}
+  }
+  if(removed>0)threat2(p,-removed,t);
+  break}
+ case 802:{
+  let times=1+discardCount(802,p);
+  for(let m=0;m<times&&questers().length;m++){
+   let qh=questers().length===1?questers()[0]:yield* pick(p,t,'Siapkan peserta misi & +1 Tekad ('+(m+1)+'/'+times+').',questers());
+   if(qh){qh.t=false;modify(qh,'w',1,802)}
+  }
+  break}
+ case 803:{
+  let lower=heroes().filter(h=>h.threat_cost<k.threat_cost);
+  lower.forEach(h=>modify(h,'f',2,803));
+  if(lower.length&&canSpendSphere('Leadership',2)&&(yield* yn(p,t,'Bayar 2 bekal Leadership untuk juga memberi +2 Serangan?','Bayar 2 Leadership'))){
+   spendSphere('Leadership',2);lower.forEach(h=>modify(h,'x',2,803));
+  }
+  break}
+ case 804:{mine(p,questers()).forEach(h=>modify(h,'w',2,804));break}
+ case 816:{
+  yield* splash2([...S.stage.filter(x=>x.type==='Enemy')],1);
+  if(S.stage.some(x=>x.type==='Enemy')&&canSpendSphere('Tactics',3)&&(yield* yn(p,t,'Bayar 3 bekal Tactics untuk +2 luka lagi ke tiap musuh di area ancaman?','Bayar 3 Tactics'))){
+   spendSphere('Tactics',3);yield* splash2([...S.stage.filter(x=>x.type==='Enemy')],2);
+  }
+  break}
+ case 817:{
+  j=yield* player(p,c,order().filter(q=>seat(q).deck.length));
+  if(j!=null){
+   let sj=seat(j),top5=sj.deck.slice(0,5);
+   if(top5.length){let p1=yield* pick(j,t,'Pilih 1 kartu dari 5 teratas dekmu.',top5);if(p1)sj.hand.push(pull(sj.deck,p1));shuffle(sj.deck)}
+   if(sj.deck.length&&canSpendSphere('Leadership',3)&&(yield* yn(p,t,'Bayar 3 bekal Leadership agar '+label(j)+' mencari 1 kartu lagi dari seluruh dek?','Bayar 3 Leadership'))){
+    spendSphere('Leadership',3);
+    let uniq=sj.deck.filter((x,idx)=>sj.deck.findIndex(by(x.i))===idx);
+    let p2=yield* pick(j,t,'Pilih 1 kartu dari dekmu ke tangan.',uniq);
+    if(p2)sj.hand.push(pull(sj.deck,p2));shuffle(sj.deck);
+   }
+  }
+  break}
+ case 818:{
+  let x=Math.max(1,k.threat||1),topX=S.enc.splice(0,x);
+  if(topX.length){
+   let disc=yield* pick(p,t,'Boleh buang 1 dari '+topX.length+' kartu teratas pertemuan.',topX,true);
+   if(disc)S.ed.push(pull(topX,disc));
+   S.enc.unshift(...topX);
+  }
+  break}
+ case 819:{
+  let times=1+discardCount(819,p);
+  for(let m=0;m<times&&locations().some(l=>!noStageProg(l));m++){
+   let ls=locations().filter(l=>!noStageProg(l)),loc=ls.length===1?ls[0]:yield* pick(p,t,'Taruh 2 kemajuan pada lokasi ('+(m+1)+'/'+times+').',ls);
+   if(loc)yield* progress2(2,loc);
+  }
+  break}
+ case 820:{
+  let ow=k.owner??p;pull(seat(ow).dead,k);clean(k);k.ctrl=ow;k.d=1;S.team.push(k);tell(k.name+' dihidupkan kembali untuk '+label(ow)+' (1 luka)!',820);break}
+ case 826:{S.victory.push(c);draw2(p,3);ownH(p).forEach(h=>giveRes2(h,3));s.justiceEliminate=true;tell(label(p)+' memainkan Justice Shall Be Done! (+3 kartu & +3 bekal tiap pahlawannya; tereliminasi akhir ronde).',826);return}
+ case 827:{s.vanish20=true;break}
  }
  toss(c)
 }
@@ -1350,8 +1529,14 @@ function abilities2(p){
  for(let h of S.team){
  if(h.i===6&&!s.eowyn&&s.hand.length)list.push(h);
  if(h.i===192&&!h.used&&ownH(p).some(x=>x!==h&&x.r>0))list.push(h);
+ // MEC110 any-player abilities: Ceorl (761), Eldahir (763), Súlien (796), Ioreth (808), Sam Gamgee (795)
+ if(h.i===761&&!h.b.ceorlUsed&&(h.t||others(h.ctrl).length)&&canSpendSphere('Spirit',1,p))list.push(h);
+ if(h.i===763&&!h.b.eldahirUsed&&canSpendSphere('Lore',1,p)&&S.fight.some(e=>e.sh.length>0))list.push(h);
+ if(h.i===795&&!h.used&&!!h.threatRaisedRound&&canSpendSphere('Spirit',1,p))list.push(h);
+ if(h.i===796&&!h.t&&canSpendSphere('Lore',1,p)&&S.stage.some(x=>x.type==='Location'))list.push(h);
+ if(h.i===808&&!h.t&&canSpendSphere('Lore',1,p)&&S.team.some(x=>x.d>0))list.push(h);
  if(h.ctrl!==p)continue;
- if(([9,29].includes(h.i)&&!h.t&&S.enc.length)||h.i===10&&!h.used&&h.r&&S.team.some(x=>x.d)||[11,31].includes(h.i)&&!h.t&&!h.used&&S.loc?.i!==86&&order().some(j=>seat(j).deck.length)||h.i===13&&!h.t||h.i===27&&!h.t&&heroes().some(x=>x.d)||h.i===45&&!h.used||h.i===57&&!h.used&&others(p).length&&s.threat>=3||h.i===193&&!h.t&&S.stage.some(x=>x.type==='Location')||h.i===195&&!h.t&&ownH(p).some(x=>match(x,'Lore')&&x.r>0)&&S.team.some(x=>x.t&&trait(x,'Dwarf'))||h.i===214&&!h.t&&s.deck.length>=2||h.i===219&&!h.t&&!h.used||h.i===220&&S.phase===5&&!h.t&&!h.used&&!s.engagedThisRound&&enemies().some(e=>e.ctrl!==p)||h.i===254&&!h.t&&ownH(p).some(x=>x.r>0)&&heroes().length>=2||h.i===282&&heroes().some(x=>x.t)||h.i===285&&enemies().some(e=>e.ctrl!==p)||h.i===297&&!h.t&&locations().some(l=>!noStageProg(l))||h.i===306&&!h.used&&s.hand.length&&heroes().some(x=>trait(x,'Noldor')||x.name==='Aragorn')||h.i===331&&!h.b.sentryUsed&&s.deck.length>=2||h.i===582&&!h.t&&!h.used&&S.stage.some(x=>x.type==='Enemy'&&!x.b.zero))list.push(h);
+ if(([9,29].includes(h.i)&&!h.t&&S.enc.length)||h.i===10&&!h.used&&h.r&&S.team.some(x=>x.d)||[11,31].includes(h.i)&&!h.t&&!h.used&&S.loc?.i!==86&&order().some(j=>seat(j).deck.length)||h.i===13&&!h.t||h.i===27&&!h.t&&heroes().some(x=>x.d)||h.i===45&&!h.used||h.i===57&&!h.used&&others(p).length&&s.threat>=3||h.i===193&&!h.t&&S.stage.some(x=>x.type==='Location')||h.i===195&&!h.t&&ownH(p).some(x=>match(x,'Lore')&&x.r>0)&&S.team.some(x=>x.t&&trait(x,'Dwarf'))||h.i===214&&!h.t&&s.deck.length>=2||h.i===219&&!h.t&&!h.used||h.i===220&&S.phase===5&&!h.t&&!h.used&&!s.engagedThisRound&&enemies().some(e=>e.ctrl!==p)||h.i===254&&!h.t&&ownH(p).some(x=>x.r>0)&&heroes().length>=2||h.i===282&&heroes().some(x=>x.t)||h.i===285&&enemies().some(e=>e.ctrl!==p)||h.i===297&&!h.t&&locations().some(l=>!noStageProg(l))||h.i===306&&!h.used&&s.hand.length&&heroes().some(x=>trait(x,'Noldor')||x.name==='Aragorn')||h.i===331&&!h.b.sentryUsed&&s.deck.length>=2||h.i===582&&!h.t&&!h.used&&S.stage.some(x=>x.type==='Enemy'&&!x.b.zero)||h.i===753&&!h.used&&h.r>=1&&heroes().some(x=>x!==h&&trait(x,'Gondor'))||h.i===756&&S.phase===5&&!h.used&&h.r>=1&&s.deck.length>0||h.i===759&&!h.t&&!h.used&&S.stage.some(x=>x.type==='Enemy')||h.i===760&&!h.galdorGameUsed&&!s.hand.length&&s.deck.length>0&&S.loc?.i!==86||h.i===791&&!h.b.gfReady&&h.t&&s.hand.length>0||h.i===807&&(h.caregiverUsed||0)<2&&s.hand.length>0&&S.team.some(x=>x.d>0)||h.i===810&&!h.t&&(h.p||0)>0&&locations().some(l=>!noStageProg(l)))list.push(h);
  for(let a of h.a){
  if(!a.t&&(a.i===19||a.i===35&&h.d||a.i===71&&h.t||a.i===33&&s.hand.length&&(a.b.times||0)<3))list.push(a);
  if(a.i===167&&!a.t&&locations().some(l=>trait(l,'Dark')&&!noStageProg(l)))list.push(a);
@@ -1383,8 +1568,17 @@ function abilities2(p){
  if(a.i===738)list.push(a);
  if(a.i===739&&S.stage.some(x=>x.type==='Location'))list.push(a);
  if(a.i===740&&heroes().some(x=>x.t))list.push(a);
+ // MEC110 attachment abilities (Co-op)
+ if(a.i===767&&h.r>=1&&heroes().some(x=>x!==h))list.push(a);
+ if(a.i===769&&!a.t&&!h.t&&S.phase===3&&S.stage.some(x=>x.type==='Location')&&S.enc.length>0)list.push(a);
+ if(a.i===770&&h.r>=2&&s.deck.length>0&&S.loc?.i!==86)list.push(a);
+ if(a.i===783&&!h.t&&!h.q&&S.phase===2)list.push(a);
+ if(a.i===799&&!a.t&&s.hand.length>0)list.push(a);
+ if(a.i===823&&!a.t&&!h.t&&allies().length>0)list.push(a);
  }
  }
+ for(let l of locations())for(let gc of l.a.filter(by(814)))if(!gc.b.gcUsed&&free(p).some(x=>trait(x,'Ranger')||trait(x,'Scout')))list.push(gc);
+ if(S.phase===1&&!([125,126].includes(S.q)&&S.allyPlayed))for(let gf of s.bin.filter(x=>x.i===791&&unique(x)&&canPay(p,x)))list.push(gf);
  if(S.campaign&&S.burdenDeck?.length&&p===S.first)for(let rd of locations().filter(by(652)))list.push(rd);
  if(S.phase===1&&!([125,126].includes(S.q)&&S.allyPlayed))for(let ej of s.hand.filter(x=>x.i===342&&s.hand.length>=3))list.push(ej);
  for(let el of s.bin.filter(x=>x.i===350&&canPay(p,x)))list.push(el);
@@ -1489,6 +1683,76 @@ function* ability2(p,c){
  case 738:{pull(h.a,c);S.victory.push(c);(S.removedBoons??=[]).push(738);for(let q of order()){threat2(q,-3,t);draw2(q,3)}break}
  case 739:{pull(h.a,c);S.victory.push(c);(S.removedBoons??=[]).push(739);S.stage.filter(x=>x.type==='Location').forEach(l=>modify(l,'r',-2,739));break}
  case 740:{pull(h.a,c);S.victory.push(c);(S.removedBoons??=[]).push(740);heroes().forEach(x=>x.t=false);break}
+ // MEC110 Abilities (Co-op)
+ case 753:{k=yield* pick(p,t,'Pindahkan 1 bekal ke pahlawan Gondor lain.',heroes().filter(x=>x!==c&&trait(x,'Gondor')),true);if(!k)return;c.used=true;c.r--;giveRes2(k,1);break}
+ case 756:{
+  c.used=true;c.r--;
+  let top5=s.deck.slice(0,5).filter(x=>x.type==='Ally'&&unique(x)&&(x.traits||[]).some(tr=>trait(c,tr)));
+  if(top5.length){let al=yield* pick(p,t,'Masukkan 1 sekutu sesifat dari 5 teratas dek.',top5,true);if(al){yield* enter2(p,pull(s.deck,al),'loth');al.lothTemp=true}}
+  shuffle(s.deck);break}
+ case 759:{
+  k=yield* pick(p,t,'Pilih musuh di area ancaman (−'+atk(c)+' Ancaman).',S.stage.filter(x=>x.type==='Enemy'),true);
+  if(!k)return;c.t=true;c.used=true;modify(k,'r',-atk(c),759);if(risk(k)===0)yield* hurt2(k,1);break}
+ case 760:{c.galdorGameUsed=true;draw2(p,6);break}
+ case 761:{
+  c.b.ceorlUsed=true;spendSphere('Spirit',1,p);c.t=false;
+  if(others(c.ctrl).length&&(yield* yn(p,t,'Serahkan kendali Ceorl kepada pemain lain?','Serahkan'))){
+   j=yield* player(p,c,others(c.ctrl));if(j!=null){c.ctrl=j;for(let a of c.a)a.ctrl=j}
+  }
+  break}
+ case 763:{
+  let foesSh=S.fight.filter(e=>e.sh.length>0),foe=foesSh.length===1?foesSh[0]:yield* pick(p,t,'Pilih musuh terlibat yang memiliki bayangan.',foesSh,true);
+  if(!foe)return;c.b.eldahirUsed=true;spendSphere('Lore',1,p);
+  let sh=foe.sh[0];yield* ask(p,t,'Bayangan pada '+foe.name+': '+sh.name+' · '+(sh.shadow_summary||'Tanpa efek.'),[skip('Lanjut')]);
+  if(sh.shadow_summary)modify(c,'f',2,763);
+  break}
+ case 767:{k=yield* pick(p,t,'Pindahkan Dúnedain Remedy ke pahlawan lain.',heroes().filter(x=>x!==h),true);if(!k)return;h.r--;pull(h.a,c);yield* attach2(k,c);break}
+ case 769:{
+  let oldL=yield* pick(p,t,'Pilih lokasi di area ancaman yang akan ditukar.',S.stage.filter(x=>x.type==='Location'),true);
+  if(!oldL)return;c.t=true;h.t=true;
+  let top5Locs=S.enc.slice(0,5).filter(x=>x.type==='Location');
+  if(top5Locs.length){let newL=top5Locs.length===1?top5Locs[0]:yield* pick(p,t,'Pilih lokasi pengganti.',top5Locs);if(newL){pull(S.enc,newL);S.stage[S.stage.indexOf(oldL)]=newL;S.enc.push(oldL)}}
+  shuffle(S.enc);break}
+ case 770:{h.r-=2;draw2(p,1);break}
+ case 783:{yield* detach2(c);h.t=true;h.q=true;h.b.grappleQuest=true;break}
+ case 791:{
+  if(s.bin.includes(c)){
+   yield* pay2(p,c,effectiveCost(c,p));if(s.noldorDisc)s.noldorDisc=0;S.allyPlayed=true;yield* enter2(p,pull(s.bin,c),'return');break
+  }
+  let d=yield* pick(p,t,'Buang 1 kartu tangan untuk menyiapkan Glorfindel.',s.hand,true);
+  if(!d)return;c.b.gfReady=true;yield* discardFromHand2(p,d);c.t=false;break}
+ case 795:{c.used=true;spendSphere('Spirit',1,p);c.t=false;c.roundW=(c.roundW||0)+1;c.roundX=(c.roundX||0)+1;c.roundF=(c.roundF||0)+1;break}
+ case 796:{c.t=true;spendSphere('Lore',1,p);S.stage.filter(x=>x.type==='Location').forEach(l=>modify(l,'r',-1,796));break}
+ case 799:{
+  let cnt=0;
+  while(s.hand.length){
+   let d=yield* pick(p,t,'Buang kartu tangan ('+cnt+' dibuang).',s.hand,cnt>0);
+   if(!d)break;yield* discardFromHand2(p,d);cnt++;
+  }
+  if(cnt>0){c.t=true;s.noldorDisc=(s.noldorDisc||0)+cnt}
+  break}
+ case 807:{
+  let d=yield* pick(p,t,'Buang 1 kartu tangan.',s.hand,true);if(!d)return;
+  let hurtAll=S.team.filter(x=>x.d>0);k=hurtAll.length===1?hurtAll[0]:yield* pick(p,t,'Pilih karakter untuk dipulihkan 1 luka.',hurtAll);if(!k)return;
+  c.caregiverUsed=(c.caregiverUsed||0)+1;yield* discardFromHand2(p,d);heal2(k,1);break}
+ case 808:{
+  let hurtAll=S.team.filter(x=>x.d>0);k=hurtAll.length===1?hurtAll[0]:yield* pick(p,t,'Pilih karakter untuk dipulihkan 3 luka.',hurtAll,true);
+  if(!k)return;c.t=true;spendSphere('Lore',1,p);heal2(k,3);break}
+ case 810:{
+  let ls=locations().filter(l=>!noStageProg(l));k=ls.length===1?ls[0]:yield* pick(p,t,'Pindahkan '+c.p+' kemajuan ke lokasi.',ls,true);
+  if(!k)return;let amt=c.p;c.p=0;c.t=true;yield* progress2(amt,k);break}
+ case 814:{
+  let locHost=locations().find(l=>l.a.includes(c)),rs=free(p).filter(x=>trait(x,'Ranger')||trait(x,'Scout'));
+  let r=rs.length===1?rs[0]:yield* pick(p,t,'Lelahkan Ranger/Scout untuk −2 Ancaman.',rs,true);
+  if(!r||!locHost)return;r.t=true;c.b.gcUsed=true;modify(locHost,'r',-2,814);break}
+ case 823:{
+  c.t=true;h.t=true;let picked=[];
+  for(let m=0;m<2;m++){
+   let cand=allies().filter(x=>!picked.includes(x));if(!cand.length)break;
+   let al=yield* pick(p,t,'Pilih sekutu untuk disiapkan & +1/+1 ('+(m+1)+'/2).',cand,m>0);
+   if(!al)break;picked.push(al);al.t=false;modify(al,'x',1,823);modify(al,'f',1,823);
+  }
+  break}
  default:k=yield* pick(p,t,'Naikkan ancaman 2 dan pilih pembawa.',ownH(p),true);if(!k)return;threat2(p,2,t);if(!live(p))return;pull(S.stage,c);yield* attach2(k,c);
  if(S.mendor&&!S.offered){S.offered=true;if(yield* yn(S.first,'Bebaskan Mendor','Objektif pertama diklaim. Bebaskan Mendor dengan 1 luka?')){S.mendor.ctrl=S.first;S.team.push(S.mendor);let m=S.mendor;S.mendor=null;yield* hurt2(m,1)}}
  yield* advance()
@@ -1520,7 +1784,7 @@ function* phase2(n){
  let mix=h.boost||h.lothTemp;if(h.temp&&h.boost)mix=yield* yn(h.ctrl,'Beorn dan Sneak Attack','Kocok Beorn ke dek? Lewati untuk kembali ke tangan.');
  yield* leave2(h,mix?'shuffle':'hand')
  }
- active().concat(gear()).forEach(c=>c.b={});S.players.forEach(s=>{s.together=false;s.silvanDisc=0;s.dunedainDisc=0;s.valourDisc=0;s.treePeopleUsed=false;s.forthEorlingas=false;s.failedHidePhase=false});
+ active().concat(gear()).forEach(c=>c.b={});S.players.forEach(s=>{s.together=false;s.silvanDisc=0;s.noldorDisc=0;s.tacticsDisc=0;s.dunedainDisc=0;s.valourDisc=0;s.treePeopleUsed=false;s.forthEorlingas=false;s.failedHidePhase=false;s.vanish20=false;s.knifeWorkDraw=false});
  S.bonus=0;S.noQuestProg=false;S.rallyValour=false;S.ringDrawsPhase=false;S.currentQuest=null;S.phase=n;tell('Ronde '+S.round+' · '+phases[n]);
 }
 function* selectMany(p,t,a,verb,detail,enemy){
@@ -1547,10 +1811,10 @@ function* quest2(){
   if(foes5.length){let f=yield* pick(p,'Wait no Longer','Pilih 1 musuh.',foes5);if(f){pull(S.enc,f);yield* engage2(f,p);skipReveal++}}
   shuffle(S.enc)
  }
- if(S.cfg.detail)yield* actions('Awal misi','Gunakan aksi sebelum memilih peserta.');
+ if(S.cfg.detail||order().some(q=>seat(q).hand.some(c=>c.i===786&&!reason2(q,c,false))||abilities2(q).some(by(783))))yield* actions('Awal misi','Gunakan aksi sebelum memilih peserta.');
  for(let p of order()){
  if(!live(p))continue;
- let groups=[],a=free(p).filter(x=>x.i!==219),sel=a.length?yield* selectMany(p,'Pilih peserta misi',a,'Kirim ke misi',x=>'Tekad tim '+(will()+sum(x,wp))+' · Ancaman area '+danger()+'. Sisakan pembela.'):[];groups.push(...sel);
+ let groups=[],a=free(p).concat(mine(p).filter(x=>x.i===809&&x.t)).filter(x=>x.i!==219),sel=a.length?yield* selectMany(p,'Pilih peserta misi',a,'Kirim ke misi',x=>'Tekad tim '+(will()+sum(x,wp))+' · Ancaman area '+danger()+'. Sisakan pembela.'):[];groups.push(...sel);
  for(let h of sel){if(!noExhaustQuest(h,p)){h.t=true;if(has(h,712))yield* hurt2(h,1)}h.q=true}
  tell(label(p)+' mengirim '+(sel.map(x=>x.name).join(', ')||'0 karakter')+'.')
  for(let h of groups.filter(by(1))){let k=yield* pick(h.ctrl,h.name,'Berikan 1 bekal kepada satu pahlawan peserta.',questers().filter(x=>x.type==='Hero'),true);if(k){giveRes2(k,1);tell(k.name+' menerima 1 bekal dari Théodred.',1)}}
@@ -1564,9 +1828,13 @@ function* quest2(){
  for(let wf of h.a.filter(x=>x.i===233&&!x.t))wf.b.named=yield* ask(h.ctrl,'Wingfoot','Tebak tipe kartu pertemuan:',[choose('Musuh','Enemy'),choose('Lokasi','Location'),choose('Muslihat','Treachery')]);
  for(let sm of h.a.filter(by(299)))if(h.t&&h.r&&(yield* yn(h.ctrl,sm.name,'Bayar 1 bekal agar '+h.name+' siap kembali?'))){h.r--;h.t=false}
  for(let si of h.a.filter(by(349)))if(S.loc&&seat(h.ctrl).hand.length&&(yield* yn(h.ctrl,si.name,'Buang 1 kartu tangan untuk +2 kemajuan di lokasi aktif?'))){let d=yield* pick(h.ctrl,si.name,'Buang 1 kartu tangan.',seat(h.ctrl).hand,true);if(d){yield* discardFromHand2(h.ctrl,d);yield* progress2(2,S.loc)}}
+ if(h.i===793&&S.stage.some(x=>x.type==='Location'&&!noStageProg(x))&&(yield* yn(h.ctrl,h.name,'Taruh 1 kemajuan di lokasi area ancaman (+1 Tekad jika belum selesai)?'))){
+  let ls=S.stage.filter(x=>x.type==='Location'&&!noStageProg(x)),l=ls.length===1?ls[0]:yield* pick(h.ctrl,h.name,'Pilih lokasi.',ls,true);
+  if(l){yield* progress2(1,l);if(S.stage.includes(l))modify(h,'w',1,793)}
  }
  }
- if(S.cfg.detail)yield* actions('Sebelum membuka pertemuan','Kalian dapat memakai aksi misi.');
+ }
+ if(S.cfg.detail||order().some(q=>seat(q).hand.some(c=>c.i===804&&!reason2(q,c,false))))yield* actions('Sebelum membuka pertemuan','Kalian dapat memakai aksi misi.');
  let extraSagaReveal=0;
  if(ringBearer()&&has(ringBearer(),658)){
   if(oneRing()&&!oneRing().t&&(yield* yn(S.first,'Weight of the Ring','Lelahkan The One Ring agar tidak membuka 1 pertemuan tambahan?','Lelahkan Cincin')))exhaustOneRing2();
@@ -1584,7 +1852,14 @@ function* quest2(){
  yield* actions('Hasil misi',()=>will()+' tekad bersama − '+danger()+' ancaman = '+(will()-danger())+'. Gunakan aksi atau lewatkan.','Setujui hasil',null,true);
  let d=will()-danger();tell('Misi · '+will()+' tekad − '+danger()+' ancaman = '+d+'.');
  if(d>0){
-  yield* progress2(d);
+  let remProg=d;
+  for(let alLoc of [...S.stage.filter(l=>l.type==='Location'&&has(l,813)&&!noStageProg(l))]){
+   if(remProg<=0)break;
+   let maxPut=Math.min(remProg,locGoal(alLoc)-alLoc.p);
+   if(maxPut>0&&(yield* yn(S.first,'Explorer’s Almanac','Alihkan '+maxPut+' kemajuan misi ke '+alLoc.name+' lebih dulu?','Taruh '+maxPut))){remProg-=maxPut;yield* progress2(maxPut,alLoc)}
+  }
+  if(remProg>0)yield* progress2(remProg);
+  for(let me of questers().filter(by(810)))me.p=(me.p||0)+1;
   if(S.q===716){let nl=S.stage.filter(x=>x.type==='Location'&&!x.unique);if(nl.length)yield* remove2(nl[0])}
   if(S.q===717){let dst=yield* player(S.first,C[717]);ownH(dst).forEach(h=>h.t=false)}
   if(S.q===718){let dst=yield* player(S.first,C[718]);draw2(dst,2);threat2(dst,-2,'The Seat of Amon Hen')}
@@ -1610,6 +1885,12 @@ function* quest2(){
  for(let e of S.stage.filter(by(108))){let c=yield* pick(S.first,e.name,'Kocok satu objektif yang belum diklaim.',S.stage.filter(objective));if(c){pull(S.stage,c);c.guard=null;S.enc.push(c);shuffle(S.enc)}}
  }
  for(let ed of [...questers().filter(by(278))])yield* leave2(ed,'discard');
+ for(let nav of [...questers().filter(by(809))])if(live(nav.ctrl)){
+  let sn=seat(nav.ctrl);
+  if(sn.hand.length&&(yield* yn(nav.ctrl,nav.name,'Buang 1 kartu tangan untuk mempertahankan Lindon Navigator?','Buang 1 kartu'))){
+   let dn=yield* pick(nav.ctrl,nav.name,'Pilih kartu tangan yang dibuang.',sn.hand);if(dn)yield* discardFromHand2(nav.ctrl,dn);else yield* leave2(nav,'discard');
+  }else yield* leave2(nav,'discard');
+ }
  if(S.loc?.safe){let sf=S.loc;S.loc=null;clean(sf);S.victory.push(sf);tell(sf.name+' (Safe) berpindah ke Victory Display!',sf.i)}
  if(S.q===397){if(locations().length)yield* splash2([...S.team],1);else win(true,'Kalian berhasil lolos dari Carn Dûm!')}
  if(S.ringDrawsPhase){S.ringDrawsPhase=false;for(let se of [...S.stage.filter(x=>x.type==='Enemy'&&![668,693].includes(x.i))])yield* engage2(se,S.first)}
@@ -1622,6 +1903,7 @@ function* quest2(){
 }
 function* travel2(){
  if(S.skipTravelRound){tell('Fase Perjalanan dilewati ronde ini.');return}
+ if(order().some(q=>abilities2(q).some(by(769))))yield* actions('Awal perjalanan','Mariner’s Compass siap menukar lokasi area ancaman.');
  if(!S.loc){
  let p=S.first,s=seat(p),ls=locations().filter(l=>!l.guard&&!(l.i===472&&(S.q!==387||S.progress<16))&&!(l.i===612&&locations().some(x=>x!==l))&&!(l.i===630&&(!oneRing()||oneRing().t))&&!(l.i===648&&!(S.burdenDeck?.length))&&!(l.i===728&&locations().some(by(729)))&&!(l.i===732&&!S.stage.some(x=>x.type==='Enemy'))&&(l.i!==76||order().every(j=>ownH(j).some(h=>!h.t)))&&(l.i!==85||s.hand.length>=2)&&(!([77,152,153,174,412,649].includes(l.i))||S.enc.length)&&(l.i!==149||order().every(j=>seat(j).hand.length>=1))&&(l.i!==166||l.d>=4)&&(l.i!==171||(caveTorch()&&!caveTorch().t)));
  let must=ls.filter(by(99)),mustSaga=[665,666,667].includes(S.q)&&ls.length>0,l=yield* pick(p,'Pilih lokasi',must.length?'The East Bight wajib dikunjungi.':mustSaga?'Perjalanan wajib di Caradhras/Hollin.':'Pemain pertama memilih tujuan bersama.',must.length?must:ls,!must.length&&!mustSaga,c=>(c.safe?'Safe · ':'')+risk(c)+' ancaman · '+(locGoal(c)-c.p)+' kemajuan tersisa');
@@ -1676,6 +1958,11 @@ function* travel2(){
  while(S.loc&&a().length&&(yield* response2(61,'Tambahkan 2 kemajuan dengan melelahkan karakter Spirit.',[j]))){(yield* pick(j,C[61].name,'Lelahkan karakter Spirit.',a())).t=true;yield* progress2(2,l)}
  for(let cb of [...seat(j).hand.filter(by(341))])if(unique(cb)&&(yield* yn(j,cb.name,'Perjalanan selesai! Masukkan Curious Brandybuck dari tangan gratis?'))){let dst=yield* player(j,cb);yield* enter2(dst,pull(seat(j).hand,cb),'travel')}
  }
+ if(S.team.some(by(811))&&(l.quest_points||0)>0){
+  for(let q of order())if(canSpendSphere('Spirit',1,q)&&(yield* yn(q,'Robin Smallburrow','Bayar 1 bekal Spirit untuk +'+(l.quest_points||0)+' ambang pertemuan semua musuh ronde ini?','Bayar 1 Spirit'))){
+   spendSphere('Spirit',1,q);S.roundEngDelta=(S.roundEngDelta||0)+(l.quest_points||0);break
+  }
+ }
  }
  }
  if(S.cfg.detail)yield* actions('Sesudah perjalanan','Gunakan aksi sebelum pertemuan.')
@@ -1714,6 +2001,7 @@ function* encounter2(){
 function* attack2(e,list){
  let knights=[];
  for(let h of list)if(!noExhaustCombat(h))h.t=true;
+ for(let h of list)if(h.i===755&&h.r>=1&&(yield* yn(h.ctrl,h.name,'Bayar 1 bekal Na’asiyah untuk +2 Serangan pada serangan ini?','+2 Serangan'))){h.r--;modify(h,'x',2,755)}
  for(let h of list)if(h.i===280&&(yield* yn(h.ctrl,h.name,'Riddermark Knight mendapat +2 Serangan lalu dibuang setelah serangan ini?'))){modify(h,'x',2,280);knights.push(h)}
  for(let h of list)if(h.i===326&&(yield* yn(h.ctrl,h.name,'Beri 1 luka pada Beechbone untuk memberi luka sebesar total lukanya ke '+e.name+'?'))){yield* hurt2(h,1);if(S.team.includes(h)&&h.d>0){if(yield* hurt2(e,h.d))return}}
  for(let h of list)for(let a of h.a.filter(x=>x.i===133&&!x.t)){
@@ -1734,8 +2022,17 @@ function* attack2(e,list){
   if(ff&&othersF.length&&(yield* yn(h0.ctrl,ff.name,'Lelahkan Firefoot untuk meneruskan '+excess+' luka ke musuh non-unik lain?'))){let t=yield* pick(h0.ctrl,ff.name,'Pilih sasaran.',othersF);if(t){ff.t=true;yield* hurt2(t,excess)}}
  }
  if(killed){
+  for(let q of new Set(attackers.map(a=>a.ctrl)))if(live(q)&&seat(q).knifeWorkDraw)draw2(q,1);
   for(let h of attackers.filter(h=>S.team.includes(h))){
    if(h.i===4&&(yield* yn(h.ctrl,h.name,'Tambah 2 kemajuan setelah mengalahkan musuh?')))yield* progress2(2);
+   if(h.i===776&&enemies().some(o=>o!==e&&(o.traits||[]).some(tr=>trait(e,tr)))){
+    for(let q of order())if(canSpendSphere('Tactics',1,q)&&(yield* yn(q,h.name,'Bayar 1 bekal Tactics untuk memberi 2 luka ke musuh sesifat?','Bayar 1 Tactics'))){
+     let cand=enemies().filter(o=>o!==e&&(o.traits||[]).some(tr=>trait(e,tr)));
+     let tgt=cand.length===1?cand[0]:yield* pick(q,h.name,'Pilih sasaran.',cand,true);
+     if(tgt){spendSphere('Tactics',1,q);yield* hurt2(tgt,2)}
+     break
+    }
+   }
    for(let a of h.a.filter(by(53)))if(yield* yn(h.ctrl,a.name,'Tambah 1 kemajuan setelah mengalahkan musuh?'))yield* progress2(1);
    for(let a of h.a.filter(x=>x.i===300&&!x.t))if(yield* yn(h.ctrl,a.name,'Lelahkan Rohan Warhorse untuk menyiapkan '+h.name+'?')){a.t=true;h.t=false}
  if(h.i===304&&enemies().some(x=>x.ctrl!==h.ctrl)&&(yield* yn(h.ctrl,h.name,'Tarik 1 musuh yang belum terlibat denganmu?'))){let f=yield* pick(h.ctrl,h.name,'Pilih musuh.',enemies().filter(x=>x.ctrl!==h.ctrl),true);if(f)yield* engage2(f,h.ctrl)}
@@ -1769,7 +2066,11 @@ function* shadow2(p,e,defs,s,ctx){
  let i=s.i,t=s.name,u=!defs.some(h=>S.team.includes(h)),a,k;
  cue('shadow',s);tell('Bayangan '+e.name+' · '+t+' · '+(s.shadow_summary||'Tanpa efek.'),i);
  if(!s.shadow_summary)return;
+ if(defs.some(by(777))){
+  for(let q of order())if(canSpendSphere('Leadership',1,q)&&(yield* yn(q,'Déorwine','Bayar 1 bekal Leadership untuk membatalkan efek bayangan '+t+'?','Batalkan'))){spendSphere('Leadership',1,q);return}
+ }
  if(!cancelBlocked()&&(yield* response2(62,'Batalkan bayangan '+t+'?')))return;
+ let prevExtra=ctx.extra;
  switch(i){
  case 73:yield* exhaust2(p,u?2:1,t);break;
  case 74:yield* splash2(mine(p),u?2:1);break;
@@ -1806,6 +2107,13 @@ function* shadow2(p,e,defs,s,ctx){
  case 177:{let liveD=defs.filter(h=>S.team.includes(h));if(liveD.length){let ch=liveD.length===1?liveD[0]:yield* pick(p,t,'Berikan 1 luka pada pembela.',liveD);if(ch)yield* hurt2(ch,1)}break}
  case 179:{pull(e.sh,s);S.stage.push(s);cue('reveal',s);tell('Bayangan · Stalking Goblin masuk area ancaman!',179);break}
  }
+ if(ctx.extra>prevExtra&&defs.some(h=>S.team.includes(h))&&(yield* response2(805,'Tides of Fate: pembela +3 Pertahanan untuk serangan ini?'))){
+  let d0=defs.find(h=>S.team.includes(h));
+  if(d0){
+   modify(d0,'f',3,805);
+   if(canSpendSphere('Tactics',2)&&(yield* yn(d0.ctrl,'Tides of Fate','Bayar 2 bekal Tactics untuk menyiapkan '+d0.name+' & +3 Serangan?','Bayar 2 Tactics'))){spendSphere('Tactics',2);d0.t=false;modify(d0,'x',3,805)}
+  }
+ }
  if(e.i===109&&live(p))yield* leave2(yield* pick(p,e.name,'Buang 1 karakter yang kamu kendalikan.',mine(p)),'discard')
 }
 function* deal2(e,p){
@@ -1830,9 +2138,21 @@ function* defend(p,e,wolf=false,stageAtk=false){
  if(e.i===95)threat2(p,1,e.name);
  if(S.cfg.detail&&valid())yield* actions('Musuh menyerang',e.name+' menyerang '+label(p)+'. Gunakan aksi sebelum memilih pembela.');
  if(!valid())return;
- let a=mine(p).filter(h=>!blocked(h));
- if(a.length&&seat(p).together&&!wolf)defs=yield* selectMany(p,'Bertahan bersama',a,'Konfirmasi',ls=>e.name+' · '+atk(e)+' serangan melawan '+sum(ls,def)+' pertahanan.');
- else if(a.length){
+ let holdTheLine=false,holdLineReady=false;
+ if(!wolf&&(yield* response2(774,'Hold the Line: izinkan hingga 3 pembela untuk '+label(p)+'?',[p]))){
+  holdTheLine=true;
+  if(canSpendSphere('Tactics',2)&&(yield* yn(p,'Hold the Line','Bayar 2 bekal Tactics bersama untuk menyiapkan pembela yang tak terluka?','Bayar 2 Tactics'))){spendSphere('Tactics',2);holdLineReady=true}
+ }
+ if(mine(p,tired()).some(x=>x.i!==808)&&(yield* response2(772,'Anchor Watch: nyatakan karakter lelah milikmu sebagai pembela?',[p]))){
+  let maxAw=Math.max(1,discardCount(772,p));
+  for(let aw=0;aw<maxAw&&mine(p,tired()).some(x=>x.i!==808&&!defs.includes(x));aw++){
+   let ex=yield* pick(p,'Anchor Watch','Pilih karakter lelah ('+(aw+1)+'/'+maxAw+').',mine(p,tired()).filter(x=>x.i!==808&&!defs.includes(x)),aw>0);
+   if(!ex)break;defs.push(ex);
+  }
+ }
+ let a=mine(p).filter(h=>!blocked(h)&&!defs.includes(h));
+ if(a.length&&(seat(p).together||holdTheLine)&&!wolf)defs.push(...(yield* selectMany(p,'Bertahan bersama',a,'Konfirmasi',ls=>e.name+' · '+atk(e)+' serangan melawan '+sum([...defs,...ls],def)+' pertahanan.')).slice(0,holdTheLine?Math.max(0,3-defs.length):99));
+ else if(a.length&&!defs.length){
  let h=yield* pick(p,'Bertahan',e.name+' · '+atk(e)+' serangan. Lewati untuk meminta Sentinel jika tersedia.',a,true,h=>def(h)+' pertahanan · '+life(h)+' nyawa');if(h)defs.push(h)
  }
  if(!defs.length)for(let j of others(p)){
@@ -1840,6 +2160,10 @@ function* defend(p,e,wolf=false,stageAtk=false){
  }
  for(let h of defs){if(!noExhaustCombat(h))h.t=true;if(has(h,712))yield* hurt2(h,1)}
  if(defs.length)cue('guard',defs[0]);
+ if(defs.some(h=>h.ctrl===p&&trait(h,'Noble'))&&foes(p).includes(e)&&(yield* response2(775,'Terrible to Behold: kembalikan '+e.name+' ke area ancaman & batalkan serangannya?',[p]))){
+  pull(S.fight,e);e.ctrl=null;S.stage.push(e);clearShadows(e);S.attacking=null;return
+ }
+ for(let h of defs)if(h.i===755&&h.r>=1&&(yield* yn(h.ctrl,h.name,'Bayar 1 bekal Na’asiyah untuk +2 Pertahanan pada serangan ini?','+2 Pertahanan'))){h.r--;modify(h,'f',2,755)}
  if(defs.some(by(579))){
   let rb=defs.find(by(579)),ring=oneRing();
   if(rb.r>=1&&ring&&!ring.t&&(yield* yn(rb.ctrl,'Frodo Baggins (Pelindung)','Lelahkan The One Ring & bayar 1 bekal Fellowship: serangan '+e.name+' tidak memberi luka dan semua pemain +2 ancaman?','Lindungi (Cincin)'))){
@@ -1866,8 +2190,14 @@ function* defend(p,e,wolf=false,stageAtk=false){
  let undefPool=ownH(p).concat(ownH(p).every(x=>trait(x,'Hobbit'))?mine(p).filter(by(595)):[]);
  let h=!n?null:g.length===1?g[0]:yield* pick(p,'Penerima luka',e.name+' · '+n+' luka. '+(!g.length?'Tanpa pembela, semua luka harus diterima satu pahlawan.':''),g.length?g:undefPool);
  clash([e],h||g[0],power(),armor(),g);
- let killedChar=false;
+ let killedChar=false,hadWarriorDef=h&&defs.includes(h)&&trait(h,'Warrior'),warriorAtk=hadWarriorDef?(C[h.i]?.attack||0):0;
  if(h){let excess=n-life(h);killedChar=yield* hurt2(h,n,e.i===93);if(e.i===93&&excess>0)threat2(p,excess,e.name);if(e.i===168&&excess>0){S.progress=Math.max(0,S.progress-excess);tell('Great Cave-troll mengurangi '+excess+' kemajuan misi dari kelebihan luka!',168)}if(ctx.threatPerDmg&&n>0)threat2(p,n,'Collapsed Mine')}
+ if(killedChar&&hadWarriorDef&&warriorAtk>0&&active().includes(e)&&(yield* response2(788,'Last Stand: berikan '+warriorAtk+' luka ke '+e.name+'?'))){yield* hurt2(e,warriorAtk)}
+ if(holdLineReady)for(let hd of guards())if(n===0||hd!==h)hd.t=false;
+ for(let dHero of guards().filter(x=>x.type==='Hero'))for(let ad of dHero.a.filter(x=>x.i===766&&!x.t))if(yield* yn(dHero.ctrl,ad.name,'Lelahkan Armored Destrier untuk menyiapkan '+dHero.name+' & buang 1 bayangan musuh lain?')){
+  ad.t=true;dHero.t=false;
+  let oSh=foes(p).find(foe=>foe!==e&&foe.sh.length>0);if(oSh)S.ed.push(oSh.sh.pop());
+ }
  if(S.cfg.detail)yield* actions('Sesudah luka','Gunakan aksi sebelum serangan musuh berakhir.');
  if(valid()){
  if(e.i===81)e.r++;
@@ -1975,6 +2305,11 @@ function* refresh2(){
  if(has(h,117))yield* hurt2(h,1);
  if(has(h,181))threat2(h.ctrl,2,'Guilty Conscience')
  }
+ for(let ds of [...S.team.filter(by(762))]){
+  if(canSpendSphere('Leadership',1)&&(yield* yn(ds.ctrl,ds.name,'Bayar 1 bekal Leadership bersama untuk mempertahankan Dwarven Sellsword?','Bayar 1 Leadership')))spendSphere('Leadership',1);
+  else yield* leave2(ds,'discard');
+ }
+ for(let p of order())if(seat(p).justiceEliminate){seat(p).justiceEliminate=false;eliminate(p)}
  for(let p of order())if(ownH(p).some(by(308))){let sp=seat(p);while(sp.hand.length)toss(sp.hand.pop())}
  for(let bs of [...S.fight.filter(e=>has(e,750))]){pull(S.fight,bs);bs.ctrl=null;S.stage.push(bs)}
  if(S.sc===16)reduceRingLife2(1,'Akhir ronde Flight to the Ford');
@@ -1989,7 +2324,7 @@ function* refresh2(){
   S.q=st3||716;S.progress=0;cue('quest',C[S.q]);
   if(danger()<4)yield* reveal2();
  }
- for(let c of [...active(),...gear()])Object.assign(c,{used:false,done:false,rush:0,support:0,roundW:0,roundX:0,roundF:0,noExhaustQuest:false,noAttackRound:false,noReadyRound:false,zeroStatsRound:false,lustZeroW:false,wargEngDelta:0,locProgRound:0,hitBy:[]});
+ for(let c of [...active(),...gear()])Object.assign(c,{used:false,done:false,rush:0,support:0,roundW:0,roundX:0,roundF:0,noExhaustQuest:false,noAttackRound:false,noReadyRound:false,zeroStatsRound:false,lustZeroW:false,wargEngDelta:0,locProgRound:0,caregiverUsed:0,threatRaisedRound:false,hitBy:[]});
  S.players.forEach(s=>{s.eowyn=false;s.engagedThisRound=false});S.allyPlayed=false;S.support=false;S.qProgRound=0;S.noQuestThreat=false;S.skipQuestRound=false;S.skipTravelRound=false;S.zeroEngRound=false;S.roundArcheryBonus=0;S.attacking=null;
  cue('refresh');
  if(S.cfg.lesson8&&S.round===1)yield* ask(S.first,"Ronde pertama selesai","Semua karakter siap kembali. Ancaman tiap pemain naik 1 dan bendera berpindah ke Pemain 2.",[skip("Lanjut bermain bebas")],{mode:"graduated"});
@@ -1998,7 +2333,15 @@ function* refresh2(){
 function* opening(config){
  for(let p of order()){
  let s=seat(p);
- if(yield* ask(p,'Tangan awal','Periksa enam kartu. Kamu boleh menukar semuanya sekali.',[skip('Simpan tangan'),choose('Tukar semua kartu',true)],{mode:'hand'})){
+ let startCh=yield* ask(p,'Tangan awal','Periksa enam kartu. Kamu boleh menukar semuanya sekali.',[skip('Simpan tangan'),choose('Tukar semua kartu',true),...(ownH(p).some(by(760))?[choose('Galdor: Ganti sebagian kartu','galdor')]:[])],{mode:'hand'});
+ if(startCh==='galdor'){
+  let discCnt=0;
+  while(s.hand.length){
+   let d=yield* pick(p,'Galdor of the Havens','Pilih kartu tangan awal yang ingin diganti ('+discCnt+' dipilih).',s.hand,true);
+   if(!d)break;toss(pull(s.hand,d));discCnt++;
+  }
+  if(discCnt>0)draw2(p,discCnt);
+ }else if(startCh){
  s.deck.push(...s.hand.splice(0));shuffle(s.deck);s.hand=s.deck.splice(0,6);
  yield* ask(p,'Tangan pengganti','Enam kartu ini wajib disimpan.',[skip('Siap bermain')],{mode:'hand'})
  }}
@@ -2108,8 +2451,15 @@ function* game2(config){
  yield* opening(config);
  for(;;){
  yield* phase2(0);
- for(let p of order())for(let h of ownH(p))if(!has(h,496))h.r+=1+count(h,134)+(h.i===302&&foes(p).length>=2?1:0);
- for(let p of order())draw2(p,1+(mine(p).some(by(191))&&mine(p).filter(x=>trait(x,'Dwarf')).length>=5?1:0)+(ownH(p).some(by(308))?3:0))
+ for(let p of order())for(let h of ownH(p))if(!has(h,496))h.r+=1+count(h,134)+(h.i===302&&foes(p).length>=2?1:0)+(has(h,824)&&outlandsFourSpheres(p)?1:0);
+ for(let p of order()){
+  let sp=seat(p),preLen=sp.hand.length;
+  draw2(p,1+(mine(p).some(by(191))&&mine(p).filter(x=>trait(x,'Dwarf')).length>=5?1:0)+(ownH(p).some(by(308))?3:0)+(ownH(p).some(by(757))?1:0));
+  if(ownH(p).some(by(757))&&sp.hand.length>preLen){
+   let drawnCards=sp.hand.slice(preLen),dc=drawnCards.length===1?drawnCards[0]:yield* pick(p,'Círdan the Shipwright','Pilih 1 dari kartu yang baru ditarik untuk dibuang.',drawnCards);
+   if(dc)yield* discardFromHand2(p,dc);
+  }
+ }
  if(S.cfg.detail)yield* actions('Bekal','Setiap pahlawan aktif mendapat bekal. Gunakan aksi sebelum persiapan.');
  yield* phase2(1);
  for(let p of order())if(live(p))yield* actions('Persiapan','Mainkan kartu berpendar atau gunakan kemampuan. Bekal tersisa dibawa ke ronde berikutnya.','Selesai persiapan',p,true);

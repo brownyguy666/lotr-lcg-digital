@@ -1,4 +1,4 @@
-# The Lord of the Rings · The Card Game Digital · v1.5
+# The Lord of the Rings · The Card Game Digital · v1.6
 
 Adaptasi digital berbahasa Indonesia untuk **The Lord of the Rings: The Card Game (Revised Edition)** yang mendukung **1–4 pemain** (Solo, Kooperatif lokal bergantian, Kooperatif Online lintas perangkat, dan Mode Penonton), dilengkapi **meja 3D interaktif berbasis Three.js**, **32 berkas audio offline**, **Penyusun Dek**, **Hall of Fame & Pencapaian**, serta **Sistem Toggle Ekspansi modular (`MEC101–MEC115`)**.
 
@@ -8,20 +8,20 @@ Adaptasi digital berbahasa Indonesia untuk **The Lord of the Rings: The Card Gam
 
 ---
 
-## Status Konten Terpasang (v1.5)
+## Status Konten Terpasang (v1.6)
 
 | Kategori | Jumlah Saat Ini | Cakupan Paket Aktif |
 | :--- | :---: | :--- |
-| **Total Kartu Unik** | **753 kartu** | `MEC101` Core Set (138) + `MEC102` (51) + `MEC103–106` (112) + `MEC107` (75) + `MEC108` (201) + **`MEC109` (175)** + 1 Token |
-| **Hero Tersedia** | **44 Hero** | 12 Core + 17 Dek Starter (`MEC103–106`) + 8 *Angmar Awakened* (`MEC107`) + **7 *The Fellowship of the Ring* (`MEC109`, termasuk 2 versi Frodo Ring-bearer & Gandalf Neutral)** |
-| **Dek Starter & Rekomendasi Resmi** | **8 Dek (50 kartu)** | *Dwarves of Durin*, *Elves of Lórien*, *Defenders of Gondor*, *Riders of Rohan*, *Dúnedain Rangers*, *Elves of Rivendell*, ***Stealth and Steadfastness***, ***Wisdom and Wizardry*** |
+| **Total Kartu Unik** | **828 kartu** | `MEC101` Core Set (138) + `MEC102` (51) + `MEC103–106` (112) + `MEC107` (75) + `MEC108` (201) + `MEC109` (175) + **`MEC110` (75)** + 1 Token |
+| **Hero Tersedia** | **52 Hero** | 12 Core + 17 Dek Starter (`MEC103–106`) + 8 *Angmar Awakened* (`MEC107`) + 7 *The Fellowship of the Ring* (`MEC109`) + **8 *Dream-chaser* (`MEC110`)** |
+| **Dek Starter & Rekomendasi Resmi** | **10 Dek (50 kartu)** | *Dwarves of Durin*, *Elves of Lórien*, *Defenders of Gondor*, *Riders of Rohan*, *Dúnedain Rangers*, *Elves of Rivendell*, *Stealth and Steadfastness*, *Wisdom and Wizardry*, ***Ruling Steward***, ***Elf-friend*** |
 | **Skenario & Arena 3D** | **20 Skenario** | 3 Core + 2 *The Dark of Mirkwood* (`MEC102`) + 9 *Angmar Awakened* (`MEC108`) + **6 *The Fellowship of the Ring* Saga (`MEC109`)** |
 | **Mode Kampanye** | **5 Mode** | **Saga *The Fellowship of the Ring* 6 Bab (`MEC109`)**, **Angmar Awakened 9 Bab (`MEC108`)**, **Mirkwood Paths 5 Bab**, Kampanye Core 3 Bab, & Mini-Kampanye 2 Bab |
-| **Audio & Visual** | **32 MP3 + 3D Three.js** | 5 BGM orkestra, 3 ambience, 24 SFX Web Audio, tema arena 3D Mirkwood/Angmar/Shire/Weathertop/Moria/Amon Hen, VFX boss, serta mode 2D klasik |
+| **Audio & Visual** | **32 MP3 + 3D Three.js** | 5 BGM orkestra, 3 ambience, 24 SFX Web Audio, tema arena 3D Mirkwood/Angmar/Shire/Weathertop/Moria/Amon Hen, VFX boss & 3 Cincin Peri (*Nenya/Vilya/Narya*), serta mode 2D klasik |
 
 ---
 
-## Riwayat Progres Pengembangan (`v0.8` → `v1.5`)
+## Riwayat Progres Pengembangan (`v0.8` → `v1.6`)
 
 ### `v0.8 – v0.9` · Fondasi Mesin Aturan Core Set (`MEC101`)
 - Mesin aturan deterministik penuh (7 fase resmi, jendela aksi Ringkas/Rinci, PRNG deterministik, simpan/muat berbasis riwayat pilihan, dan latihan terpandu 1 ronde).
@@ -87,7 +87,7 @@ Fondasi arsitektur full-otomasi untuk skala penuh **1.193 kartu unik (`MEC101–
 - **201 Kartu Baru (`#377–#577`) & 9 Skenario Epik (`sc = 5..13`)**: *Intruders in Chetwood* s.d. *The Dread Realm*, lengkap dengan *Time X*, *Orc Deck*, siklus *Daybreak/Nightfall*, *Capture X*, lokasi *Safe*, *Clue*, *Thaurdir* dua sisi, *Reanimated Dead*, & **Kampanye 9 Bab `angmar9`**.
 - **Modular 4-Layer Headless Architecture (`client → cards → engine → content`)**: Pemisahan penuh dataset per ekspansi (`src/content/packs/`), mesin aturan 100% *headless* (`src/engine/`), *reusable ability builders* (`src/cards/dsl/abilities.ts`), *Pure View Mirror* (`src/client/`), serta penjaga otomatis `tests/architecture.guard.cjs`.
 
-### `v1.5` · *The Fellowship of the Ring* Saga Expansion (`MEC109`) ← **Versi Saat Ini**
+### `v1.5` · *The Fellowship of the Ring* Saga Expansion (`MEC109`)
 - **175 Kartu Baru (`#578–#752`, Total 753 Kartu)** & **2 Dek Starter Resmi 50 Kartu** (*Stealth and Steadfastness* & *Wisdom and Wizardry*):
   - **7 Hero Baru**: *Frodo Baggins* (2 versi `Fellowship` *Ring-bearer*), *Sam Gamgee* (`Leadership`), *Merry* (`Tactics`), *Fatty Bolger* (`Spirit`), *Pippin* (`Lore`), dan *Gandalf* (`Neutral` — bermain dengan kartu teratas dek terbuka 1× per fase memakai ikon ke-4 bidang bekal!).
   - **19 Kartu Pemain Baru + *The One Ring (`#743`)***: *Bill the Pony*, *Galadriel* (Ally), *Hobbit Cloak*, *Boromir* (Ally), *Farmer Maggot*, *Dagger of Westernesse*, *Halfling Determination*, *Bilbo Baggins*, *Hobbit Pipe*, *Smoke Rings*, *Barliman Butterbur*, *Elrond* (Ally), *Elf-stone*, *Take No Notice*, *Gandalf's Staff*, *Wizard Pipe*, *Flame of Anor*, *Fellowship of the Ring*, & *Frodo's Intuition*.
@@ -100,17 +100,22 @@ Fondasi arsitektur full-otomasi untuk skala penuh **1.193 kartu unik (`MEC101–
   6. *Breaking of the Fellowship* (*The Argonath*, **`Archery X`**, **`Toughness X`**, perpecahan rombongan ke Tahap 3 Amon Hen, *Frodo's Choice*, & *Parth Galen*)
 - **Kampanye Saga 6 Bab (`fellowship6`)**: Bantuan & beban resmi (*Mr. Underhill*, *Gildor Inglorion*, 4 Gelar Permanen Bree, pertukaran hero bebas penalti & 4 Pusaka Rivendell *Sting/Mithril Shirt/Glamdring/Andúril*, beban Moria, & 4 Hadiah Galadriel), 6 atmosfer arena 3D Saga, serta 4 pencapaian baru di Hall of Fame.
 
+### `v1.6` · *Dream-chaser Hero Expansion* (`MEC110`) ← **Versi Saat Ini**
+- **75 Kartu Pemain Unik Baru (`#753–#827`, Total 828 Kartu)** & **2 Dek Starter Resmi 50 Kartu** (*Ruling Steward* & *Elf-friend*):
+  - **8 Hero Baru**: *Denethor* (+2 bekal awal & distribusi bekal Gondor), *Elfhelm* (aura kavaleri bermount lintas bidang) (`Leadership`), *Na'asiyah* (Corsair petarung +2 ATK/+2 DEF), *Prince Imrahil* (sergapan sekutu sesifat di pertempuran) (`Tactics`), *Círdan the Shipwright* (tarik +1 & saring tangan tiap ronde), *Lanwyn* (`Ranged` penangkal *Surge*) (`Spirit`), *Argalad* (`Ranged` penekan ancaman musuh di staging), & *Galdor of the Havens* (*partial mulligan* & tarik 6 saat tangan kosong) (`Lore`).
+  - **67 Kartu Pemain & Artefak Ikonik**: *Narya* (Cincin Api pembuka ikon Leadership & penyiap 2 sekutu), *Glorfindel* (Spirit Ally yang dapat dimainkan langsung dari buangan), *Strider* & *Vanish from Sight* (arketipe ≤ 2 pahlawan), *Prince of Dol Amroth* (Outlands 4 bidang), *Knight of the White Tower* / *Master Ironsmith* / *Linhir Sea-captain* (sinergi pembayaran 1 pahlawan tunggal), *Warden of the Havens* / *Mithlond Sea-watcher* / *Sailor of Lune* / *Veteran Sword-elf* (mesin *top-of-discard* Noldor Grey Havens), *Entangling Nets* + *Interrogation*, *Raiment of War* (2 slot Restricted), *The Houses of Healing*, *Justice Shall Be Done*, serta aksi grup kooperatif lintas pemain (*Ceorl*, *Eldahir*, *Azain Silverbeard*, *Déorwine*, *Súlien*, *Ioreth*, *Robin Smallburrow*, *Hold the Line*, *Tides of Fate*, *Arrows from the Trees*, *Heed the Dream*).
+
 ---
 
-## Roadmap Pengembangan Selanjutnya (`v1.6` → `v2.5`)
+## Roadmap Pengembangan Selanjutnya (`v1.7` → `v2.5`)
 
 Seluruh 15 buku aturan resmi dan daftar kartu `MEC101–MEC115` telah terklasifikasi di katalog ekspansi dan siap dikembangkan secara berurutan:
 
 | Versi | Kode | Ekspansi / Fokus | Sorotan Fitur & Mekanik Utama | Status |
 | :---: | :---: | :--- | :--- | :---: |
 | **`v1.5`** | `MEC109` | **The Fellowship of the Ring (Saga 1)** | 6 skenario novel (*A Shadow of the Past* s.d. *Breaking of the Fellowship*), 7 Hero Hobbit/Fellowship/Gandalf, *The One Ring*, *Hide X*, *Archery X*, *Toughness X*, & Kampanye Saga 6 Bab | ✅ Terpasang |
-| **`v1.6`** | `MEC110` | **Dream-chaser Hero Expansion** | 8 Hero baru (*Círdan*, *Denethor*, *Na’asiyah*, *Glorfindel*, dll.) & kartu pelaut/Noldor Grey Havens | 🔨 Berikutnya |
-| **`v1.7`** | `MEC111` | **Dream-chaser Campaign Expansion** | 9 skenario pelayaran samudra, *Ship-Objective*, navigasi *Sailing Tests*, & Kampanye 9 Bab | 📋 Direncanakan |
+| **`v1.6`** | `MEC110` | **Dream-chaser Hero Expansion** | 8 Hero baru (*Círdan*, *Denethor*, *Elfhelm*, *Na’asiyah*, *Prince Imrahil*, *Lanwyn*, *Argalad*, *Galdor*), *Narya*, *Glorfindel* Ally, & 2 Dek Starter (*Ruling Steward* & *Elf-friend*) | ✅ Terpasang |
+| **`v1.7`** | `MEC111` | **Dream-chaser Campaign Expansion** | 9 skenario pelayaran samudra, *Ship-Objective*, navigasi *Sailing Tests*, & Kampanye 9 Bab | 🔨 Berikutnya |
 | **`v1.8`** | `MEC112` | **The Two Towers (Saga 2)** | 6 skenario (*Helm’s Deep*, *Isengard*, *Shelob’s Lair*, dll.), Hero Ent/Rohan/Gondor, & lanjutan Kampanye Saga | 📋 Direncanakan |
 | **`v1.9`** | `MEC113` | **The Return of the King (Saga 3)** | 6 skenario penutup (*Pelennor Fields*, *Mount Doom*, dll.), Hero legendaris, & penutupan Kampanye Trilogi Saga | 📋 Direncanakan |
 | **`v2.0`** | `MEC114` | **Ered Mithrin Hero Expansion** | 8 Hero Dale/Woodmen/Beorning, kata kunci *Guarded (X)*, & 2 dek rekomendasi resmi | 📋 Direncanakan |
@@ -136,9 +141,9 @@ Buka `http://127.0.0.1:5197/`. Jalankan kembali `npm run build` setiap kali meng
 
 Detail lengkap aturan lapisan dan cara menambahkan ekspansi baru ada di [ARCHITECTURE.md](ARCHITECTURE.md):
 
-- `src/content/` — **Data Kartu & Skenario Terisolasi per Ekspansi**: `meta.json`, `packs/mec101.json` s.d. `mec109.json` (753 kartu, 20 skenario, 8 dek starter), `schema.ts`, & `loader.cjs`.
+- `src/content/` — **Data Kartu & Skenario Terisolasi per Ekspansi**: `meta.json`, `packs/mec101.json` s.d. `mec110.json` (828 kartu, 20 skenario, 10 dek starter), `schema.ts`, & `loader.cjs`.
 - `src/engine/` — **100% Headless Rules Engine (Nol Ketergantungan UI)**: `types.ts`, `state.ts`, `layers.ts`, `scheduler.ts`, `dsl.ts`, `pipeline/` (`resources`, `legality`, `triggers`, `mutations`, `runner`, `decisions`), serta `runtime/` (`deck-builder`, `shared-rules`, `solo-game`, `coop-game`).
-- `src/cards/` — **Reusable Ability DSL & Skrip Ekspansi**: `dsl/abilities.ts`, `catalog.ts`, `helpers.ts`, `scenarios.ts`, `bridge.ts`, dan modul per-ekspansi (`mec101.ts` s.d. `mec109.ts`).
+- `src/cards/` — **Reusable Ability DSL & Skrip Ekspansi**: `dsl/abilities.ts`, `catalog.ts`, `helpers.ts`, `scenarios.ts`, `bridge.ts`, dan modul per-ekspansi (`mec101.ts` s.d. `mec110.ts`).
 - `src/client/` — **Pure View Mirror (2D + 3D + Audio + Online)**:
   - `styles/` — 9 stylesheet berlapis (`base.css`, `stage3d.css`, dll.)
   - `views/` — Menu Utama (`hub.js`), Hall of Fame (`chronicle.js`), Manajer Ekspansi (`expansions.js`), ikon (`art.js`), & pintasan (`release.js`)
@@ -148,7 +153,7 @@ Detail lengkap aturan lapisan dan cara menambahkan ekspansi baru ada di [ARCHITE
 - `scripts/` — Perkakas build media & rute latihan (`pictures.cjs`, `audio.cjs`, `route.cjs`, `live.cjs`).
 - `tests/` — Suite otomatis terstruktur + *Architecture & Headless Guard* (`architecture.guard.cjs`, `engine/`, `packs/`, `client/`, `fixtures/`).
 
-### Rangkaian Pengujian Otomatis (21 Suite)
+### Rangkaian Pengujian Otomatis (22 Suite)
 
 ```sh
 npm test                       # Menjalankan Architecture Guard + seluruh suite Headless Engine, Packs, & Client

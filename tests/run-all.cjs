@@ -21,6 +21,7 @@ const SUITES = {
     'tests/packs/test-mec107.cjs',
     'tests/packs/test-mec108.cjs',
     'tests/packs/test-mec109.cjs',
+    'tests/packs/test-mec110.cjs',
   ],
   client: [
     'tests/client/test8.cjs',

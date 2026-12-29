@@ -101,7 +101,7 @@ function renderLobby(){
  const names=['Dua','Tiga','Empat'];
  const seatTabs=b.seats.map((s,p)=>`<button class="seatTab d${p}" data-act="co-focus-${p}" aria-pressed="${p===b.focus}"><b>${icon(seatIcons[p])} Pemain ${p+1} ${b.first===p?icon('flag'):''}</b><span>${s.ids.map(i=>C[i]?.name||'Ganti hero').join(' · ')}</span><small>${s.ids.includes(null)?'Ganti hero gugur':!deckStatus(s.ids,s.list).ready?'Periksa dek':s.list.length+' kartu · '+(squadThreat(s.ids)+penalty2()+(b.camp?.personal?.[p]||0))+' ancaman'}</small></button>`).join('');
  const savedTotal=archiveRows().length,chapNo=b.sc-campStartSc(b.camp)+1;
- app.innerHTML=`<div class="setupbar duoNav"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>KOOPERATIF · V1.5</small></div></div>
+ app.innerHTML=`<div class="setupbar duoNav"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>KOOPERATIF · V1.6</small></div></div>
  <div class="miniTools">${util('v8-home','home8','Menu utama')+dBtn('solo',icon('undo')+'Solo')+dBtn('archive',icon('book')+'Simpanan'+(savedTotal?' · '+savedTotal:''))+btn('v8-train',icon('flag')+'Latihan','quiet')+dBtn('help',icon('info')+'Cara bermain')}</div></div>
  <div class="dSetup">${setupHeading(prep?'Siapkan bab '+chapNo :names[count-2]+' pemain, satu misi',prep?(isAngmarFreeSwap(b.camp,b.sc)?'Jeda bebas penalti! Semua pemain boleh mengganti hero tanpa penalti ancaman.'+(b.sc===12?' Hero Amarthiúl kini juga terbuka!':''):'Ganti hero gugur lebih dulu. Tiap pemain boleh menukar satu hero lain. Setiap pergantian menambah 1 ancaman awal untuk semua pemain.'):'Pilih jumlah pemain, lalu tekan nama pemain untuk mengatur tiga hero dan deknya.')}
  ${prep?'':'<div class="playersBar">'+seg('co-size-',['2 pemain','3 pemain','4 pemain'],count-2)+'</div>'}
@@ -158,7 +158,7 @@ function row2(a,empty='',hand=false){
  return `<div class="dRail ${hand?'dHand':''}">${a.length?a.map(c=>face2(c,hand)).join(''):`<small>${empty}</small>`}</div>`
 }
 function coHeader(p){
- return `<div class="coHeader"><div class="brand">${icon('tree')}<div>Ronde ${S.round}<small>KOOPERATIF · 1.5</small></div></div><div class="coSteps">${phases.map((t,i)=>`<span class="${!S.setting&&i===S.phase?'on':''}">${icon(phaseIcons[i])}${t}</span>`).join('')}</div>
+ return `<div class="coHeader"><div class="brand">${icon('tree')}<div>Ronde ${S.round}<small>KOOPERATIF · 1.6</small></div></div><div class="coSteps">${phases.map((t,i)=>`<span class="${!S.setting&&i===S.phase?'on':''}">${icon(phaseIcons[i])}${t}</span>`).join('')}</div>
  <div class="miniTools">${sceneButton()+util('co-log','log','Riwayat dan efek')+util('co-help','info','Cara bermain')+util('co-lock','eye','Tutup tangan')+util('co-menu','menu','Menu kooperatif')}</div></div>`
 }
 function lockDuo(){
@@ -325,7 +325,7 @@ function duoAction(a){
  if(op==='starter'&&!b.previous){
   const otherUsed=b.seats.flatMap((x,q)=>q===p?[]:x.ids);
   const otherNames=new Set(otherUsed.map(h=>C[h]?.name));
-  return popup('Dek Starter & Rekomendasi · Pemain '+(p+1),'<p>Memuat 3 pahlawan & dek resmi 50 kartu dari ekspansi MEC103–109.</p>'+starterDecks.map((d,idx)=>{
+  return popup('Dek Starter & Rekomendasi · Pemain '+(p+1),'<p>Memuat 3 pahlawan & dek resmi 50 kartu dari ekspansi MEC103–110.</p>'+starterDecks.map((d,idx)=>{
    if(!packEnabled(d.id))return '';
    const conflict=d.heroes.filter(h=>otherUsed.includes(h)||otherNames.has(C[h]?.name));
    return `<button class="choice" data-act="co-usestarter-${p}-${idx}" ${conflict.length?'disabled':''}><div><b>${d.name}</b> <span class="packPill">${d.id.toUpperCase()}</span><br><small>${d.heroes.map(h=>C[h].name).join(' · ')}${conflict.length?' · Dipakai rekan':''}</small></div><small>${d.list.length} kartu</small></button>`

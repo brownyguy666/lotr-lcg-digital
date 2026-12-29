@@ -84,7 +84,14 @@ const Stage3D = (() => {
     685: { color: 0x99d4ff, label: '⚔ Glamdring', accent: '#dcefff' },
     686: { color: 0xffe07d, label: '👑 Andúril', accent: '#fff4c7' },
     737: { color: 0xb8f7ff, label: '🌟 Phial of Galadriel', accent: '#e8fdff' },
-    743: { color: 0xffb81c, label: '💍 The One Ring', accent: '#ffe694' }
+    743: { color: 0xffb81c, label: '💍 The One Ring', accent: '#ffe694' },
+    766: { color: 0xd9c2ff, label: '🐎 Armored Destrier', accent: '#f0e6ff' },
+    770: { color: 0xffe699, label: '✦ Rod of the Steward', accent: '#fff6d6' },
+    784: { color: 0xff704d, label: '⚔ Raiment of War', accent: '#ffc4b3' },
+    800: { color: 0x8ce8ff, label: '🐎 Windfola', accent: '#d9f8ff' },
+    823: { color: 0xff5529, label: '💍 Narya · Ring of Fire', accent: '#ffc2ad' },
+    824: { color: 0x70b8ff, label: '👑 Prince of Dol Amroth', accent: '#cce5ff' },
+    825: { color: 0x8ce6b0, label: '🗡 Strider', accent: '#d6fae4' }
   };
   const ICONIC_EVENTS = { 48: 'feint', 64: 'testofwill', 24: 'sneak', 40: 'search', 41: 'hospitality' };
 

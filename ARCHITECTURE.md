@@ -12,8 +12,8 @@ Seluruh aturan lapisan ini dijaga secara otomatis oleh [`tests/architecture.guar
 lotr-lcg/
 ├── src/
 │   ├── content/        # (@lotr/content) Skema data kartu, metadata skenario, starter decks, & JSON per-pack
-│   │   ├── meta.json   # Definisi 20 encounter_decks & 8 starter_decks resmi
-│   │   ├── packs/      # Satu berkas JSON terisolasi per produk (mec101.json .. mec109.json)
+│   │   ├── meta.json   # Definisi 20 encounter_decks & 10 starter_decks resmi
+│   │   ├── packs/      # Satu berkas JSON terisolasi per produk (mec101.json .. mec110.json)
 │   │   ├── schema.ts   # Kontrak tipe TypeScript & validator integritas dataset
 │   │   └── loader.cjs  # Perakit & pemeriksa referensi lintas-pack saat build/test
 │   │
@@ -32,7 +32,7 @@ lotr-lcg/
 │   │   ├── helpers.ts  # Kueri meja murni berbasis Layer-2 Snapshot
 │   │   ├── scenarios.ts# Definisi 20 skenario & 5 mode kampanye
 │   │   ├── bridge.ts   # Proyektor state meja live <-> GameState V2 & pembuat pertandingan V2 mandiri
-│   │   └── mec101..109 # Satu modul aturan deklaratif per ekspansi
+│   │   └── mec101..110 # Satu modul aturan deklaratif per ekspansi
 │   │
 │   └── client/         # (@lotr/client) Pure View Mirror atas state engine (tidak pernah menjadi otoritas aturan)
 │       ├── styles/     # Stylesheet berlapis & token desain CSS
@@ -53,7 +53,7 @@ lotr-lcg/
 
 | Lapisan | Tujuan & Batasan Ketat |
 | :--- | :--- |
-| **`src/content/`** | Menyimpan data kartu ternormalisasi per ekspansi (`packs/mec101.json` s.d. `mec109.json`), komposisi dek pertemuan, dan dek pemula. Tidak boleh mengimpor `engine`, `cards`, maupun `client`. |
+| **`src/content/`** | Menyimpan data kartu ternormalisasi per ekspansi (`packs/mec101.json` s.d. `mec110.json`), komposisi dek pertemuan, dan dek pemula. Tidak boleh mengimpor `engine`, `cards`, maupun `client`. |
 | **`src/engine/`** | Mesin aturan otoritatif yang sepenuhnya *headless*: kalkulasi 5 lapis, pipeline 4 tingkat (`Cannot/Immune → Cancel/Instead → Mutasi + Forced → Response/Action`), validasi dek, aksi legal, dan log perintah deterministik. Tidak boleh mengimpor `cards` maupun `client`. |
 | **`src/cards/`** | Menerjemahkan teks kartu tercetak menjadi aturan deklaratif menggunakan *reusable builders* di `src/cards/dsl/abilities.ts`, satu modul per ekspansi, beserta skenario dan kampanye. Hanya boleh mengimpor `engine` dan `content`. |
 | **`src/client/`** | Dua lapisan visual di atas satu state engine: **Three.js (`table3d/`)** untuk permukaan meja 3D, pencahayaan skenario/lokasi, token fisik, dan koreografi VFX; serta **Panel HTML/CSS (`views/` & `table2d/`)** untuk menu, penyusun dek, lobi, jurnal kampanye, Hall of Fame, dan mode 2D. |

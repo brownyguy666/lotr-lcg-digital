@@ -224,6 +224,6 @@ function main8(){
  <nav>${entries.map(([a,i,t])=>btn('v8-'+a,icon(i)+'<span>'+t+'</span>'+icon('next'),'mainItem8')).join('')}</nav>
  ${btn('v8-train',icon('book')+' Latihan satu ronde','practice8')}
  </section>
- <footer><span>Core + MEC102–109</span><span>V1.5 &nbsp; · &nbsp; 1–4 pemain</span></footer>
+ <footer><span>Core + MEC102–110</span><span>V1.6 &nbsp; · &nbsp; 1–4 pemain</span></footer>
  </main>`
 }

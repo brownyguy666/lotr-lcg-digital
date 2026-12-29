@@ -84,7 +84,7 @@ function activeMods(c,key){
 
 
 function header(){
- return `<header><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO · V1.5</small></div></div><nav>${phases.map((n,i)=>`<button data-act="guide" class="step ${S.phase===i?'now':S.phase>i?'past':''}"><i>${icon(phaseIcons[i])}</i>${n}</button>`).join('')}</nav><div class="utils">${(cfg.camp?util('jr-book','book','Jurnal kampanye'):'')+util('sound',sound?'sound':'mute','Suara')+sceneButton()+util('guide','book','Panduan bermain')+util('log','log','Riwayat permainan')+util('menu','menu','Menu permainan')}</div></header>`
+ return `<header><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO · V1.6</small></div></div><nav>${phases.map((n,i)=>`<button data-act="guide" class="step ${S.phase===i?'now':S.phase>i?'past':''}"><i>${icon(phaseIcons[i])}</i>${n}</button>`).join('')}</nav><div class="utils">${(cfg.camp?util('jr-book','book','Jurnal kampanye'):'')+util('sound',sound?'sound':'mute','Suara')+sceneButton()+util('guide','book','Panduan bermain')+util('log','log','Riwayat permainan')+util('menu','menu','Menu permainan')}</div></header>`
 }
 function stats(c){
  let stat=(i,v,t)=>stat9(c,i,v,t),v='';
@@ -98,7 +98,7 @@ function colour(c){return c.sphere||({Enemy:'red',Location:'green',Treachery:'re
 function tile(c,hand=false){
  let selected=P?.sel?.includes(c),lit=optionFor(c)>=0,host=c.a.some(k=>optionFor(k)>=0);
  let badge=c.type==='Hero'?c.r:hand?c.cost:c.engagement_cost,mid=c.type==='Hero'?heroMark(c.i):trait(c,'Spider')?'spider':emblem(c.type);
- let tags=[c.ringBearer?'Ring-bearer':'',c.eng||duoPlaying&&S.fight.includes(c)?'Terlibat':'',S.loc===c?'Lokasi aktif · 0 ancaman':'',S.currentQuest===c?'Misi aktif':'',c.battle?'Battle':'',c.safe?'Safe':'',c.i===402?'Siang':c.i===403?'Malam':'',c.i===692?'Doom ×'+(c.d||0):'',c.type==='Location'&&c.d>0?'Kerusakan ×'+c.d:'',c.hide_x?'Hide '+c.hide_x:'',archeryOf(c)?'Archery '+archeryOf(c):'',toughnessOf(c)?'Toughness '+toughnessOf(c):'',c.time>0?'Waktu ×'+c.time:'',c.captured?.length?'Tawanan ×'+c.captured.length:'',isIndestructible(c)?'Indestructible':'',c.q?'Misi':'',c.t?'Lelah':'',c.temp?'Sementara':'',c.guard?'Dijaga':'',c.sh.length?'Bayangan ×'+c.sh.length:'',c.i===81&&c.r?'+'+c.r*2:'',has(c,32)||(duoPlaying?c.b.feint!=null&&c.b.feint===c.ctrl:c.b.feint)?'Terjerat':''].filter(Boolean);
+ let tags=[c.ringBearer?'Ring-bearer':'',c.eng||duoPlaying&&S.fight.includes(c)?'Terlibat':'',S.loc===c?'Lokasi aktif · 0 ancaman':'',S.currentQuest===c?'Misi aktif':'',c.battle?'Battle':'',c.safe?'Safe':'',c.i===402?'Siang':c.i===403?'Malam':'',c.i===692?'Doom ×'+(c.d||0):'',c.i===810&&c.p>0?'Kemajuan ×'+c.p:'',c.b?.blanked?'Teks kosong':'',c.type==='Location'&&c.d>0?'Kerusakan ×'+c.d:'',c.hide_x?'Hide '+c.hide_x:'',archeryOf(c)?'Archery '+archeryOf(c):'',toughnessOf(c)?'Toughness '+toughnessOf(c):'',c.time>0?'Waktu ×'+c.time:'',c.captured?.length?'Tawanan ×'+c.captured.length:'',isIndestructible(c)?'Indestructible':'',c.q?'Misi':'',c.t?'Lelah':'',c.temp?'Sementara':'',c.guard?'Dijaga':'',c.sh.length?'Bayangan ×'+c.sh.length:'',c.i===81&&c.r?'+'+c.r*2:'',has(c,32)||(duoPlaying?c.b.feint!=null&&c.b.feint===c.ctrl:c.b.feint)?'Terjerat':''].filter(Boolean);
  return `<button data-u="${storeCard(c)}" data-act="c${c.u}" aria-label="${attr(cardLabel9(c,hand,tags,selected,lit||host))}" class="card face8 artNo${c.i} type${c.type} ${S.loc===c?"activeLoc":""} ${c.d?"wounded":""} ${c.q?"onQuest":""} ${colour(c)} ${lit||host?'lit':''} ${selected?'picked':''} ${c.t?'spent':''} ${P?.enemy===c||S.attacking===c?'marked':''}">${portrait(c)}${frame}
  <div class="kind">${label(c)}</div>${badge!=null?`<div class="cost ${c.type==='Enemy'?'foe':hand?'paid':'gold'}" title="${hand?'Biaya':c.type==='Enemy'?'Ambang pertemuan':'Bekal'}">${c.type==="Hero"?icon("coin"):""}${badge}</div>`:''}
  <div class="art">${hasImage(c)?"":icon(mid)}${tags.length?`<b>${tags.join(' · ')}</b>`:''}</div>
@@ -696,7 +696,8 @@ const expHeroMarks={
  274:'spear',275:'horse',276:'crown',296:'horse',
  302:'shield',303:'compass',304:'sunblade',305:'axe',
  306:'sunflower',307:'feather',308:'book',309:'leaf',
- 578:'gem',579:'shield',580:'compass',581:'sunblade',582:'feather',583:'leaf',584:'star'
+ 578:'gem',579:'shield',580:'compass',581:'sunblade',582:'feather',583:'leaf',584:'star',
+ 753:'tower',754:'horse',755:'sunblade',756:'king',757:'compass',758:'bow',759:'bow',760:'book'
 };
 const expHeroRoles={
  190:'Siap: semua Dwarf +1 tekad & +1 serang',
@@ -730,7 +731,15 @@ const expHeroRoles={
  581:'+1 Serangan per hero Hobbit; tumpas musuh → siapkan rekan penyerang',
  582:'Lelah: naikkan ancaman untuk meniadakan ancaman 1 musuh di area fase ini',
  583:'Musuh +1 ambang per hero Hobbit; hadapi musuh berambang > ancaman → tarik 1',
- 584:'Mainkan kartu teratas dek 1×/fase dengan ikon ke-4 bidang bekal!'
+ 584:'Mainkan kartu teratas dek 1×/fase dengan ikon ke-4 bidang bekal!',
+ 753:'Persiapan +2 bekal; pindah 1 bekal ke hero Gondor lain 1×/ronde',
+ 754:'Hero bermount: Spirit +1 WP · Tactics +1 ATK · Leadership +1 DEF',
+ 755:'Bayar 1 bekal saat bertarung → +2 Serang atau +2 Pertahanan',
+ 756:'Bayar 1 bekal: panggil sekutu sesifat dari 5 teratas dek ke pertempuran',
+ 757:'Tarik +1 kartu ekstra di fase Bekal, lalu buang 1 di antaranya',
+ 758:'Ranged · Saat kartu Surge terbuka: siap lagi atau +2 Tekad (2×/fase)',
+ 759:'Ranged · Lelah: musuh di area −X Ancaman (X=ATK; jika 0, beri 1 luka)',
+ 760:'Ganti sebagian kartu awal; tangan kosong → tarik 6 kartu (1×/game)'
 };
 const heroMark=i=>heroMarks[i]||expHeroMarks[i]||sphereMarks[sphereKey(i)]||'king';
 const heroRole=i=>roles[i]||expHeroRoles[i]||C[i]?.effect_summary||'';
@@ -769,7 +778,7 @@ function dismissSetup(){
 function caps(n,label){return `<span class="num">${n}</span> ${label}`}
 function setupNav(){
  let {step,ids}=buildState;
- return `<div class="setupbar"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO &nbsp; • &nbsp; V1.5</small></div></div>
+ return `<div class="setupbar"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO &nbsp; • &nbsp; V1.6</small></div></div>
  <div class="trail" aria-label="Tahap persiapan">${['Pahlawan','Skenario','Dek'].map((s,i)=>`<button data-act="step${i}" class="${i===step?'active':i<step?'finished':''}" ${ids.length<3&&i?'disabled':''} ${i===step?'aria-current="step"':''}>${caps(i<step?icon('check'):i+1,s)}</button>`).join('<i></i>')}</div>
  <div class="toptools">${util("v8-home","home8","Menu utama")}${btn("co-home",icon("swap")+"Kooperatif · 2–4 pemain","dbGold coEntry")}${cfg?btn('returnTable',icon('undo')+'Lanjutkan','quiet','Kembali ke permainan yang sedang berlangsung'):btn('trainIntro',icon('book')+'Latihan','quiet','Latihan satu ronde')}${util('setupHelp','info','Cara bermain')}</div></div>`
 }
@@ -906,7 +915,7 @@ function setupAction(a){
  if(a==='legend'||a==='setupHelp')return popup('Menyusun rombongan',`<p>Pilih tiga pahlawan, tentukan skenario, lalu periksa dek. Klik ikon informasi pada kartu untuk membaca kemampuannya.</p><div class="legend">${['star','sword','shield','heart','eye','coin'].map((x,k)=>`<span class="${x}">${icon(x)}${['Tekad misi','Serangan','Pertahanan','Nyawa','Ancaman','Bekal'][k]}</span>`).join('')}</div><p>Angka mata ketiga hero dijumlahkan menjadi ancaman awal. Kamu kalah jika mencapai 50 atau seluruh pahlawan gugur.</p><p>Setiap pahlawan menghasilkan 1 bekal per ronde untuk kartu sebidang atau netral. Dua pahlawan Leadership menghasilkan dua bekal Leadership.</p><div class="hint">Untuk percobaan pertama, pilih rekomendasi pemula, Passage Through Mirkwood dan mode Mudah.</div>${btn('close','Mengerti','primary')}`);
  if(a==='presets'){
   const sds=starterDecks.map((d,idx)=>[d,idx]).filter(([d])=>packEnabled(d.id));
-  const starterHtml=sds.length?`<div class="cap presetGroupHead">Dek Starter &amp; Rekomendasi (MEC103–109)</div>`+sds.map(([d,idx])=>btn('preset'+(6+idx),`<div><b>${d.name}</b> <span class="packPill">${d.id.toUpperCase()}</span><br><small>${d.heroes.map(h=>C[h].name).join(' · ')}</small></div><small>${d.list.length} kartu</small>`,'choice')).join(''):'';
+  const starterHtml=sds.length?`<div class="cap presetGroupHead">Dek Starter &amp; Rekomendasi (MEC103–110)</div>`+sds.map(([d,idx])=>btn('preset'+(6+idx),`<div><b>${d.name}</b> <span class="packPill">${d.id.toUpperCase()}</span><br><small>${d.heroes.map(h=>C[h].name).join(' · ')}</small></div><small>${d.list.length} kartu</small>`,'choice')).join(''):'';
   return popup('Dek siap pakai',`<p>Pilih satu dek untuk langsung mengisi tiga tempat di rombongan.</p>${starterHtml}<div class="cap presetGroupHead">Dek Revised Core Set</div>${trios.map((t,j)=>btn('preset'+j,`<div>${decks[j]}<br><small>${t.map(h=>C[h].name).join(' · ')}</small></div><small>${deckList(j).length} kartu</small>`,'choice')).join('')}`);
  }
  if(a.startsWith('bio'))return heroInfo(i);

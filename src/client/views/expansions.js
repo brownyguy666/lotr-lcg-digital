@@ -89,16 +89,16 @@ const ExpansionPack = (() => {
     },
     {
       id: 'mec110', sku: 'MEC110', name: 'Dream-chaser Hero Expansion',
-      category: 'hero', tags: ['hero', 'player'],
-      status: 'next', required: false,
-      heroes: 8, scenarios: 0, uniqueCards: 80,
-      desc: 'Ekspansi Hero & kartu pemain bertema pelaut Grey Havens, Noldor, dan penjelajah samudra Barat.',
-      detail: '<b>Isi:</b> 8 Hero & koleksi kartu pemain baru (tanpa skenario).'
+      category: 'hero', tags: ['starter', 'hero', 'player'],
+      status: 'installed', required: false,
+      heroes: 8, scenarios: 0, uniqueCards: 75,
+      desc: 'Ekspansi Hero & kartu pemain bertema pelaut Grey Havens, Noldor (sinergi kartu teratas buangan), Gondor (pembayaran 1 pahlawan tunggal), kavaleri bermount, serta aksi grup lintas pemain.',
+      detail: '<b>Hero (8):</b> Denethor · Elfhelm (Leadership) · Na’asiyah · Prince Imrahil (Tactics) · Círdan the Shipwright · Lanwyn (Spirit) · Argalad · Galdor of the Havens (Lore) · 67 kartu pemain baru (termasuk <i>Narya</i> &amp; <i>Strider</i>) · 2 Dek Starter resmi (<i>Ruling Steward</i> &amp; <i>Elf-friend</i>).'
     },
     {
       id: 'mec111', sku: 'MEC111', name: 'Dream-chaser Campaign Expansion',
       category: 'scenario', tags: ['scenario', 'campaign'],
-      status: 'planned', required: false,
+      status: 'next', required: false,
       heroes: 0, scenarios: 9, uniqueCards: 115,
       desc: 'Ekspansi Kampanye 9 skenario pelayaran laut lengkap dengan mekanik kapal (Ship-Objective) dan navigasi.',
       detail: '<b>Isi:</b> 9 skenario pelayaran + kartu Kampanye, Boon, dan Burden.'
@@ -140,7 +140,7 @@ const ExpansionPack = (() => {
   let filterTab = 'all';
 
   function loadEnabled() {
-    const base = { mec101: true, mec102: true, mec103: true, mec104: true, mec105: true, mec106: true, mec107: true, mec108: true, mec109: true };
+    const base = { mec101: true, mec102: true, mec103: true, mec104: true, mec105: true, mec106: true, mec107: true, mec108: true, mec109: true, mec110: true };
     try {
       const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
       if (saved && typeof saved === 'object') Object.assign(base, saved);
@@ -216,9 +216,9 @@ const ExpansionPack = (() => {
   }
 
   function applyPreset(kind) {
-    const map = { mec101: true, mec102: false, mec103: false, mec104: false, mec105: false, mec106: false, mec107: false, mec108: false, mec109: false };
+    const map = { mec101: true, mec102: false, mec103: false, mec104: false, mec105: false, mec106: false, mec107: false, mec108: false, mec109: false, mec110: false };
     if (kind === 'nextwave') {
-      for (const id of ['mec102', 'mec103', 'mec104', 'mec105', 'mec106', 'mec107', 'mec108', 'mec109']) map[id] = true;
+      for (const id of ['mec102', 'mec103', 'mec104', 'mec105', 'mec106', 'mec107', 'mec108', 'mec109', 'mec110']) map[id] = true;
     } else if (kind === 'all') {
       for (const item of CATALOG) map[item.id] = true;
     }
@@ -256,7 +256,7 @@ const ExpansionPack = (() => {
 
     const tabs = [
       ['all', `Semua (${CATALOG.length})`],
-      ['next', '⭐ Terpasang & Berikutnya (10)'],
+      ['next', '⭐ Terpasang & Berikutnya (11)'],
       ['scenario', '🗺️ Skenario & Kampanye'],
       ['hero', '⚔️ Hero & Dek Pemula'],
       ['saga', '📖 Saga (3)']
@@ -284,9 +284,9 @@ const ExpansionPack = (() => {
     }).join('')}</div>`;
 
     const intro = `<div class="expIntro">
-      <p>Klasifikasi resmi <b>MEC101–MEC115</b> dari koleksi Google Drive-mu. Aktifkan toggle untuk memilih paket yang ikut masuk ke pool Hero, Dek, Skenario, dan Kampanye. <b>MEC102–109</b> (<i>The Dark of Mirkwood</i>, 4 Dek Starter, <i>Angmar Awakened</i>, &amp; <i>The Fellowship of the Ring Saga</i>) sudah terpasang penuh!</p>
+      <p>Klasifikasi resmi <b>MEC101–MEC115</b> dari koleksi Google Drive-mu. Aktifkan toggle untuk memilih paket yang ikut masuk ke pool Hero, Dek, Skenario, dan Kampanye. <b>MEC102–110</b> (<i>The Dark of Mirkwood</i>, 4 Dek Starter, <i>Angmar Awakened</i>, <i>The Fellowship of the Ring Saga</i>, &amp; <i>Dream-chaser Hero Expansion</i>) sudah terpasang penuh!</p>
       <div class="expQuickBtns">
-        ${btn('exp-preset-nextwave', '⭐ Aktifkan MEC102–109', 'dbGold')}
+        ${btn('exp-preset-nextwave', '⭐ Aktifkan MEC102–110', 'dbGold')}
         ${btn('exp-preset-core', 'Hanya Core Set', 'choice')}
       </div>
     </div>`;

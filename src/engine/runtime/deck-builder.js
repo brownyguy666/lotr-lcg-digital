@@ -52,7 +52,7 @@ function deckStatus(ids,list){
  if(!directMatch(ids,i))outside.add(i);
  }
  let p=presetFor(ids),starter=p>=0&&p<4&&list.length===47&&String([...list].sort())===String(deckList(p).sort()),
-  expStarter=p>=6&&list.length===50&&String([...list].sort())===String(deckList(p).sort()),
+  expStarter=p>=6&&list.length===deckList(p).length&&String([...list].sort())===String(deckList(p).sort()),
   ready=starter||list.length>=50;
  return {ready,starter:starter||expStarter,outside:[...outside],message:expStarter?'Dek Starter '+starterDecks[p-6].name+' · siap':starter?'Dek pemula asli · siap':ready?'Siap dimainkan':'Kurang '+(50-list.length)+' kartu'}
 }
@@ -71,7 +71,7 @@ function verifyDeck(ids,list){
  if(groups.length===1&&coreOnly){
  let base=deckList(groups[0]);
  if(String([...list].sort())!==String(base.sort()))throw Error('Susunan dek pemula tidak sesuai.');
- }else if(list.length!==50)throw Error('Dek harus memuat 50 kartu.');
+ }else if(list.length<50)throw Error('Dek harus memuat minimal 50 kartu.');
  for(let id of list){
  let c=C[id];
  if(!Number.isInteger(id)||c?.category!=='player'||c?.type==='Hero'||!(allowed.includes(c.sphere)||c.sphere==='Neutral'||(c.sphere==='Fellowship'&&packEnabled('mec109'))||(c.type==='Ally'&&ids.includes(245))||ids.includes(584)))throw Error('Kartu tidak cocok dengan bidang hero.');
@@ -93,9 +93,11 @@ function buildDeck(ids,sc=0,style='auto'){
  for(let i=0,missing=47-quotas.reduce((a,b)=>a+b,0);i<missing;i++)quotas[rank[i%rank.length]]++;
  let hasDwarf=ids.some(h=>C[h].traits.includes('Dwarf')),
   hasSilvan=ids.some(h=>C[h].traits.includes('Silvan')||C[h].traits.includes('Noldor')),
+  hasNoldor=ids.some(h=>C[h].traits.includes('Noldor')),
   hasGondor=ids.some(h=>C[h].traits.includes('Gondor')),
   hasRohan=ids.some(h=>C[h].traits.includes('Rohan')),
-  hasHobbit=ids.some(h=>C[h].traits.includes('Hobbit'));
+  hasHobbit=ids.some(h=>C[h].traits.includes('Hobbit')),
+  hasScout=ids.some(h=>C[h].traits.includes('Scout')||C[h].traits.includes('Dale'));
  const priority={
   12:9,13:10,14:3,15:12,16:6,17:6,18:0,19:15,20:9,21:8,22:5,23:6,24:14,25:8,26:4,
   27:7,28:9,29:8,30:8,31:9,32:9,33:9,34:2,35:6,36:8,37:6,38:6,39:7,40:1,41:1,
@@ -133,13 +135,15 @@ function buildDeck(ids,sc=0,style='auto'){
  }
  for(let i of expCards){
  let c=C[i];if(c.sphere!==decks[g])continue;
- if(i===231&&!ids.includes(219)||i===244&&!ids.includes(245))continue;
+ if(i===231&&!ids.includes(219)||i===244&&!ids.includes(245)||i===824&&!ids.includes(247)&&!ids.includes(756)||i===826||i===827)continue;
  let v=8;
  if(hasDwarf&&(c.traits.includes('Dwarf')||c.pack==='mec103'))v+=6;
  if(hasSilvan&&(c.traits.includes('Silvan')||c.pack==='mec104'))v+=6;
- if(hasGondor&&(c.traits.includes('Gondor')||c.pack==='mec105'))v+=6;
- if(hasRohan&&(c.traits.includes('Rohan')||c.pack==='mec106'))v+=6;
+ if(hasNoldor&&(c.traits.includes('Noldor')||[765,780,782,789,791,794,799,807,809].includes(i)))v+=6;
+ if(hasGondor&&(c.traits.includes('Gondor')||c.pack==='mec105'||[764,768,770,779,781,792,806,808].includes(i)))v+=6;
+ if(hasRohan&&(c.traits.includes('Rohan')||c.pack==='mec106'||c.traits.includes('Mount')))v+=6;
  if(hasHobbit&&(c.traits.includes('Hobbit')||c.traits.includes('Pipe')||c.pack==='mec109'))v+=7;
+ if(hasScout&&(c.traits.includes('Scout')||[769,793,804,810,813,814].includes(i)))v+=5;
  v-=Math.max(0,(c.cost==='X'?2:c.cost||0)-supply)*1.5;
  let lim=Math.min(3,c.copies);
  for(let k=0;k<lim;k++)pool.push({id:i,type:c.type,value:v-k*1.5-(k===2&&c.unique?3:0)});

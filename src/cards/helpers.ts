@@ -2,7 +2,14 @@
 // Zero module-level Maps or global state; reads strictly from `CardLayerContext` (`ctx.l2`, `ctx.registry`, `ctx.state`).
 
 import { getAttachmentsOf, isEntityInPlay } from '../engine/state';
-import { CardEntity, CardLayerContext, EntityId, GameState, SeatId } from '../engine/types';
+import {
+  CardEntity,
+  CardLayerContext,
+  EntityId,
+  GameState,
+  Layer2Snapshot,
+  SeatId,
+} from '../engine/types';
 import { numericIndexFromCode } from './catalog';
 
 const QUEST_STAGE_NUMBER_BY_INDEX: Readonly<Record<number, number>> = {
@@ -159,4 +166,57 @@ export function isEnemyHigherEngagementThanThreat(
   const eng = def?.engagementCost;
   if (typeof eng !== 'number') return false;
   return eng > getSeatThreat(ctx.state, seat);
+}
+
+/** Returns the top (most recently discarded) entity in `seat`'s `PlayerDiscard` pile. */
+export function getTopDiscardEntity(
+  state: GameState,
+  seat: SeatId | null
+): CardEntity | undefined {
+  if (seat === null) return undefined;
+  const pile = state.seats[seat]?.zones.PlayerDiscard;
+  if (!pile || pile.length === 0) return undefined;
+  const topId = pile[pile.length - 1];
+  return topId !== undefined ? state.entities[topId] : undefined;
+}
+
+/** Counts copies of `numericId` in `seat`'s `PlayerDiscard` pile. */
+export function countDiscardCopiesByNumericId(
+  state: GameState,
+  seat: SeatId | null,
+  numericId: number
+): number {
+  if (seat === null) return 0;
+  const pile = state.seats[seat]?.zones.PlayerDiscard;
+  if (!pile || pile.length === 0) return 0;
+  let count = 0;
+  for (const eid of pile) {
+    const ent = state.entities[eid];
+    if (ent && cardIdx(ent) === numericId) count += 1;
+  }
+  return count;
+}
+
+/** Counts in-play entities controlled by `seat` matching `predicate` on their Layer-2 snapshot. */
+export function countControlledByPredicateViaL2(
+  ctx: CardLayerContext,
+  seat: SeatId | null,
+  predicate: (snap: Layer2Snapshot, ent: CardEntity) => boolean
+): number {
+  if (seat === null) return 0;
+  let count = 0;
+  for (const e of Object.values(ctx.state.entities)) {
+    if (!isEntityInPlay(e) || e.controller !== seat) continue;
+    if (predicate(ctx.l2(e), e)) count += 1;
+  }
+  return count;
+}
+
+/** Checks if `hostId` has at least one attached card possessing `trait` at Layer 2. */
+export function entityHasAttachedTraitViaL2(
+  ctx: CardLayerContext,
+  hostId: EntityId,
+  trait: string
+): boolean {
+  return getAttachmentsOf(ctx.state, hostId).some((att) => ctx.l2(att).traits.has(trait));
 }
