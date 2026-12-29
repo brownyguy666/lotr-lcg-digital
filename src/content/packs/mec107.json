@@ -1,0 +1,1866 @@
+{
+  "id": "mec107",
+  "code": "MEC107",
+  "name": "Angmar Awakened Hero Expansion",
+  "cards": [
+    {
+      "name": "Amarthiúl",
+      "type": "Hero",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Leadership",
+      "unique": true,
+      "copies": 1,
+      "traits": [
+        "Dúnedain",
+        "Ranger",
+        "Warrior"
+      ],
+      "effect_summary": "Saat menghadapi ≥ 1 musuh: mendapat ikon Tactics. Saat menghadapi ≥ 2 musuh: +1 bekal ekstra pada fase Bekal.",
+      "source": {
+        "number": 1,
+        "name": "Amarthiúl",
+        "traits": "Dúnedain. Ranger. Warrior.",
+        "keywords": "",
+        "text": "While you are engaged with at least 1 enemy, Amarthiúl gains the [Tactics] resource icon. While you are engaged with at least 2 enemies, add 1 additional resource to Amarthiúl's resource pool when you collect resources during the resource phase.",
+        "flavor": "\"The heirs of Elendil do not forget all things past...\"\n–Aragorn, The Return of the King",
+        "illustrator": "Tomasz Jedruszek"
+      },
+      "threat_cost": 10,
+      "willpower": 1,
+      "attack": 3,
+      "defense": 3,
+      "hit_points": 3
+    },
+    {
+      "name": "Halbarad",
+      "type": "Hero",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Leadership",
+      "unique": true,
+      "copies": 1,
+      "traits": [
+        "Dúnedain",
+        "Ranger"
+      ],
+      "effect_summary": "Saat menghadapi musuh: tidak lelah saat ikut misi. Boleh menarik 1 musuh tambahan pada fase Pertemuan.",
+      "source": {
+        "number": 2,
+        "name": "Halbarad",
+        "traits": "Dúnedain. Ranger.",
+        "keywords": "",
+        "text": "While you are engaged with any enemy, Halbarad does not exhaust to commit to a quest. You may optionally engage 1 additional enemy during the encounter phase.",
+        "flavor": "\"Little do they know of our long labour for the safekeeping of their borders, and yet I grudge it not.\" –The Return of the King",
+        "illustrator": "Smirtouille"
+      },
+      "threat_cost": 10,
+      "willpower": 2,
+      "attack": 2,
+      "defense": 2,
+      "hit_points": 4
+    },
+    {
+      "name": "Aragorn",
+      "type": "Hero",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Tactics",
+      "unique": true,
+      "copies": 1,
+      "traits": [
+        "Dúnedain",
+        "Ranger",
+        "Warrior"
+      ],
+      "effect_summary": "Tiap musuh yang terlibat denganmu mendapat −1 Pertahanan. Respons: setelah ikut menyerang & menumpas musuh, tarik 1 musuh lain.",
+      "source": {
+        "number": 3,
+        "name": "Aragorn",
+        "traits": "Dúnedain. Ranger. Warrior.",
+        "keywords": "",
+        "text": "Each enemy engaged with you gets -1 [Defense]. Response: After Aragorn participates in an attack that destroys an enemy, choose an enemy not engaged with you and engage that enemy.",
+        "flavor": "\"I serve no man,\" said Aragorn; \"but the servants of Sauron I pursue into whatever land they may go.\" –The Two Towers",
+        "illustrator": "Sebastian Giacobino"
+      },
+      "threat_cost": 12,
+      "willpower": 2,
+      "attack": 3,
+      "defense": 2,
+      "hit_points": 5
+    },
+    {
+      "name": "Dori",
+      "type": "Hero",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Tactics",
+      "unique": true,
+      "copies": 1,
+      "traits": [
+        "Dwarf"
+      ],
+      "effect_summary": "Sentinel. Respons: setelah pahlawan lain membela, lelahkan Dori untuk menambahkan Pertahanan Dori ke pembela pada serangan ini.",
+      "source": {
+        "number": 4,
+        "name": "Dori",
+        "traits": "Dwarf.",
+        "keywords": "Sentinel.",
+        "text": "Sentinel. Response: After another hero is declared as a defender, exhaust Dori to add his [Defense] to the defending hero's [Defense] for this attack.",
+        "flavor": "Dori was really a decent fellow in spite of his grumbling.\n–The Hobbit",
+        "illustrator": "Sebastian Giacobino"
+      },
+      "threat_cost": 10,
+      "willpower": 1,
+      "attack": 2,
+      "defense": 2,
+      "hit_points": 5,
+      "sentinel": true
+    },
+    {
+      "name": "Arwen Undómiel",
+      "type": "Hero",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Spirit",
+      "unique": true,
+      "copies": 1,
+      "traits": [
+        "Noldor",
+        "Noble"
+      ],
+      "effect_summary": "Aksi (1×/ronde): Buang 1 kartu dari tangan untuk menambahkan 1 bekal ke pahlawan Noldor atau Aragorn.",
+      "source": {
+        "number": 5,
+        "name": "Arwen Undómiel",
+        "traits": "Noldor. Noble.",
+        "keywords": "",
+        "text": "Action: Discard a card from your hand to add 1 resource to a Noldor's resource pool, or to Aragorn's resource pool. (Limit once per round.)",
+        "flavor": "...the light of stars was in her bright eyes, grey as a cloudless night; yet queenly she looked, and thought and knowledge were in her glance, as of one who has known many things that the years bring.\n–The Fellowship of the Ring",
+        "illustrator": "Magali Villeneuve"
+      },
+      "threat_cost": 9,
+      "willpower": 3,
+      "attack": 1,
+      "defense": 2,
+      "hit_points": 3
+    },
+    {
+      "name": "Merry",
+      "type": "Hero",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Spirit",
+      "unique": true,
+      "copies": 1,
+      "traits": [
+        "Hobbit"
+      ],
+      "effect_summary": "Respons: setelah musuh terbuka dari dek pertemuan, lelahkan Merry untuk menurunkan ancamanmu sebesar Ancaman musuh itu.",
+      "source": {
+        "number": 6,
+        "name": "Merry",
+        "traits": "Hobbit.",
+        "keywords": "",
+        "text": "Response: After an enemy is revealed from the top of the encounter deck, exhaust Merry to reduce your threat by that enemy's [Threat].",
+        "flavor": "\"We have come a long way with you and been through some stiff times. We want to go on.\"\n–The Fellowship of the Ring",
+        "illustrator": "Romana Kendelic"
+      },
+      "threat_cost": 6,
+      "willpower": 2,
+      "attack": 1,
+      "defense": 1,
+      "hit_points": 2
+    },
+    {
+      "name": "Erestor",
+      "type": "Hero",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Lore",
+      "unique": true,
+      "copies": 1,
+      "traits": [
+        "Noldor"
+      ],
+      "effect_summary": "Tarik 3 kartu tambahan di awal fase Bekal. Pada akhir ronde, buang seluruh kartu di tanganmu.",
+      "source": {
+        "number": 7,
+        "name": "Erestor",
+        "traits": "Noldor.",
+        "keywords": "",
+        "text": "Draw 3 additional cards at the beginning of the resource phase. At the end of the round, discard all cards in your hand.",
+        "flavor": "\"That is the path of despair. Of folly, I would say, if the long wisdom of Elrond did not forbid me.\"\n–The Fellowship of the Ring",
+        "illustrator": "Arden Beckwith"
+      },
+      "threat_cost": 10,
+      "willpower": 2,
+      "attack": 2,
+      "defense": 2,
+      "hit_points": 4
+    },
+    {
+      "name": "Rossiel",
+      "type": "Hero",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Lore",
+      "unique": true,
+      "copies": 1,
+      "traits": [
+        "Silvan"
+      ],
+      "effect_summary": "+2 Tekad jika lokasi aktif berbagi sifat dengan lokasi di Victory Display. +2 Pertahanan jika musuh penyerang berbagi sifat dengan musuh di Victory Display.",
+      "source": {
+        "number": 8,
+        "name": "Rossiel",
+        "traits": "Silvan.",
+        "keywords": "",
+        "text": "If the active location shares a Trait with a location in the victory display, Rossiel gets +2 [Willpower]. If the attacking enemy shares a Trait with an enemy in the victory display, Rossiel gets +2 [Defense].\"Did you not say that you wished to see Elf-magic?\" –Galadriel, The Fellowship of the Ring",
+        "flavor": "",
+        "illustrator": "Alexandre Dainche"
+      },
+      "threat_cost": 8,
+      "willpower": 2,
+      "attack": 1,
+      "defense": 2,
+      "hit_points": 3
+    },
+    {
+      "name": "Éothain",
+      "type": "Ally",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Leadership",
+      "unique": true,
+      "copies": 3,
+      "traits": [
+        "Rohan",
+        "Warrior"
+      ],
+      "effect_summary": "Respons: setelah sekutu Rohan dibuang dari meja oleh efek kartu, siapkan kembali Éothain.",
+      "source": {
+        "number": 9,
+        "name": "Éothain",
+        "traits": "Rohan. Warrior.",
+        "keywords": "",
+        "text": "Response: After a Rohan ally is discarded from play by a card effect, ready Éothain.",
+        "flavor": "\"We must hasten south, lord. Let us leave these wild folk to their fancies. Or let us bind them and take them to our king.\"\n–The Two Towers",
+        "illustrator": "Glen Osterberger"
+      },
+      "cost": 4,
+      "willpower": 2,
+      "attack": 2,
+      "defense": 1,
+      "hit_points": 3
+    },
+    {
+      "name": "Guardian of Arnor",
+      "type": "Ally",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Leadership",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Dúnedain",
+        "Ranger"
+      ],
+      "effect_summary": "Sentinel. Mendapat +1 Pertahanan untuk setiap musuh yang sedang terlibat denganmu.",
+      "source": {
+        "number": 10,
+        "name": "Guardian of Arnor",
+        "traits": "Dúnedain. Ranger.",
+        "keywords": "Sentinel.",
+        "text": "Sentinel. Guardian of Arnor gets +1 [Defense] for each enemy engaged with you.",
+        "flavor": "\"Travellers scowl at us, and countrymen give us scornful names.\"\n–Aragorn, The Fellowship of the Ring",
+        "illustrator": "Adam Lane"
+      },
+      "cost": 3,
+      "willpower": 1,
+      "attack": 1,
+      "defense": 1,
+      "hit_points": 3,
+      "sentinel": true
+    },
+    {
+      "name": "Ingold",
+      "type": "Ally",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Leadership",
+      "unique": true,
+      "copies": 3,
+      "traits": [
+        "Gondor"
+      ],
+      "effect_summary": "Mendapat +1 Tekad untuk setiap pahlawanmu yang memiliki minimal 1 bekal.",
+      "source": {
+        "number": 11,
+        "name": "Ingold",
+        "traits": "Gondor.",
+        "keywords": "",
+        "text": "Ingold gets +1 [Willpower] for each hero you control with at least 1 resource in its resource pool.",
+        "flavor": "\"We wish for no strangers in the land at this time, unless they be mighty men of arms in whose faith and help we can trust.\" —The Return of the King",
+        "illustrator": "Tiziano Baracchi"
+      },
+      "cost": 3,
+      "willpower": 0,
+      "attack": 1,
+      "defense": 1,
+      "hit_points": 3
+    },
+    {
+      "name": "Veteran of Osgiliath",
+      "type": "Ally",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Leadership",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Gondor",
+        "Warrior"
+      ],
+      "effect_summary": "Mendapat +1 Tekad, +1 Serang, dan +1 Pertahanan saat ancamanmu 40 atau lebih.",
+      "source": {
+        "number": 12,
+        "name": "Veteran of Osgiliath",
+        "traits": "Gondor. Warrior.",
+        "keywords": "",
+        "text": "Veteran of Osgiliath gets +1 [Willpower], +1 [Attack], and +1 [Defense] while your threat is 40 or higher.",
+        "flavor": "\"So do we ever watch the shores nigh Osgiliath, which our enemies now partly hold, and issue from it to harry our lands.\"\n–Faramir, The Two Towers",
+        "illustrator": "John Stanko"
+      },
+      "cost": 3,
+      "willpower": 1,
+      "attack": 2,
+      "defense": 1,
+      "hit_points": 2
+    },
+    {
+      "name": "Weather Hills Watchman",
+      "type": "Ally",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Leadership",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Dúnedain"
+      ],
+      "effect_summary": "Respons: saat masuk permainan, cari 1 kartu Signal di 5 kartu teratas dekmu ke tangan.",
+      "source": {
+        "number": 13,
+        "name": "Weather Hills Watchman",
+        "traits": "Dúnedain.",
+        "keywords": "",
+        "text": "Response: After Weather Hills Watchman enters play, search the top 5 cards of your deck for a Signal card and add it to your hand. Shuffle the other cards back into your deck.",
+        "flavor": "\"Rangers use runes, and they come here sometimes.\" –Aragorn, The Fellowship of the Ring",
+        "illustrator": "Kim Sokol"
+      },
+      "cost": 2,
+      "willpower": 1,
+      "attack": 1,
+      "defense": 0,
+      "hit_points": 2
+    },
+    {
+      "name": "Heir of Valandil",
+      "type": "Attachment",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Leadership",
+      "unique": true,
+      "copies": 3,
+      "traits": [
+        "Title"
+      ],
+      "effect_summary": "Pasang pada pahlawan Dúnedain. Aksi Persiapan: lelahkan untuk mengurangi biaya sekutu Dúnedain berikutnya sebesar jumlah musuh terlibat.",
+      "source": {
+        "number": 14,
+        "name": "Heir of Valandil",
+        "traits": "Title.",
+        "keywords": "",
+        "text": "Attach to a Dúnedain hero. Planning Action: Exhaust Heir of Valandil to reduce the cost of the next Dúnedain ally you play this phase by 1 for each enemy engaged with you.",
+        "flavor": "\"But my home, such as I have, is in the North. For here the heirs of Valandil have ever dwelt in long line unbroken from father unto son for many generations.\" –Aragorn, The Fellowship of the Ring",
+        "illustrator": "Smirtouille"
+      },
+      "cost": 2
+    },
+    {
+      "name": "Ranger Provisions",
+      "type": "Attachment",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Leadership",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Item"
+      ],
+      "effect_summary": "Pasang pada lokasi (maks 1/lokasi). Respons: setelah lokasi selesai dijelajahi, pemain pertama menambah 1 bekal ke semua pahlawannya.",
+      "source": {
+        "number": 15,
+        "name": "Ranger Provisions",
+        "traits": "Item.",
+        "keywords": "",
+        "text": "Attach to a location. Limit 1 per location. Response: After attached location is explored, the first player adds 1 resource to each of his heroes’ resource pools.",
+        "flavor": "\"Rangers have been here lately. It is they who left the firewood behind.\"\n–Aragorn, The Fellowship of the Ring",
+        "illustrator": "Drazenka Kimpel"
+      },
+      "cost": 1
+    },
+    {
+      "name": "Sword of Númenor",
+      "type": "Attachment",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Leadership",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Item",
+        "Weapon"
+      ],
+      "effect_summary": "Pasang pada pahlawan Dúnedain atau Gondor. Restricted. +1 Serang. Respons: setelah ikut menumpas musuh ber-nyawa ≥ 5, lelahkan untuk +1 bekal.",
+      "source": {
+        "number": 16,
+        "name": "Sword of Númenor",
+        "traits": "Item. Weapon.",
+        "keywords": "Restricted.",
+        "text": "Attach to a Dúnedain or Gondor hero. Restricted. Attached hero gets +1 [Attack]. Response: After attached hero participates in an attack that destroys an enemy with 5 or more printed hit points, exhaust Sword of Númenor to add 1 resource to attached hero's resource pool.",
+        "flavor": "...the flowing characters of Númenor glinted like fire upon the blade.\n–The Fellowship of the Ring",
+        "illustrator": "Romana Kendelic"
+      },
+      "cost": 1,
+      "restricted": true
+    },
+    {
+      "name": "Descendants of Kings",
+      "type": "Event",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Leadership",
+      "unique": false,
+      "copies": 3,
+      "traits": [],
+      "effect_summary": "Aksi: Siapkan hingga X karakter Dúnedain milikmu (X = jumlah musuh terlibat denganmu).",
+      "source": {
+        "number": 17,
+        "name": "Descendants of Kings",
+        "traits": "",
+        "keywords": "",
+        "text": "Ready up to X Dúnedain characters you control. X is the number of enemies engaged with you.\"But when dark things come from the houseless hills, or creep from sunless woods, they fly from us.\" –Aragorn, The Fellowship of the Ring",
+        "flavor": "",
+        "illustrator": "Smirtouille"
+      },
+      "cost": 1
+    },
+    {
+      "name": "Doom Hangs Still",
+      "type": "Event",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Leadership",
+      "unique": false,
+      "copies": 3,
+      "traits": [],
+      "effect_summary": "Aksi Persiapan: Ronde ini pemain tidak naik ancaman bila gagal misi. Valour (40+): Naikkan ancaman semua pemain 2 untuk melewati fase Misi ronde ini.",
+      "source": {
+        "number": 18,
+        "name": "Doom Hangs Still",
+        "traits": "",
+        "keywords": "",
+        "text": "Planning Action: Until the end of the round, players do not raise their threat from questing unsuccessfully. Valour Planning Action: Raise each player's threat by 2 to skip the quest phase this round.",
+        "flavor": "\"Dooms hangs still on a thread. Yet hope there is still, if we can stand but unconquered for a little while.\"\n–Gandalf, The Two Towers",
+        "illustrator": "Tomasz Jedruszek"
+      },
+      "cost": 5,
+      "valour": true
+    },
+    {
+      "name": "Dúnedain Message",
+      "type": "Event",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Leadership",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Signal"
+      ],
+      "effect_summary": "Aksi: Cari 1 kartu Side Quest dari dekmu dan tambahkan ke tangan.",
+      "source": {
+        "number": 19,
+        "name": "Dúnedain Message",
+        "traits": "Signal.",
+        "keywords": "",
+        "text": "Action: Search your deck for a side quest and add it to your hand. Shuffle your deck.",
+        "flavor": "\"I called for the help of the Dúnedain, and their watch was doubled...\"\n–Gandalf, The Fellowship of the Ring",
+        "illustrator": "Sara Biddle"
+      },
+      "cost": 1
+    },
+    {
+      "name": "Rallying Cry",
+      "type": "Event",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Leadership",
+      "unique": false,
+      "copies": 3,
+      "traits": [],
+      "effect_summary": "Respons: setelah sekutu meninggalkan meja, kembalikan ke tangan pemiliknya. Valour (40+): Sepanjang fase ini semua sekutu yang pergi kembali ke tangan.",
+      "source": {
+        "number": 20,
+        "name": "Rallying Cry",
+        "traits": "",
+        "keywords": "",
+        "text": "Response: After an ally leaves play, add it to its owner's hand instead of placing it in the discard pile. Valour Action: Until the end of the phase, add each ally that leaves play to its owner's hand instead of placing it in the discard pile.",
+        "flavor": "He let blow the horns to rally all men to his banner that could come thither...\n–The Return of the King",
+        "illustrator": "Lukasz Jaskolski"
+      },
+      "cost": 2,
+      "valour": true
+    },
+    {
+      "name": "Ranger Summons",
+      "type": "Event",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Leadership",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Signal"
+      ],
+      "effect_summary": "Hanya bisa dimainkan jika mengendalikan pahlawan Dúnedain. Aksi Persiapan: Kocok 1 Ranger of the North ke dek pertemuan, lalu singkirkan kartu ini.",
+      "source": {
+        "number": 21,
+        "name": "Ranger Summons",
+        "traits": "Signal.",
+        "keywords": "encounter",
+        "text": "Play only if you control a Dúnedain hero. Planning Action: Shuffle 1 of your set aside Ranger of the North allies with the encounter keyword into the encounter deck. Then, remove Ranger Summons from the game.",
+        "flavor": "\"We rode as swiftly as we might when your summons came.\" –Halbarad, The Return of the King",
+        "illustrator": "Smirtouille"
+      },
+      "cost": 1
+    },
+    {
+      "name": "Ranger of the North",
+      "type": "Ally",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Neutral",
+      "unique": false,
+      "copies": 0,
+      "traits": [
+        "Dúnedain",
+        "Ranger"
+      ],
+      "effect_summary": "Encounter · Surge · Ranged · Sentinel. Saat dibuka (tak bisa dibatalkan): Pemain pertama memilih pengendali; lalu beri 2 luka ke musuh ATAU 2 kemajuan ke lokasi.",
+      "source": {
+        "number": 22,
+        "name": "Ranger of the North",
+        "traits": "Dúnedain. Ranger.",
+        "keywords": "Encounter.; Surge.; Ranged.; Sentinel.",
+        "text": "Encounter. Surge. Ranged. Sentinel. When Revealed: The first player chooses a player to take control of Ranger of the North. Then, either deal 2 damage to an enemy or place 2 progress tokens on a location.",
+        "flavor": "",
+        "illustrator": "Álvaro Calvo Escudero"
+      },
+      "cost": null,
+      "willpower": 2,
+      "attack": 2,
+      "defense": 2,
+      "hit_points": 3,
+      "ranged": true,
+      "sentinel": true,
+      "encounter": true
+    },
+    {
+      "name": "Reinforcements",
+      "type": "Event",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Leadership",
+      "unique": false,
+      "copies": 3,
+      "traits": [],
+      "effect_summary": "Bayar dari 3 pahlawan berbeda. Aksi: Masukkan hingga 2 sekutu dari tangan gratis sampai akhir fase (kembali ke tangan saat fase berakhir).",
+      "source": {
+        "number": 23,
+        "name": "Reinforcements",
+        "traits": "",
+        "keywords": "",
+        "text": "You must use resources from 3 different heroes' pools to play this card. Action: The players, as a group, can put up to 2 allies into play from their hands. Each of these allies may enter play under any player's control. At the end of the phase, return each of those allies that are still in play to their owners' hands.",
+        "flavor": "",
+        "illustrator": "Oleg Saakyan"
+      },
+      "cost": 3
+    },
+    {
+      "name": "Send for Aid",
+      "type": "Player Side Quest",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Leadership",
+      "unique": false,
+      "copies": 1,
+      "traits": [],
+      "effect_summary": "Side Quest Pemain (maks 1/dek · Victory 1). Respons: saat selesai, tiap pemain mencari 1 sekutu dari 10 kartu teratas dek dan memasukkannya ke meja.",
+      "source": {
+        "number": 24,
+        "name": "Send for Aid",
+        "traits": "",
+        "keywords": "",
+        "text": "Limit 1 per deck. Response: When this stage is defeated, each player may search the top 10 cards of his deck for an ally and put it into play under his control. Each player who did shuffles his deck.",
+        "flavor": "\"Often the Rohirrim have aided us, but now the Lord Denethor asks for all your strength and all your speed...\"\n–Hirgon, The Return of the King",
+        "illustrator": "Tomasz Jedruszek"
+      },
+      "cost": 1,
+      "quest_points": 6,
+      "victory_points": 1
+    },
+    {
+      "name": "Beechbone",
+      "type": "Ally",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Tactics",
+      "unique": true,
+      "copies": 3,
+      "traits": [
+        "Ent"
+      ],
+      "effect_summary": "Tak bisa memakai Restricted · Masuk meja lelah. Respons: saat menyerang, beri 1 luka ke Beechbone untuk memberi X luka ke musuh (X = total luka Beechbone).",
+      "source": {
+        "number": 25,
+        "name": "Beechbone",
+        "traits": "Ent.",
+        "keywords": "",
+        "text": "Cannot have restricted attachments. Enters play exhausted. Response: After Beechbone is declared as an attacker, deal 1 damage to him to deal X damage to the defending enemy. X is the amount of damage on Beechbone.",
+        "flavor": "",
+        "illustrator": "Katayanagi"
+      },
+      "cost": 3,
+      "willpower": 2,
+      "attack": 2,
+      "defense": 1,
+      "hit_points": 4
+    },
+    {
+      "name": "Derndingle Warrior",
+      "type": "Ally",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Tactics",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Ent",
+        "Warrior"
+      ],
+      "effect_summary": "Sentinel · Tak bisa memakai Restricted · Masuk meja lelah. Saat membela, Aksi (1×/serangan): beri 1 luka untuk +3 Pertahanan.",
+      "source": {
+        "number": 26,
+        "name": "Derndingle Warrior",
+        "traits": "Ent. Warrior.",
+        "keywords": "Sentinel.; restricted",
+        "text": "Sentinel. Cannot have restricted attachments. Enters play exhausted. While Derndingle Warrior is defending, it gains: Action: Deal 1 damage to Derndingle Warrior to give it +3 [Defense] for this attack. (Limit once per attack.)",
+        "flavor": "",
+        "illustrator": "Oscar Römer"
+      },
+      "cost": 2,
+      "willpower": 1,
+      "attack": 1,
+      "defense": 2,
+      "hit_points": 3,
+      "sentinel": true
+    },
+    {
+      "name": "Dúnedain Hunter",
+      "type": "Ally",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Tactics",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Dúnedain",
+        "Ranger"
+      ],
+      "effect_summary": "Wajib: saat masuk meja, cari musuh non-unik dari 5 kartu teratas dek pertemuan untuk langsung dihadapi (bila tidak ada, buang Dúnedain Hunter).",
+      "source": {
+        "number": 27,
+        "name": "Dúnedain Hunter",
+        "traits": "Dúnedain. Ranger.",
+        "keywords": "",
+        "text": "Forced: After Dúnedain Hunter enters play, search the top 5 cards of the encounter deck for a non-unique enemy and put it into play engaged with you. If no enemy enters play by this effect, discard Dúnedain Hunter. Shuffle the encounter deck.",
+        "flavor": "",
+        "illustrator": "Louis Green"
+      },
+      "cost": 0,
+      "willpower": 1,
+      "attack": 3,
+      "defense": 1,
+      "hit_points": 3
+    },
+    {
+      "name": "Fornost Bowman",
+      "type": "Ally",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Tactics",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Dúnedain",
+        "Ranger"
+      ],
+      "effect_summary": "Ranged. Mendapat +1 Serang untuk setiap musuh yang sedang terlibat denganmu.",
+      "source": {
+        "number": 28,
+        "name": "Fornost Bowman",
+        "traits": "Dúnedain. Ranger.",
+        "keywords": "Ranged.",
+        "text": "Ranged. Fornost Bowman gets +1 [Attack] for each enemy engaged with you.",
+        "flavor": "To the last battle at Fornost with the Witch–lord of Angmar they sent some bowmen to the aid of the king...\n–The Fellowship of the Ring",
+        "illustrator": "Jose Vega"
+      },
+      "cost": 3,
+      "willpower": 1,
+      "attack": 1,
+      "defense": 1,
+      "hit_points": 3,
+      "ranged": true
+    },
+    {
+      "name": "Honour Guard",
+      "type": "Ally",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Tactics",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Gondor",
+        "Warrior"
+      ],
+      "effect_summary": "Respons: lelahkan untuk membatalkan 1 luka pada karakter. Valour (40+): lelahkan & buang untuk membatalkan hingga 5 luka.",
+      "source": {
+        "number": 29,
+        "name": "Honour Guard",
+        "traits": "Gondor. Warrior.",
+        "keywords": "",
+        "text": "Response: Exhaust Honour Guard to cancel 1 point of damage just dealt to a character. Valour Response: Exhaust and discard Honour Guard to cancel up to 5 damage just dealt to a character.",
+        "flavor": "",
+        "illustrator": "Owen William Weber"
+      },
+      "cost": 2,
+      "willpower": 0,
+      "attack": 0,
+      "defense": 1,
+      "hit_points": 3,
+      "valour": true
+    },
+    {
+      "name": "Longbeard Sentry",
+      "type": "Ally",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Tactics",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Dwarf",
+        "Warrior"
+      ],
+      "effect_summary": "Aksi (1×/fase): Buang 2 kartu teratas dekmu agar Longbeard Sentry mendapat Sentinel dan +1 Pertahanan sampai akhir fase.",
+      "source": {
+        "number": 30,
+        "name": "Longbeard Sentry",
+        "traits": "Dwarf. Warrior.",
+        "keywords": "sentinel",
+        "text": "Action: Discard 2 cards from the top of your deck to give Longbeard Sentry sentinel and +1 [Defense] until the end of the phase. (Limit once per phase.)",
+        "flavor": "\"...many of them have had experience in the dreadful dwarf and goblin wars, of which you have no doubt heard.\"\n–Bilbo Baggins, The Hobbit",
+        "illustrator": "Michele Frigo"
+      },
+      "cost": 3,
+      "willpower": 0,
+      "attack": 1,
+      "defense": 2,
+      "hit_points": 3
+    },
+    {
+      "name": "Elven Spear",
+      "type": "Attachment",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Tactics",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Item",
+        "Weapon"
+      ],
+      "effect_summary": "Pasang pada pahlawan Noldor/Silvan. Restricted. Aksi (maks 3×/fase): Buang 1 kartu tangan untuk +1 Serang sampai akhir fase.",
+      "source": {
+        "number": 31,
+        "name": "Elven Spear",
+        "traits": "Item. Weapon.",
+        "keywords": "Restricted.",
+        "text": "Attach to a Noldor or Silvan hero. Restricted. Action: Discard a card from your hand to give attached hero +1 [Attack] until the end of the phase. Limit 3 times per phase.",
+        "flavor": "Their spears and swords shone in the gloom with a gleam of chill flame, so deadly was the wrath of the hands that held them.\n–The Hobbit",
+        "illustrator": "Arden Beckwith"
+      },
+      "cost": 0,
+      "restricted": true
+    },
+    {
+      "name": "Raven-winged Helm",
+      "type": "Attachment",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Tactics",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Item",
+        "Armor"
+      ],
+      "effect_summary": "Pasang pada pahlawan Sentinel (maks 1/pahlawan). Respons: lelahkan untuk mencegah 1 luka pada pahlawan terpasang.",
+      "source": {
+        "number": 32,
+        "name": "Raven-winged Helm",
+        "traits": "Item. Armor.",
+        "keywords": "Hero with Sentinel.",
+        "text": "Attach to a hero with Sentinel. Limit 1 per hero. Response: Exhaust Raven-winged Helm to prevent 1 point of damage just dealt to attached character.",
+        "flavor": "He had a small hauberk, its rings of forged of steel, maybe, yet black as jet; and a high-crowned helm with small raven-wings on either side, set with a silver star in the centre of the circlet.\n–The Return of the King",
+        "illustrator": "Blake Henriksen"
+      },
+      "cost": 2
+    },
+    {
+      "name": "Secret Vigil",
+      "type": "Attachment",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Tactics",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Condition"
+      ],
+      "effect_summary": "Pasang pada musuh (maks 1/musuh). −1 Ancaman. Respons: saat musuh ditumpas, turunkan ancaman tiap pemain sebesar Ancaman dasar musuh itu.",
+      "source": {
+        "number": 33,
+        "name": "Secret Vigil",
+        "traits": "Condition.",
+        "keywords": "",
+        "text": "Attach to an enemy. Limit 1 per enemy. Attached enemy gets -1 [Threat]. Response: When attached enemy is destroyed, reduce each player's threat by the attached enemy's printed [Threat].",
+        "flavor": "\"If simple folk are free from care and fear, simple they will be, and we must be secret to keep them so.\" –Aragorn, The Fellowship of the Ring",
+        "illustrator": "Piya Wannachaiwong"
+      },
+      "cost": 1
+    },
+    {
+      "name": "Boomed and Trumpeted",
+      "type": "Event",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Tactics",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Ent"
+      ],
+      "effect_summary": "Respons: setelah karakter Ent menerima luka, siapkan kembali dan beri +3 Serang sampai akhir fase.",
+      "source": {
+        "number": 34,
+        "name": "Boomed and Trumpeted",
+        "traits": "Ent.",
+        "keywords": "",
+        "text": "Response: After an Ent character takes any amount of damage, ready it. That character gets +3 [Attack] until the end of the phase.\"They roared and boomed and trumpeted, until stones began to crack and fall at the mere noise of them.\" –Merry, The Two Towers",
+        "flavor": "",
+        "illustrator": "Jordan Saia"
+      },
+      "cost": 1
+    },
+    {
+      "name": "Hold Your Ground!",
+      "type": "Event",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Tactics",
+      "unique": false,
+      "copies": 3,
+      "traits": [],
+      "effect_summary": "Aksi: Siapkan 1 karakter Sentinel. Valour (40+): Siapkan semua karakter Sentinel.",
+      "source": {
+        "number": 35,
+        "name": "Hold Your Ground!",
+        "traits": "",
+        "keywords": "",
+        "text": "Action: Choose and ready a sentinel character. Valour Action: Ready all sentinel characters.",
+        "flavor": "Aragorn and Boromir did not heed the command, but still held their ground, side by side, behind Gandalf at the far end of the bridge.\n–The Fellowship of the Ring",
+        "illustrator": "Álvaro Calvo Escudero"
+      },
+      "cost": 1,
+      "valour": true
+    },
+    {
+      "name": "Horn's Cry",
+      "type": "Event",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Tactics",
+      "unique": false,
+      "copies": 3,
+      "traits": [],
+      "effect_summary": "Aksi: Semua musuh −1 Serang sampai akhir fase. Valour (40+): Musuh terlibat pemain pilihan −3 Serang sampai akhir fase.",
+      "source": {
+        "number": 36,
+        "name": "Horn's Cry",
+        "traits": "",
+        "keywords": "",
+        "text": "Action: All enemies get -1 [Attack] until the end of the phase. Valour Action: Choose a player. Each enemy engaged with that player gets -3 [Attack] until the end of the phase.",
+        "flavor": "Loud the challenge rang and bellowed, like the shout of many throats under the cavernous roof.\n–The Fellowship of the Ring",
+        "illustrator": "David Vargo"
+      },
+      "cost": 2,
+      "valour": true
+    },
+    {
+      "name": "Hour of Wrath",
+      "type": "Event",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Tactics",
+      "unique": false,
+      "copies": 3,
+      "traits": [],
+      "effect_summary": "Aksi: Pilih 1 pahlawan yang tidak lelah saat menyerang/membela fase ini. Valour (40+): Semua pahlawan pemain pilihan tidak lelah saat bertarung fase ini.",
+      "source": {
+        "number": 37,
+        "name": "Hour of Wrath",
+        "traits": "",
+        "keywords": "",
+        "text": "Action: Choose a hero. Until the end of the phase, the chosen hero does not exhaust to attack or defend. Valour Action: Choose a player. Until the end of the phase, each of that player's heroes do not exhaust to attack or defend.",
+        "flavor": "These three were unscathed, for such was their fortune and the skill and might of their arms...\n–The Return of the King",
+        "illustrator": "Mark Behm"
+      },
+      "cost": 4,
+      "valour": true
+    },
+    {
+      "name": "Tireless Hunters",
+      "type": "Event",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Tactics",
+      "unique": false,
+      "copies": 3,
+      "traits": [],
+      "effect_summary": "Aksi Pertempuran (sebelum serangan musuh): Hadapi 1 musuh yang belum terlibat, lalu buang 1 kartu bayangannya bila ada.",
+      "source": {
+        "number": 38,
+        "name": "Tireless Hunters",
+        "traits": "",
+        "keywords": "",
+        "text": "Play only before the resolving enemy attacks step. Combat Action: Choose an enemy not engaged with you. Engage that enemy. Then, discard a shadow card from that enemy, if able.",
+        "flavor": "\"Many evil things there are that your strong walls and bright swords do not stay.\" –Aragorn, The Fellowship of the Ring",
+        "illustrator": "Ilich Henriquez"
+      },
+      "cost": 1
+    },
+    {
+      "name": "Delay the Enemy",
+      "type": "Player Side Quest",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Tactics",
+      "unique": false,
+      "copies": 1,
+      "traits": [],
+      "effect_summary": "Side Quest Pemain (maks 1/dek · Battle · Victory 1). Gunakan Serangan alih-alih Tekad saat misi! Saat selesai, tiap pemain boleh membuang 1 musuh non-unik terlibat.",
+      "source": {
+        "number": 39,
+        "name": "Delay the Enemy",
+        "traits": "",
+        "keywords": "Battle.",
+        "text": "Limit 1 per deck. Battle. (Characters use their [Attack] instead of [Willpower] when questing here.) Response: When this stage is defeated, each player may choose and discard a non-unique enemy engaged with him.",
+        "flavor": "We must do something to delay the enemy first.\n–Aragorn, The Fellowship of the Ring",
+        "illustrator": "Mark Behm"
+      },
+      "cost": 0,
+      "quest_points": 8,
+      "victory_points": 1,
+      "battle": true
+    },
+    {
+      "name": "Curious Brandybuck",
+      "type": "Ally",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Spirit",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Hobbit"
+      ],
+      "effect_summary": "Wajib: saat lokasi aktif selesai, taruh ke bawah dek. Respons: saat melakukan perjalanan ke lokasi, masukkan gratis dari tangan.",
+      "source": {
+        "number": 40,
+        "name": "Curious Brandybuck",
+        "traits": "Hobbit.",
+        "keywords": "",
+        "text": "Forced: After the active location is explored, place Curious Brandybuck on the bottom of its owner's deck. Response: After you travel to a location, put Curious Brandybuck into play from your hand, under any player's control.",
+        "flavor": "",
+        "illustrator": "Matthew Starbuck"
+      },
+      "cost": 2,
+      "willpower": 2,
+      "attack": 0,
+      "defense": 0,
+      "hit_points": 2
+    },
+    {
+      "name": "Elven Jeweler",
+      "type": "Ally",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Spirit",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Noldor",
+        "Craftsman"
+      ],
+      "effect_summary": "Aksi: Buang 2 kartu tangan untuk memasukkan Elven Jeweler dari tangan tanpa membayar biaya.",
+      "source": {
+        "number": 41,
+        "name": "Elven Jeweler",
+        "traits": "Noldor. Craftsman.",
+        "keywords": "",
+        "text": "Discard 2 cards from your hand to put Elven Jeweler into play from your hand, under your control.",
+        "flavor": "\"...to the Elven–smiths they were but trifles...\" –Gandalf, The Fellowship of the Ring",
+        "illustrator": "Cassandre Bolan"
+      },
+      "cost": 2,
+      "willpower": 1,
+      "attack": 1,
+      "defense": 1,
+      "hit_points": 2
+    },
+    {
+      "name": "Galadhrim Weaver",
+      "type": "Ally",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Spirit",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Silvan",
+        "Craftsman"
+      ],
+      "effect_summary": "Tidak bisa menyerang atau membela. Respons: saat masuk meja, kocok kartu teratas tumpukan buangan ke dekmu.",
+      "source": {
+        "number": 42,
+        "name": "Galadhrim Weaver",
+        "traits": "Silvan. Craftsman.",
+        "keywords": "",
+        "text": "Cannot attack or defend. Response: After Galadhrim Weaver enters play, shuffle the top card of your discard pile into your deck.",
+        "flavor": "\"You are indeed high in the favour of the Lady! For she herself and her maidens wove this...\" –Lórien Elf, The Fellowship of the Ring",
+        "illustrator": "Sara Betsy"
+      },
+      "cost": 1,
+      "willpower": 1,
+      "attack": 0,
+      "defense": 0,
+      "hit_points": 1
+    },
+    {
+      "name": "Lindir",
+      "type": "Ally",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Spirit",
+      "unique": true,
+      "copies": 3,
+      "traits": [
+        "Noldor"
+      ],
+      "effect_summary": "Respons: saat masuk meja, jika kartu tanganmu < 3, tarik kartu hingga tanganmu berisi 3 kartu.",
+      "source": {
+        "number": 43,
+        "name": "Lindir",
+        "traits": "Noldor.",
+        "keywords": "",
+        "text": "Response: After Lindir enters play, if you have less than 3 cards in your hand, draw until you have 3 cards in your hand.",
+        "flavor": "\"To sheep other sheep no doubt appear different,\" laughed Lindir. \"Or to shepherds. But Mortals have not been our study. We have other business.\"\n–The Fellowship of the Ring",
+        "illustrator": "Tawny Fritzinger"
+      },
+      "cost": 3,
+      "willpower": 2,
+      "attack": 1,
+      "defense": 2,
+      "hit_points": 2
+    },
+    {
+      "name": "Warden of Annúminas",
+      "type": "Ally",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Spirit",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Dúnedain",
+        "Ranger"
+      ],
+      "effect_summary": "Mendapat +1 Tekad untuk setiap musuh yang sedang terlibat denganmu.",
+      "source": {
+        "number": 44,
+        "name": "Warden of Annúminas",
+        "traits": "Dúnedain. Ranger.",
+        "keywords": "",
+        "text": "Warden of Annúminas gets +1 [Willpower] for each enemy engaged with you.",
+        "flavor": "Rangers passed at times beyond the hills, but they were few and did not stay. –The Fellowship of the Ring",
+        "illustrator": "Smirtouille"
+      },
+      "cost": 4,
+      "willpower": 0,
+      "attack": 2,
+      "defense": 2,
+      "hit_points": 3
+    },
+    {
+      "name": "Hobbit Pony",
+      "type": "Attachment",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Spirit",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Mount"
+      ],
+      "effect_summary": "Pasang pada pahlawan Hobbit. Restricted. Aksi Misi: lelahkan Hobbit Pony & pahlawan untuk mengikutkan pahlawan itu ke misi.",
+      "source": {
+        "number": 45,
+        "name": "Hobbit Pony",
+        "traits": "Mount.",
+        "keywords": "Restricted.",
+        "text": "Attach to a Hobbit hero. Restricted. Quest Action: If attached hero is not committed to the quest, exhaust Hobbit Pony and attached hero to commit attached hero to the quest.",
+        "flavor": "He was riding a pony, and a scarf was swathed round his neck and over his chin to keep out the fog. —The Fellowship of the Ring",
+        "illustrator": "Eva Maria Toker"
+      },
+      "cost": 0,
+      "restricted": true
+    },
+    {
+      "name": "Silver Harp",
+      "type": "Attachment",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Spirit",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Item",
+        "Instrument"
+      ],
+      "effect_summary": "Pasang pada pahlawan Spirit. Restricted. Respons: setelah membuang kartu dari tangan, lelahkan untuk mengembalikannya ke tangan.",
+      "source": {
+        "number": 46,
+        "name": "Silver Harp",
+        "traits": "Item. Instrument.",
+        "keywords": "Restricted.",
+        "text": "Attach to a [Spirit] hero. Restricted. Response: After a card is discarded from your hand, exhaust Silver Harp to return that card to your hand.",
+        "flavor": "Elrond wore a mantle of grey and had a star upon his forehead, and a silver harp was in his hand... –The Return of the King",
+        "illustrator": "Arden Beckwith"
+      },
+      "cost": 2,
+      "restricted": true
+    },
+    {
+      "name": "Star Brooch",
+      "type": "Attachment",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Spirit",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Item"
+      ],
+      "effect_summary": "Pasang pada pahlawan Dúnedain/Noldor (maks 1/pahlawan). Saat menghadapi musuh: +1 Tekad & Tekad tak bisa dikurangi.",
+      "source": {
+        "number": 47,
+        "name": "Star Brooch",
+        "traits": "Item.",
+        "keywords": "",
+        "text": "Attach to a Dúnedain or Noldor hero. Limit 1 per hero. While you are engaged with an enemy, attached hero gets +1 [Willpower] and cannot have its [Willpower] reduced.",
+        "flavor": "...each cloak was pinned upon the left shoulder by a brooch of silver shaped like a rayed star. –The Return of the King",
+        "illustrator": "Alexandr Elichev"
+      },
+      "cost": 1
+    },
+    {
+      "name": "Steed of Imladris",
+      "type": "Attachment",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Spirit",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Mount"
+      ],
+      "effect_summary": "Pasang pada pahlawan Spirit/Noldor. Restricted. Respons: setelah pahlawan ikut misi, buang 1 kartu tangan untuk +2 kemajuan di lokasi aktif.",
+      "source": {
+        "number": 48,
+        "name": "Steed of Imladris",
+        "traits": "Mount.",
+        "keywords": "Restricted.",
+        "text": "Attach to a [Spirit] or Noldor hero. Restricted. Response: After attached hero commits to a quest, discard a card from your hand to place 2 progress on the active location.",
+        "flavor": "In the dusk its headstall flickered and flashed, as if it were studded with gems like living stars.\n–The Fellowship of the Ring",
+        "illustrator": "Eva Maria Toker"
+      },
+      "cost": 1,
+      "restricted": true
+    },
+    {
+      "name": "Elven-light",
+      "type": "Event",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Spirit",
+      "unique": false,
+      "copies": 3,
+      "traits": [],
+      "effect_summary": "Hanya bisa dimainkan dari tumpukan buangan. Aksi: Kembalikan Elven-light ke tangan, lalu tarik 1 kartu.",
+      "source": {
+        "number": 49,
+        "name": "Elven-light",
+        "traits": "",
+        "keywords": "",
+        "text": "Elven-light can only be played from your discard pile. Action: Return Elven-light to your hand from your discard pile. Then, draw 1 card.",
+        "flavor": "Then Aragorn was abashed, for he saw the elven–light in her eyes and the wisdom of many days...\n–The Return of the King",
+        "illustrator": "Magali Villeneuve"
+      },
+      "cost": 1
+    },
+    {
+      "name": "Fair and Perilous",
+      "type": "Event",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Spirit",
+      "unique": false,
+      "copies": 3,
+      "traits": [],
+      "effect_summary": "Aksi: Pilih karakter Noldor/Silvan; tambahkan nilai Tekadnya ke Serangannya sampai akhir fase.",
+      "source": {
+        "number": 50,
+        "name": "Fair and Perilous",
+        "traits": "",
+        "keywords": "",
+        "text": "Action: Choose a Noldor or Silvan character. Until the end of the phase, add that character's [Willpower] to its [Attack].",
+        "flavor": "\"...you saw him for a moment as he is upon the other side: one of the mighty of the Firstborn.\"\n–Gandalf, The Fellowship of the Ring",
+        "illustrator": "Magali Villeneuve"
+      },
+      "cost": 1
+    },
+    {
+      "name": "Lords of the Eldar",
+      "type": "Event",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Spirit",
+      "unique": false,
+      "copies": 3,
+      "traits": [],
+      "effect_summary": "Hanya bisa dimainkan dari tumpukan buangan. Aksi: Taruh ke bawah dek; semua karakter Noldor mendapat +1/+1/+1 sampai akhir ronde.",
+      "source": {
+        "number": 51,
+        "name": "Lords of the Eldar",
+        "traits": "",
+        "keywords": "",
+        "text": "Lords of the Eldar can only be played from your discard pile. Action: Place Lords of the Eldar on the bottom of your deck from your discard pile. Then, until the end of the round all Noldor characters get +1 [Willpower], +1 [Attack], and +1 [Defense].",
+        "flavor": "",
+        "illustrator": "Rovina Cai"
+      },
+      "cost": 3
+    },
+    {
+      "name": "Tale of Tinúviel",
+      "type": "Event",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Spirit",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Song"
+      ],
+      "effect_summary": "Aksi: Lelahkan karakter Noldor untuk menyiapkan karakter Dúnedain (atau sebaliknya), lalu tambahkan Tekad dasar ke +Tekad/+Serang/+Pertahanan fase ini.",
+      "source": {
+        "number": 52,
+        "name": "Tale of Tinúviel",
+        "traits": "Song.",
+        "keywords": "",
+        "text": "Action: Exhaust a Noldor character to ready a Dúnedain character, or vice-versa. Until the end of the phase, add the exhausted character's printed [Willpower] to the other character's [Willpower] [Attack] and [Defense].",
+        "flavor": "Long was the way that fate them bore,\nO'er stony mountains cold and grey,\nThrough halls of iron and darkling door,\nAnd woods of nightshade morrowless.\n–The Fellowship of the Ring",
+        "illustrator": "Magali Villeneuve"
+      },
+      "cost": 1
+    },
+    {
+      "name": "Double Back",
+      "type": "Player Side Quest",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Spirit",
+      "unique": false,
+      "copies": 1,
+      "traits": [],
+      "effect_summary": "Side Quest Pemain (maks 1/dek · Victory 1). Respons: saat selesai, turunkan ancaman tiap pemain sebesar 5.",
+      "source": {
+        "number": 53,
+        "name": "Double Back",
+        "traits": "",
+        "keywords": "",
+        "text": "Limit 1 per deck. Response: When this stage is defeated, reduce each player's threat by 5.",
+        "flavor": "He was taking a wandering course with many turns and doublings, to put off any pursuit. –The Fellowship of the Ring",
+        "illustrator": "Jorge Barrero"
+      },
+      "cost": 0,
+      "quest_points": 4,
+      "victory_points": 1
+    },
+    {
+      "name": "East Road Ranger",
+      "type": "Ally",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Lore",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Dúnedain",
+        "Scout"
+      ],
+      "effect_summary": "Mendapat +2 Tekad saat ikut misi pada sebuah Side Quest.",
+      "source": {
+        "number": 54,
+        "name": "East Road Ranger",
+        "traits": "Dúnedain. Scout.",
+        "keywords": "",
+        "text": "East Road Ranger gets +2 [Willpower] while committed to a side quest.",
+        "flavor": "\"If you bring a Ranger with you, it is well to pay attention to him...\"\n–Gandalf, the Fellowship of the Ring",
+        "illustrator": "Beth Sobel"
+      },
+      "cost": 3,
+      "willpower": 1,
+      "attack": 2,
+      "defense": 1,
+      "hit_points": 3
+    },
+    {
+      "name": "Galadhrim Healer",
+      "type": "Ally",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Lore",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Silvan",
+        "Healer"
+      ],
+      "effect_summary": "Respons: saat masuk meja, pilih 1 pemain; pulihkan 1 luka dari setiap pahlawan yang dikendalikannya.",
+      "source": {
+        "number": 55,
+        "name": "Galadhrim Healer",
+        "traits": "Silvan. Healer.",
+        "keywords": "",
+        "text": "Response: After Galadhrim Healer enters play, choose a player. Heal 1 damage from each hero controlled by that player.",
+        "flavor": "\"Even if your Quest did not concern us closely, you should have refuge in this City, until you were healed and refreshed.\"\n–Celeborn, The Fellowship of the Ring",
+        "illustrator": "Magali Villeneuve"
+      },
+      "cost": 2,
+      "willpower": 1,
+      "attack": 0,
+      "defense": 1,
+      "hit_points": 1
+    },
+    {
+      "name": "Galdor of the Havens",
+      "type": "Ally",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Lore",
+      "unique": true,
+      "copies": 3,
+      "traits": [
+        "Noldor"
+      ],
+      "effect_summary": "Respons (1×/ronde): setelah 1 atau lebih kartu dibuang dari tanganmu, tarik 1 kartu.",
+      "source": {
+        "number": 56,
+        "name": "Galdor of the Havens",
+        "traits": "Noldor.",
+        "keywords": "",
+        "text": "Response: After 1 or more cards are discarded from your hand, draw 1 card. Limit once per round.",
+        "flavor": "\"But have they the strength, have we here the strength to withstand the Enemy, the coming of Sauron at the last, when all else is overthrown?\"\n–The Fellowship of the Ring",
+        "illustrator": "Arden Beckwith"
+      },
+      "cost": 4,
+      "willpower": 2,
+      "attack": 2,
+      "defense": 1,
+      "hit_points": 4
+    },
+    {
+      "name": "Sarn Ford Sentry",
+      "type": "Ally",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Lore",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Dúnedain",
+        "Scout"
+      ],
+      "effect_summary": "Respons: saat masuk meja, tarik 1 kartu untuk setiap musuh yang sedang terlibat denganmu.",
+      "source": {
+        "number": 57,
+        "name": "Sarn Ford Sentry",
+        "traits": "Dúnedain. Scout.",
+        "keywords": "",
+        "text": "Response: After Sarn Ford Sentry enters play, draw 1 card for each enemy engaged with you.",
+        "flavor": "\"Lonely men are we, Rangers of the wild, hunters but hunters ever of the servants of the Enemy...\" –Aragorn, The Fellowship of the Ring",
+        "illustrator": "Smirtouille"
+      },
+      "cost": 3,
+      "willpower": 2,
+      "attack": 1,
+      "defense": 0,
+      "hit_points": 2
+    },
+    {
+      "name": "Wellinghall Preserver",
+      "type": "Ally",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Lore",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Ent"
+      ],
+      "effect_summary": "Tak bisa memakai Restricted · Masuk meja lelah. Respons: setiap kali siap kembali, pulihkan 1 luka dari 1 karakter Ent.",
+      "source": {
+        "number": 58,
+        "name": "Wellinghall Preserver",
+        "traits": "Ent.",
+        "keywords": "restricted",
+        "text": "Cannot have restricted attachments. Enters play exhausted. Response: After Wellinghall Preserver readies, heal 1 damage from an Ent character.",
+        "flavor": "",
+        "illustrator": "Tomasz Jedruszek"
+      },
+      "cost": 3,
+      "willpower": 3,
+      "attack": 2,
+      "defense": 2,
+      "hit_points": 3
+    },
+    {
+      "name": "Athelas",
+      "type": "Attachment",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Lore",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Item"
+      ],
+      "effect_summary": "Pasang pada Dúnedain/Healer. Aksi: Buang Athelas & lelahkan pemakai untuk memulihkan semua luka 1 karakter & lepas 1 Condition darinya.",
+      "source": {
+        "number": 59,
+        "name": "Athelas",
+        "traits": "Item.",
+        "keywords": "",
+        "text": "Attach to a Dúnedain or Healer character. Action: Discard Athelas and exhaust attached character to heal all damage on a character. You may discard a Condition attachment from that character.",
+        "flavor": "\"...it is a healing plant that the Men of the West brought to Middle–earth. Athelas they named it...\" –Aragorn, The Fellowship of the Ring",
+        "illustrator": "Cristi Balanescu"
+      },
+      "cost": 1
+    },
+    {
+      "name": "The Long Defeat",
+      "type": "Attachment",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Lore",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Condition"
+      ],
+      "effect_summary": "Pasang pada kartu Misi (maks 1/misi). Respons: saat misi selesai, tiap pemain memilih tarik 2 kartu ATAU pulihkan 5 luka.",
+      "source": {
+        "number": 60,
+        "name": "The Long Defeat",
+        "traits": "Condition.",
+        "keywords": "",
+        "text": "Attach to a quest card in play. Limit 1 per quest. Response: After attached quest card is defeated, each player either draws 2 cards or heals up to 5 damage from among characters he controls.",
+        "flavor": "\"...for ere the fall of Nargothrond or Gondolin I passed over the mountains, and together through ages of the world we have fought the long defeat.\"\n–Galadriel, The Fellowship of the Ring",
+        "illustrator": "Jose Vega"
+      },
+      "cost": 1
+    },
+    {
+      "name": "Weather-stained Cloak",
+      "type": "Attachment",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Lore",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Item"
+      ],
+      "effect_summary": "Pasang pada Ranger (maks 1/karakter). Saat ikut misi, Respons: lelahkan untuk membatalkan 1 luka pada pemakai.",
+      "source": {
+        "number": 61,
+        "name": "Weather-stained Cloak",
+        "traits": "Item.",
+        "keywords": "",
+        "text": "Attach to a Ranger character. Limit 1 per character. While attached character is commited to the quest, Weather-stained Cloak gains: Response: Exhaust Weather-stained Cloak to cancel 1 point of damage just dealt to attached character.",
+        "flavor": "They were clad in warm raiment and heavy cloaks...\n–The Return of the King",
+        "illustrator": "Jorge Barrero"
+      },
+      "cost": 0
+    },
+    {
+      "name": "Distant Stars",
+      "type": "Event",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Lore",
+      "unique": false,
+      "copies": 3,
+      "traits": [],
+      "effect_summary": "Aksi: Lelahkan Ranger/Scout untuk membuang lokasi aktif non-unik dan menggantinya dengan lokasi non-unik pilihan dari dek/buangan pertemuan.",
+      "source": {
+        "number": 62,
+        "name": "Distant Stars",
+        "traits": "",
+        "keywords": "",
+        "text": "Action: Exhaust a Ranger or Scout character to discard a non-unique active location. Then, search the encounter deck and discard pile for a non-unique location and make it the active location. Shuffle the encounter deck.\"I have crossed many mountains and many rivers, and trodden many plains, even into the far countries of Rhûn and Harad where the stars are strange...\" –Aragorn, The Fellowship of the Ring",
+        "flavor": "",
+        "illustrator": "John Stanko"
+      },
+      "cost": 0
+    },
+    {
+      "name": "Expert Trackers",
+      "type": "Event",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Lore",
+      "unique": false,
+      "copies": 3,
+      "traits": [],
+      "effect_summary": "Respons: setelah menghadapi musuh, lelahkan Scout/Ranger untuk menaruh kemajuan sebesar Ancaman dasar musuh itu pada 1 lokasi.",
+      "source": {
+        "number": 63,
+        "name": "Expert Trackers",
+        "traits": "",
+        "keywords": "",
+        "text": "Response: After you engage an enemy, exhaust a Scout or Ranger character to place X progress tokens on a location. X is the engaged enemy's printed [Threat].",
+        "flavor": "\"At last!\" said Aragorn. \"Here are the tracks that we seek!\" –The Two Towers",
+        "illustrator": "Alexandr Shaldin"
+      },
+      "cost": 0
+    },
+    {
+      "name": "Leave No Trace",
+      "type": "Event",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Lore",
+      "unique": false,
+      "copies": 3,
+      "traits": [],
+      "effect_summary": "Respons: setelah lokasi non-unik selesai dijelajahi, masukkan Leave No Trace dan lokasi itu ke Victory Display.",
+      "source": {
+        "number": 64,
+        "name": "Leave No Trace",
+        "traits": "",
+        "keywords": "",
+        "text": "Limit 3 copies of Leave No Trace in the victory display. Response: After a non-unique location is explored, add Leave No Trace to the victory display to add that location to the victory display.",
+        "flavor": "",
+        "illustrator": "Aurelien Hubert"
+      },
+      "cost": 1
+    },
+    {
+      "name": "None Return",
+      "type": "Event",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Lore",
+      "unique": false,
+      "copies": 3,
+      "traits": [],
+      "effect_summary": "Respons: setelah musuh non-unik ditumpas, masukkan None Return dan musuh itu ke Victory Display.",
+      "source": {
+        "number": 65,
+        "name": "None Return",
+        "traits": "",
+        "keywords": "",
+        "text": "Limit 3 copies of None Return in the victory display. Response: After a non-unique enemy is destroyed, add None Return to the victory display to add that enemy to the victory display.",
+        "flavor": "\"None of the Orcs will ever return out of Lórien.\"\n–Haldir, The Fellowship of the Ring",
+        "illustrator": "Kip Ayers"
+      },
+      "cost": 1
+    },
+    {
+      "name": "Quick Ears",
+      "type": "Event",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Lore",
+      "unique": false,
+      "copies": 3,
+      "traits": [],
+      "effect_summary": "Respons: lelahkan pahlawan Dúnedain/Ranger untuk membatalkan musuh yang baru terbuka, kocok kembali ke dek pertemuan, lalu buka 1 kartu lain.",
+      "source": {
+        "number": 66,
+        "name": "Quick Ears",
+        "traits": "",
+        "keywords": "",
+        "text": "Response: Exhaust a Dúnedain or Ranger hero to cancel an enemy card just revealed from the encounter deck. Then, shuffle it back into the encounter deck and reveal an additional encounter card.",
+        "flavor": "\"... though I cannot disappear, I have hunted many wild and wary things and I can usually avoid being seen, if I wish.\"\n–Aragorn, The Fellowship of the Ring",
+        "illustrator": "Eva Maria Toker"
+      },
+      "cost": 1
+    },
+    {
+      "name": "The Door is Closed!",
+      "type": "Event",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Lore",
+      "unique": false,
+      "copies": 3,
+      "traits": [],
+      "effect_summary": "Respons: batalkan & buang kartu pertemuan yang baru terbuka bila ada kartu bernama sama di Victory Display.",
+      "source": {
+        "number": 67,
+        "name": "The Door is Closed!",
+        "traits": "",
+        "keywords": "",
+        "text": "Response: After an encounter card is revealed from the encounter deck, cancel its effects and discard it if there is a card with the same title in the victory display.",
+        "flavor": "\"...I perceive the Dark Lord and know his mind, or all of his mind that concerns the Elves. And he gropes ever to see me and my thought. But still the door is closed!\"\n–Galadriel, The Fellowship of the Ring",
+        "illustrator": "Magali Villeneuve"
+      },
+      "cost": 1
+    },
+    {
+      "name": "Scout Ahead",
+      "type": "Player Side Quest",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Lore",
+      "unique": false,
+      "copies": 1,
+      "traits": [],
+      "effect_summary": "Side Quest Pemain (maks 1/dek · Victory 1). Respons: saat selesai, pemain pertama melihat 4 + jumlah pemain kartu teratas pertemuan & memindahkan 1 kartu non-objektif (0 VP) ke Victory Display.",
+      "source": {
+        "number": 68,
+        "name": "Scout Ahead",
+        "traits": "",
+        "keywords": "",
+        "text": "Limit 1 per deck. Response: When this stage is defeated, the first player searches the top X cards of the encounter deck for 1 non-objective card worth no victory points and adds it to the victory display. Put the remaining cards back in any order. X is the number of players in the game plus 4.",
+        "flavor": "Strider made them take cover in a thicket at the side of the Road, while he went forward to explore. –The Fellowship of the Ring",
+        "illustrator": "Tomasz Jedruszek"
+      },
+      "cost": 0,
+      "quest_points": 4,
+      "victory_points": 1
+    },
+    {
+      "name": "Ranger of Cardolan",
+      "type": "Ally",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Neutral",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Dúnedain",
+        "Ranger"
+      ],
+      "effect_summary": "Respons: setelah menghadapi musuh (jika punya pahlawan Dúnedain), bayar 1 bekal untuk masuk dari tangan; akhir ronde dikocok ke dek.",
+      "source": {
+        "number": 69,
+        "name": "Ranger of Cardolan",
+        "traits": "Dúnedain. Ranger.",
+        "keywords": "",
+        "text": "Response: After you engage an enemy, if you control at least 1 Dúnedain hero, spend 1 resource to put Ranger of Cardolan into play from your hand, under your control. At the end of the round, if Ranger of Cardolan is still in play, shuffle it into its owner's deck.",
+        "flavor": "",
+        "illustrator": "Lukasz Jaskolski"
+      },
+      "cost": 4,
+      "willpower": 2,
+      "attack": 2,
+      "defense": 2,
+      "hit_points": 3
+    },
+    {
+      "name": "Elf-friend",
+      "type": "Attachment",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Neutral",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Title"
+      ],
+      "effect_summary": "Pasang pada karakter. Karakter terpasang mendapat sifat Noldor dan Silvan.",
+      "source": {
+        "number": 70,
+        "name": "Elf-friend",
+        "traits": "Title.",
+        "keywords": "",
+        "text": "Attach to a character. Attached character gains the Noldor and Silvan traits.",
+        "flavor": "\"I name you Elf–friend; and may the stars shine upon the end of your road!\"\n–Gildor, The Fellowship of the Ring",
+        "illustrator": "Sebastian Giacobino"
+      },
+      "cost": 1
+    },
+    {
+      "name": "Favor of the Valar",
+      "type": "Attachment",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Neutral",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Condition"
+      ],
+      "effect_summary": "Pasang pada pemutar ancaman (maks 1/pemain). Wajib: saat akan kalah karena ancaman mencapai 50, buang kartu ini & turunkan ancaman ke 45.",
+      "source": {
+        "number": 71,
+        "name": "Favor of the Valar",
+        "traits": "Condition.",
+        "keywords": "",
+        "text": "Attach to a player's threat dial. Limit 1 per player. Forced: When you would be eliminated by reaching your threat elimination level, instead discard Favor of the Valar and reduce your threat to 5 less than your threat elimination level. You are not eliminated.",
+        "flavor": "\"...their hearts were lifted up in such a hope as they had not known since the darkness came out of the East...\"\n–The Return of the King",
+        "illustrator": "Matthew Cowdery"
+      },
+      "cost": 3
+    },
+    {
+      "name": "Sword-thain",
+      "type": "Attachment",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Neutral",
+      "unique": true,
+      "copies": 3,
+      "traits": [
+        "Title"
+      ],
+      "effect_summary": "Pasang pada sekutu unik. Karakter terpasang berubah tipe menjadi Pahlawan (menghasilkan bekal & ikut aturan Hero).",
+      "source": {
+        "number": 72,
+        "name": "Sword-thain",
+        "traits": "Title.",
+        "keywords": "",
+        "text": "Attach to a unique ally belonging to any sphere of influence. Attached character loses the ally card type and gains the hero card type.",
+        "flavor": "\"But why, lord, did you receive me as sword–thain, if not to stay by your side?\"\n–Merry, The Return of the King",
+        "illustrator": "Tomasz Jedruszek"
+      },
+      "cost": 4
+    },
+    {
+      "name": "Hope Rekindled",
+      "type": "Event",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Neutral",
+      "unique": false,
+      "copies": 3,
+      "traits": [
+        "Song"
+      ],
+      "effect_summary": "Aksi: Biaya event Valour berikutnya fase ini −2. Valour (40+): Cari 1 event Valour dari 10 kartu teratas dek ke tangan.",
+      "source": {
+        "number": 73,
+        "name": "Hope Rekindled",
+        "traits": "Song.",
+        "keywords": "",
+        "text": "Action: Reduce the cost of the next event that has a Valour trigger you play this phase by 2. Valour Action: Search the top 10 cards of your deck for an event that has a Valour trigger and add it to your hand. Shuffle your deck.",
+        "flavor": "Hope he rekindled, and in hope ended;\nover death, over dread, over doom lifted\nout of loss, out of life, unto long glory.\n–The Return of the King",
+        "illustrator": "Gabrielle Portal"
+      },
+      "cost": 0,
+      "valour": true
+    },
+    {
+      "name": "Keen as Lances",
+      "type": "Event",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Neutral",
+      "unique": false,
+      "copies": 3,
+      "traits": [],
+      "effect_summary": "Biaya −1 per kartu bernilai 0 VP di Victory Display. Aksi: Masuk Victory Display; pilih +2 bekal ke 1 pahlawan, tarik 3 kartu, ATAU ancaman −4.",
+      "source": {
+        "number": 74,
+        "name": "Keen as Lances",
+        "traits": "",
+        "keywords": "",
+        "text": "Reduce the cost to play Keen as Lances by 1 for each card worth no victory points in the victory display. Action: Add Keen as Lances to the victory display. Then, choose one: add 2 resources to a hero's resource pool, draw 3 cards, or reduce your threat by 4.",
+        "flavor": "",
+        "illustrator": "Magali Villeneuve"
+      },
+      "cost": 5
+    },
+    {
+      "name": "Gather Information",
+      "type": "Player Side Quest",
+      "category": "player",
+      "pack": "mec107",
+      "sphere": "Neutral",
+      "unique": false,
+      "copies": 1,
+      "traits": [],
+      "effect_summary": "Side Quest Pemain (maks 1/dek · Victory 1). Respons: saat selesai, tiap pemain mencari 1 kartu apa saja dari deknya ke tangan.",
+      "source": {
+        "number": 75,
+        "name": "Gather Information",
+        "traits": "",
+        "keywords": "",
+        "text": "Limit 1 per deck. Response: After this stage is defeated, each player may search his deck for 1 card and add it to his hand. Each player shuffles his deck.",
+        "flavor": "Aragorn halted and examined the tracks closely. –The Tower Towers",
+        "illustrator": "Smirtouille"
+      },
+      "cost": 0,
+      "quest_points": 4,
+      "victory_points": 1
+    }
+  ]
+}

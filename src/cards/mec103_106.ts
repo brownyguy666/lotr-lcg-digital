@@ -4,6 +4,11 @@
 import { isEntityInPlay } from '../engine/state';
 import { CardPatchMap } from './catalog';
 import {
+  attachedAddSphere,
+  attachedStatBoost,
+  valourSelfBoost,
+} from './dsl/abilities';
+import {
   countAttachedRestrictedViaL2,
   getSeatThreat,
   isCharacterType,
@@ -34,16 +39,7 @@ export const MEC103_106_CARD_PATCHES: CardPatchMap = {
   // ==========================================================================
 
   // #231 Nenya — Attached hero gains Lore resource icon
-  231: {
-    canAttachTo: (_state, _self, target) => target.effectiveType === 'Hero',
-    layers: [
-      {
-        layer: 'TYPE_SPHERE_CONTROL',
-        whileAttached: true,
-        apply: () => ({ addSpheres: ['Lore'] }),
-      },
-    ],
-  },
+  231: attachedAddSphere('Lore', { heroesOnly: true }),
 
   // #241 Bow of the Galadhrim — Restricted. +1 Attack (+2 Attack instead if attacking an enemy not engaged with controller)
   241: {
@@ -69,16 +65,7 @@ export const MEC103_106_CARD_PATCHES: CardPatchMap = {
   },
 
   // #244 Vilya — Attached hero gains Spirit resource icon
-  244: {
-    canAttachTo: (_state, _self, target) => target.effectiveType === 'Hero',
-    layers: [
-      {
-        layer: 'TYPE_SPHERE_CONTROL',
-        whileAttached: true,
-        apply: () => ({ addSpheres: ['Spirit'] }),
-      },
-    ],
-  },
+  244: attachedAddSphere('Spirit', { heroesOnly: true }),
 
   // ==========================================================================
   // MEC105 — Defenders of Gondor
@@ -100,17 +87,7 @@ export const MEC103_106_CARD_PATCHES: CardPatchMap = {
   },
 
   // #249 Angbor the Fearless — While controller's threat >= 40, Angbor gets +2 Attack and does not exhaust to quest
-  249: {
-    layers: [
-      {
-        layer: 'STAT_AND_KEYWORD',
-        apply: ({ state, self }) =>
-          getSeatThreat(state, self.controller) >= 40
-            ? { attackDelta: 2, doesNotExhaustToQuest: true }
-            : {},
-      },
-    ],
-  },
+  249: valourSelfBoost({ attackDelta: 2, doesNotExhaustToQuest: true }),
 
   // #251 Citadel Custodian — Cost reduced by 1 for each Gondor ally in play
   251: {
@@ -198,15 +175,7 @@ export const MEC103_106_CARD_PATCHES: CardPatchMap = {
   },
 
   // #269 Ranger Spikes — Attached enemy gets -2 Threat
-  269: {
-    layers: [
-      {
-        layer: 'STAT_AND_KEYWORD',
-        whileAttached: true,
-        apply: () => ({ threatDelta: -2 }),
-      },
-    ],
-  },
+  269: attachedStatBoost({ threatDelta: -2 }),
 
   // ==========================================================================
   // MEC106 — Riders of Rohan
@@ -271,15 +240,7 @@ export const MEC103_106_CARD_PATCHES: CardPatchMap = {
   },
 
   // #289 The Red Arrow — Attached Gondor hero gets +1 Willpower
-  289: {
-    layers: [
-      {
-        layer: 'STAT_AND_KEYWORD',
-        whileAttached: true,
-        apply: () => ({ willpowerDelta: 1 }),
-      },
-    ],
-  },
+  289: attachedStatBoost({ willpowerDelta: 1 }),
 
   // #290 War Axe — Restricted. Attached character gets +1 Attack for each Restricted attachment on it
   290: {

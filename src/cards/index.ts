@@ -54,6 +54,8 @@ export function createFullCatalogRegistry(dataset: RawCardsDataset): FullCatalog
   };
 }
 
+export * from './dsl/abilities';
+export * from './bridge';
 export {
   cardCodeForIndex,
   INSTALLED_SCENARIOS,

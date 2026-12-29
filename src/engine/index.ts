@@ -1,4 +1,5 @@
-// Engine V2 — Isomorphic Public Entry Point (Browser 2D/3D, Node/Bun Server, & Automated Test Runner)
+// @lotr/engine — Pure Headless Rules Engine Entry Point
+// Zero imports from `cards`, `client`, DOM, Three.js, or Audio (`client -> cards -> engine -> content`).
 
 export * from './types';
 export * from './state';
@@ -7,5 +8,3 @@ export * from './pipeline';
 export * from './scheduler';
 export * from './dsl';
 export * from './exemplars';
-export * from '../cards';
-export * from './bridge';

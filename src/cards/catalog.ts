@@ -1,5 +1,11 @@
-// Engine V2 — Strict TypeScript Card Catalog & Hydration for MEC101–MEC107 (377 Cards + 6 Starter Decks)
+// @lotr/cards — Strict TypeScript Card Catalog & Hydration for MEC101–MEC108 (578 Cards + 14 Scenarios + 6 Starter Decks)
 
+import {
+  RawCardsDataset,
+  RawCardSourceText as RawJsonCardSource,
+  RawContentCardRecord as RawJsonCard,
+  RawStarterDeckRecord as RawStarterDeck,
+} from '../content';
 import { CardRegistry } from '../engine/dsl';
 import {
   CardCategory,
@@ -12,73 +18,7 @@ import {
   Sphere,
 } from '../engine/types';
 
-export interface RawJsonCardSource {
-  readonly name?: string;
-  readonly number?: number;
-  readonly keywords?: string;
-  readonly traits?: string;
-  readonly text?: string;
-  readonly shadow?: string;
-  readonly flavor?: string;
-  readonly illustrator?: string;
-}
-
-export interface RawJsonCard {
-  readonly id?: string;
-  readonly name: string;
-  readonly category?: string;
-  readonly type: string;
-  readonly pack?: string;
-  readonly sphere?: string | null;
-  readonly encounter_set?: string | null;
-  readonly scenario?: string | null;
-  readonly cost?: number | 'X' | null;
-  readonly threat_cost?: number | null;
-  readonly willpower?: number | null;
-  readonly attack?: number | 'X' | null;
-  readonly defense?: number | 'X' | null;
-  readonly hit_points?: number | null;
-  readonly engagement_cost?: number | null;
-  readonly threat?: number | 'X' | null;
-  readonly quest_points?: number | null;
-  readonly victory_points?: number | null;
-  readonly traits?: readonly string[];
-  readonly keywords?: readonly string[];
-  readonly unique?: boolean;
-  readonly copies?: number;
-  readonly effect_summary?: string;
-  readonly shadow_summary?: string | null;
-  readonly restricted?: boolean;
-  readonly ranged?: boolean;
-  readonly sentinel?: boolean;
-  readonly encounter?: boolean;
-  readonly battle?: boolean;
-  readonly valour?: boolean;
-  readonly secrecy?: number;
-  readonly time_x?: number;
-  readonly capture_x?: number;
-  readonly safe?: boolean;
-  readonly guarded?: boolean;
-  readonly indestructible?: boolean;
-  readonly permanent?: boolean;
-  readonly surge?: boolean;
-  readonly doomed?: number;
-  readonly source?: RawJsonCardSource;
-}
-
-export interface RawStarterDeck {
-  readonly id: string;
-  readonly name: string;
-  readonly heroes: readonly number[];
-  readonly list: readonly number[];
-}
-
-export interface RawCardsDataset {
-  readonly meta?: {
-    readonly starter_decks?: readonly RawStarterDeck[];
-  };
-  readonly cards: readonly RawJsonCard[];
-}
+export type { RawCardsDataset, RawJsonCard, RawJsonCardSource, RawStarterDeck };
 
 const VALID_CARD_TYPES = new Set<string>([
   ...PLAYER_CARD_TYPES,

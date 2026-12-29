@@ -5,6 +5,11 @@ import { Effects } from '../engine/dsl';
 import { isEntityInPlay } from '../engine/state';
 import { CardPatchMap } from './catalog';
 import {
+  attachedStatBoost,
+  perEngagedEnemySelfBoost,
+  selfRestrictions,
+} from './dsl/abilities';
+import {
   getSeatThreat,
   sharesTraitWithVictoryDisplayViaL2,
 } from './helpers';
@@ -90,17 +95,7 @@ export const MEC107_CARD_PATCHES: CardPatchMap = {
   },
 
   // #311 Guardian of Arnor — Sentinel. Gets +1 Defense for each enemy engaged with controller
-  311: {
-    keywords: ['Sentinel'],
-    layers: [
-      {
-        layer: 'STAT_AND_KEYWORD',
-        apply: (ctx) => ({
-          defenseDelta: ctx.countEngagedEnemies(ctx.self.controller),
-        }),
-      },
-    ],
-  },
+  311: perEngagedEnemySelfBoost('defense', ['Sentinel']),
 
   // #312 Ingold — Gets +1 Willpower for each Hero (`ctx.l2(e).effectiveType === 'Hero'`) with >= 1 resource controlled by same seat
   312: {
@@ -162,43 +157,17 @@ export const MEC107_CARD_PATCHES: CardPatchMap = {
   },
 
   // #327 Derndingle Warrior — Sentinel. Cannot have restricted attachments
-  327: {
-    keywords: ['Sentinel'],
-    layers: [
-      {
-        layer: 'FLOOR_CAP_CANNOT',
-        apply: () => ({ addRestrictions: ['CANNOT_HAVE_RESTRICTED_ATTACHMENTS'] }),
-      },
-    ],
-  },
+  327: selfRestrictions(['CANNOT_HAVE_RESTRICTED_ATTACHMENTS'], ['Sentinel']),
 
   // #329 Fornost Bowman — Ranged. Gets +1 Attack for each enemy engaged with controller
-  329: {
-    keywords: ['Ranged'],
-    layers: [
-      {
-        layer: 'STAT_AND_KEYWORD',
-        apply: (ctx) => ({
-          attackDelta: ctx.countEngagedEnemies(ctx.self.controller),
-        }),
-      },
-    ],
-  },
+  329: perEngagedEnemySelfBoost('attack', ['Ranged']),
 
   // #332 Elven Spear, #333 Raven-winged Helm — Restricted
   332: { keywords: ['Restricted'] },
   333: { keywords: ['Restricted'] },
 
   // #334 Secret Vigil — Attached enemy gets -1 Threat
-  334: {
-    layers: [
-      {
-        layer: 'STAT_AND_KEYWORD',
-        whileAttached: true,
-        apply: () => ({ threatDelta: -1 }),
-      },
-    ],
-  },
+  334: attachedStatBoost({ threatDelta: -1 }),
 
   // #340 Delay the Enemy — Player Side Quest with 'Battle' keyword (characters use Attack instead of Willpower!)
   340: {
@@ -206,16 +175,7 @@ export const MEC107_CARD_PATCHES: CardPatchMap = {
   },
 
   // #345 Warden of Annúminas — Gets +1 Willpower for each enemy engaged with controller
-  345: {
-    layers: [
-      {
-        layer: 'STAT_AND_KEYWORD',
-        apply: (ctx) => ({
-          willpowerDelta: ctx.countEngagedEnemies(ctx.self.controller),
-        }),
-      },
-    ],
-  },
+  345: perEngagedEnemySelfBoost('willpower'),
 
   // #348 Star Brooch — While engaged with an enemy, attached hero gets +1 Willpower and its Willpower cannot be reduced
   348: {

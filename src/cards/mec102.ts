@@ -4,6 +4,11 @@
 import { isEntityInPlay } from '../engine/state';
 import { CardPatchMap } from './catalog';
 import {
+  attachedAddSphere,
+  selfRestrictions,
+  stagingTraitAura,
+} from './dsl/abilities';
+import {
   getActiveQuestNumericId,
   getActiveQuestProgress,
   getActiveQuestStageNumber,
@@ -129,51 +134,14 @@ export const MEC102_CARD_PATCHES: CardPatchMap = {
   },
 
   // #168 Great Cave-troll — Cannot have attachments
-  168: {
-    layers: [
-      {
-        layer: 'FLOOR_CAP_CANNOT',
-        apply: () => ({ addRestrictions: ['CANNOT_HAVE_ATTACHMENTS'] }),
-      },
-    ],
-  },
+  168: selfRestrictions(['CANNOT_HAVE_ATTACHMENTS']),
 
   // #172 Branching Paths — While in StagingArea, each Dark location gets +1 Threat
-  172: {
-    layers: [
-      {
-        layer: 'STAT_AND_KEYWORD',
-        appliesTo: (ctx, candidate) => {
-          if (
-            ctx.self.zone.scope !== 'shared' ||
-            ctx.self.zone.zone !== 'StagingArea' ||
-            !isEntityInPlay(candidate)
-          ) {
-            return false;
-          }
-          const snap = ctx.l2(candidate);
-          return snap.effectiveType === 'Location' && snap.traits.has('Dark');
-        },
-        apply: () => ({ threatDelta: 1 }),
-      },
-    ],
-  },
+  172: stagingTraitAura('Location', 'Dark', { threatDelta: 1 }),
 
   // #182–#185 Adaptation Campaign Boons — Permanent; grant Lore / Tactics / Spirit / Leadership resource icon!
-  182: {
-    keywords: ['Permanent'],
-    layers: [{ layer: 'TYPE_SPHERE_CONTROL', whileAttached: true, apply: () => ({ addSpheres: ['Lore'] }) }],
-  },
-  183: {
-    keywords: ['Permanent'],
-    layers: [{ layer: 'TYPE_SPHERE_CONTROL', whileAttached: true, apply: () => ({ addSpheres: ['Tactics'] }) }],
-  },
-  184: {
-    keywords: ['Permanent'],
-    layers: [{ layer: 'TYPE_SPHERE_CONTROL', whileAttached: true, apply: () => ({ addSpheres: ['Spirit'] }) }],
-  },
-  185: {
-    keywords: ['Permanent'],
-    layers: [{ layer: 'TYPE_SPHERE_CONTROL', whileAttached: true, apply: () => ({ addSpheres: ['Leadership'] }) }],
-  },
+  182: attachedAddSphere('Lore', { keywords: ['Permanent'] }),
+  183: attachedAddSphere('Tactics', { keywords: ['Permanent'] }),
+  184: attachedAddSphere('Spirit', { keywords: ['Permanent'] }),
+  185: attachedAddSphere('Leadership', { keywords: ['Permanent'] }),
 };

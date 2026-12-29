@@ -1,0 +1,523 @@
+{
+  "set": "The Lord of the Rings: The Card Game, Revised Core Set (2022), MEC101",
+  "total_cards": 313,
+  "unique_cards": 138,
+  "source_file": "lotr-lcg-revised-core-set-kartu-lengkap.md",
+  "sources": [
+    "https://www.hallofbeorn.com/LotR?CardSet=Revised+Core+Set&Sort=Set_Number",
+    "https://acd-distribution-llc-1-b2b.mybigcommerce.com/content/sell_sheets/FFGMEC101_Sell_Sheet.pdf",
+    "https://geekdad.com/2022/02/return-to-middle-earth-in-the-lord-of-the-rings-the-card-game-revised-core-set/",
+    "https://cdn.svc.asmodee.net/production-fantasyflightgames/uploads/2026/09/core_set_campaign_cards.pdf",
+    "https://ringsdb.com/api/public/cards/RevCore",
+    "https://ringsdb.com/set/RevCore"
+  ],
+  "notes": "effect_summary dan shadow_summary adalah parafrase Bahasa Indonesia, bukan teks resmi kartu. Nilai null berarti tidak berlaku atau tidak terverifikasi. cost 'X' berarti biaya variabel tercetak X.",
+  "uncertainties": [
+    "victory_points terverifikasi hanya 6 kartu (Hummerhorns 5, Dungeon Jailor 5, Hill Troll 4, Chieftain Ufthak 4, Marsh Adder 3, Gladden Fields 3); sisanya null, Hall of Beorn tidak menyatakan nol eksplisit.",
+    "unique Ungoliant's Spawn belum pasti (flag Hall menandai semua enemy false, termasuk Chieftain Ufthak yang kami catat true); unique location, treachery encounter, objective, dan quest null.",
+    "RingsDB mencatat quantity Revised Core 3 untuk hero dan Gandalf; Hall of Beorn mengonfirmasi hero x1 dan Gandalf x8, nilai Hall yang dipakai.",
+    "Quest points Ambush on the Shore 0 tidak ditampilkan Hall of Beorn.",
+    "Ejaan encounter set Wilderlands dengan s."
+  ],
+  "encounter_decks": {
+    "Passage Through Mirkwood": {
+      "sets": [
+        "Passage Through Mirkwood",
+        "Spiders of Mirkwood",
+        "Dol Guldur Orcs"
+      ],
+      "copies_normal": 36
+    },
+    "Journey Along the Anduin": {
+      "sets": [
+        "Journey Along the Anduin",
+        "Wilderlands",
+        "Dol Guldur Orcs",
+        "Sauron's Reach"
+      ],
+      "copies_normal": 47
+    },
+    "Escape from Dol Guldur": {
+      "sets": [
+        "Escape from Dol Guldur",
+        "Spiders of Mirkwood",
+        "Dol Guldur Orcs"
+      ],
+      "copies_normal": 41
+    },
+    "The Oath": {
+      "sets": [
+        "The Oath",
+        "The Goblins"
+      ],
+      "copies_normal": 33,
+      "pack": "mec102"
+    },
+    "The Caves of Nibin-Dûm": {
+      "sets": [
+        "The Caves of Nibin-Dûm",
+        "The Goblins"
+      ],
+      "copies_normal": 36,
+      "pack": "mec102"
+    },
+    "Intruders in Chetwood": {
+      "sets": [
+        "Intruders in Chetwood",
+        "Eriador Wilds",
+        "Angmar Orcs"
+      ],
+      "copies_normal": 34,
+      "pack": "mec108"
+    },
+    "The Weather Hills": {
+      "sets": [
+        "The Weather Hills",
+        "Angmar Orcs",
+        "Foul Weather",
+        "Ruins of Arnor"
+      ],
+      "copies_normal": 41,
+      "pack": "mec108"
+    },
+    "Deadmen's Dike": {
+      "sets": [
+        "Deadmen's Dike",
+        "Dark Sorcery",
+        "Cursed Dead"
+      ],
+      "copies_normal": 38,
+      "pack": "mec108"
+    },
+    "The Wastes of Eriador": {
+      "sets": [
+        "The Wastes of Eriador",
+        "Eriador Wilds",
+        "Foul Weather"
+      ],
+      "copies_normal": 39,
+      "pack": "mec108"
+    },
+    "Escape from Mount Gram": {
+      "sets": [
+        "Escape from Mount Gram"
+      ],
+      "extra_sets": [
+        "Angmar Orcs"
+      ],
+      "copies_normal": 25,
+      "pack": "mec108"
+    },
+    "Across the Ettenmoors": {
+      "sets": [
+        "Across the Ettenmoors",
+        "Eriador Wilds",
+        "Foul Weather"
+      ],
+      "copies_normal": 40,
+      "pack": "mec108"
+    },
+    "The Treachery of Rhudaur": {
+      "sets": [
+        "The Treachery of Rhudaur",
+        "Cursed Dead",
+        "Ruins of Arnor"
+      ],
+      "copies_normal": 40,
+      "pack": "mec108"
+    },
+    "The Battle of Carn Dûm": {
+      "sets": [
+        "The Battle of Carn Dûm",
+        "Angmar Orcs",
+        "Dark Sorcery"
+      ],
+      "copies_normal": 41,
+      "pack": "mec108"
+    },
+    "The Dread Realm": {
+      "sets": [
+        "The Dread Realm",
+        "Cursed Dead",
+        "Dark Sorcery"
+      ],
+      "copies_normal": 37,
+      "pack": "mec108"
+    }
+  },
+  "validated": "2026-12-21 terhadap RingsDB dan Hall of Beorn; lihat lotr-lcg-revised-core-set-validasi.md",
+  "starter_decks": [
+    {
+      "id": "mec103",
+      "name": "Dwarves of Durin",
+      "desc": "Sinergi pasukan Dwarf & penambangan dek (Dáin Ironfoot · Ori · Bifur)",
+      "heroes": [
+        190,
+        191,
+        192
+      ],
+      "list": [
+        28,
+        28,
+        28,
+        30,
+        30,
+        72,
+        72,
+        72,
+        193,
+        194,
+        194,
+        195,
+        195,
+        195,
+        196,
+        196,
+        196,
+        197,
+        197,
+        197,
+        198,
+        198,
+        199,
+        199,
+        199,
+        200,
+        200,
+        201,
+        201,
+        202,
+        202,
+        202,
+        203,
+        203,
+        204,
+        204,
+        205,
+        205,
+        206,
+        206,
+        207,
+        207,
+        207,
+        208,
+        208,
+        209,
+        209,
+        209,
+        210,
+        210
+      ]
+    },
+    {
+      "id": "mec104",
+      "name": "Elves of Lórien",
+      "desc": "Pasukan Silvan lincah keluar-masuk tangan (Celeborn · Galadriel · Haldir of Lórien)",
+      "heroes": [
+        218,
+        219,
+        220
+      ],
+      "list": [
+        29,
+        29,
+        64,
+        64,
+        72,
+        72,
+        221,
+        221,
+        221,
+        222,
+        222,
+        222,
+        223,
+        223,
+        223,
+        224,
+        224,
+        224,
+        225,
+        225,
+        226,
+        226,
+        226,
+        227,
+        227,
+        228,
+        228,
+        229,
+        229,
+        230,
+        230,
+        231,
+        231,
+        231,
+        232,
+        232,
+        232,
+        233,
+        233,
+        234,
+        234,
+        235,
+        235,
+        236,
+        236,
+        236,
+        237,
+        237,
+        238,
+        238
+      ]
+    },
+    {
+      "id": "mec105",
+      "name": "Defenders of Gondor",
+      "desc": "Pertahanan kokoh Gondor & kekuatan Valour ancaman ≥ 40 (Boromir · Prince Imrahil · Mablung)",
+      "heroes": [
+        246,
+        247,
+        248
+      ],
+      "list": [
+        19,
+        19,
+        25,
+        25,
+        43,
+        43,
+        48,
+        48,
+        72,
+        72,
+        249,
+        249,
+        250,
+        250,
+        250,
+        251,
+        251,
+        252,
+        252,
+        252,
+        253,
+        253,
+        254,
+        254,
+        255,
+        255,
+        255,
+        256,
+        256,
+        256,
+        257,
+        258,
+        258,
+        259,
+        260,
+        260,
+        260,
+        261,
+        261,
+        261,
+        262,
+        262,
+        263,
+        263,
+        264,
+        264,
+        265,
+        265,
+        13,
+        13
+      ]
+    },
+    {
+      "id": "mec106",
+      "name": "Riders of Rohan",
+      "desc": "Serangan kavaleri cepat & pengorbanan sekutu Rohan (Éomer · Hirgon · Lothíriel)",
+      "heroes": [
+        274,
+        275,
+        276
+      ],
+      "list": [
+        44,
+        44,
+        48,
+        48,
+        64,
+        64,
+        72,
+        72,
+        277,
+        277,
+        277,
+        278,
+        278,
+        278,
+        279,
+        280,
+        280,
+        280,
+        281,
+        281,
+        281,
+        282,
+        282,
+        283,
+        283,
+        284,
+        284,
+        284,
+        285,
+        285,
+        285,
+        286,
+        286,
+        287,
+        287,
+        288,
+        288,
+        289,
+        290,
+        290,
+        291,
+        291,
+        292,
+        292,
+        293,
+        293,
+        294,
+        294,
+        295,
+        295
+      ]
+    },
+    {
+      "id": "mec107",
+      "deckKey": "mec107_dunedain",
+      "name": "Dúnedain Rangers",
+      "heroes": [
+        302,
+        303,
+        304
+      ],
+      "list": [
+        312,
+        312,
+        313,
+        313,
+        326,
+        327,
+        327,
+        327,
+        328,
+        328,
+        330,
+        330,
+        330,
+        370,
+        370,
+        13,
+        13,
+        13,
+        15,
+        15,
+        15,
+        42,
+        42,
+        42,
+        45,
+        72,
+        72,
+        72,
+        316,
+        316,
+        317,
+        317,
+        334,
+        334,
+        19,
+        19,
+        19,
+        20,
+        318,
+        318,
+        322,
+        338,
+        24,
+        24,
+        24,
+        48,
+        48,
+        48,
+        325,
+        376
+      ]
+    },
+    {
+      "id": "mec107",
+      "deckKey": "mec107_elves",
+      "name": "Elves of Rivendell",
+      "heroes": [
+        306,
+        6,
+        10
+      ],
+      "list": [
+        342,
+        342,
+        342,
+        343,
+        343,
+        343,
+        344,
+        357,
+        359,
+        359,
+        59,
+        59,
+        28,
+        28,
+        28,
+        29,
+        29,
+        31,
+        31,
+        31,
+        72,
+        347,
+        347,
+        347,
+        361,
+        71,
+        71,
+        71,
+        32,
+        32,
+        33,
+        33,
+        350,
+        350,
+        350,
+        351,
+        351,
+        62,
+        62,
+        62,
+        64,
+        64,
+        64,
+        65,
+        65,
+        65,
+        67,
+        67,
+        354,
+        376
+      ]
+    }
+  ]
+}

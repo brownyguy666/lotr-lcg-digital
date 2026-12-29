@@ -3,7 +3,8 @@
 Adaptasi digital berbahasa Indonesia untuk **The Lord of the Rings: The Card Game (Revised Edition)** yang mendukung **1–4 pemain** (Solo, Kooperatif lokal bergantian, Kooperatif Online lintas perangkat, dan Mode Penonton), dilengkapi **meja 3D interaktif berbasis Three.js**, **32 berkas audio offline**, **Penyusun Dek**, **Hall of Fame & Pencapaian**, serta **Sistem Toggle Ekspansi modular (`MEC101–MEC115`)**.
 
 🌐 **Mainkan langsung (Online):** https://lotr.alkhoirifamily.my.id  
-📦 **Mainkan offline:** Unduh berkas tunggal [dist/LOTR-v1.0.html](dist/LOTR-v1.0.html) dan buka langsung di browser.
+📦 **Mainkan offline:** Unduh berkas tunggal [dist/LOTR-v1.0.html](dist/LOTR-v1.0.html) dan buka langsung di browser.  
+🏗️ **Arsitektur & Panduan Ekspansi:** [ARCHITECTURE.md](ARCHITECTURE.md) (`client → cards → engine → content`)
 
 ---
 
@@ -121,48 +122,36 @@ Jalankan dari direktori `lotr-lcg/` dengan Node.js modern (`npm install` memasan
 
 ```sh
 npm run typecheck
-node build.cjs
-node live.cjs
+npm run build
+npm test
+npm run dev
 ```
 
-Buka `http://127.0.0.1:5197/`. Jalankan kembali `node build.cjs` setiap kali mengubah berkas sumber agar kompilator TypeScript `strict` mengecek tipe serta bundel offline `dist/LOTR-v1.0.html` dan aset web ikut terbarui.
+Buka `http://127.0.0.1:5197/`. Jalankan kembali `npm run build` setiap kali mengubah berkas sumber agar kompilator TypeScript `strict` mengecek tipe serta bundel offline `dist/LOTR-v1.0.html` dan aset web ikut terbarui.
 
-### Struktur Sumber Utama
-- `src/engine/` — **Rules Engine V2 (`TypeScript strict: true`)**: `types.ts`, `state.ts`, `layers.ts`, `pipeline.ts`, `scheduler.ts`, `dsl.ts`, `exemplars.ts`, `bridge.ts`.
-- `src/cards/` — **Modul Katalog & Skrip Kartu Deklaratif (`TypeScript strict: true`)**: `catalog.ts`, `helpers.ts`, `mec101.ts`, `mec102.ts`, `mec103_106.ts`, `mec107.ts`, `mec108.ts`, `scenarios.ts`.
-- `cards.json` — Basis data seluruh 578 kartu & 14 skenario (`MEC101–MEC108`).
-- `engine.js` — Mesin aturan V1 aktif (Solo & Kooperatif 2–4P) yang sedang dimigrasikan bertahap ke Engine V2.
-- `ui.js`, `table.js`, `hub.js` — Antarmuka Solo, Kooperatif, Penyusun Dek, dan Menu Utama.
-- `expansions.js` — Katalog klasifikasi & toggle ekspansi `MEC101–MEC115`.
-- `stage3d.js`, `stage3d.css`, `assets/vendor/three.min.js` — Renderer meja 3D Three.js & VFX sinematik.
-- `online.js`, `api/room.js` — Sinkronisasi Online Co-op 2–4P & Mode Penonton.
-- `chronicle.js` — Hall of Fame, riwayat skor, & sistem pencapaian.
-- `audio.js`, `audio.cjs`, `assets/audio/` — 32 berkas audio MP3 offline & mixer Web Audio.
+### Struktur Modular (`client → cards → engine → content`)
 
-### Rangkaian Pengujian Otomatis (18 Suite)
+Detail lengkap aturan lapisan dan cara menambahkan ekspansi baru ada di [ARCHITECTURE.md](ARCHITECTURE.md):
+
+- `src/content/` — **Data Kartu & Skenario Terisolasi per Ekspansi**: `meta.json`, `packs/mec101.json` s.d. `mec108.json` (578 kartu, 14 skenario, 6 dek starter), `schema.ts`, & `loader.cjs`.
+- `src/engine/` — **100% Headless Rules Engine (Nol Ketergantungan UI)**: `types.ts`, `state.ts`, `layers.ts`, `scheduler.ts`, `dsl.ts`, `pipeline/` (`resources`, `legality`, `triggers`, `mutations`, `runner`, `decisions`), serta `runtime/` (`deck-builder`, `shared-rules`, `solo-game`, `coop-game`).
+- `src/cards/` — **Reusable Ability DSL & Skrip Ekspansi**: `dsl/abilities.ts`, `catalog.ts`, `helpers.ts`, `scenarios.ts`, `bridge.ts`, dan modul per-ekspansi (`mec101.ts` s.d. `mec108.ts`).
+- `src/client/` — **Pure View Mirror (2D + 3D + Audio + Online)**:
+  - `styles/` — 9 stylesheet berlapis (`base.css`, `stage3d.css`, dll.)
+  - `views/` — Menu Utama (`hub.js`), Hall of Fame (`chronicle.js`), Manajer Ekspansi (`expansions.js`), ikon (`art.js`), & pintasan (`release.js`)
+  - `table2d/` — Meja 2D Solo (`solo-view.js`), Meja 2D Kooperatif (`coop-view.js`), penasihat (`coach.js`), & adegan (`scenes.js`)
+  - `table3d/` — Renderer Meja 3D Three.js modular (`config-and-state.js`, `textures.js`, `environment.js`, `board-sync.js`, `vfx-and-input.js`)
+  - `audio/` & `live/` — Mixer 32 MP3 offline (`audio.js`) & klien Online Co-op (`online.js` ↔ `api/room.js`)
+- `scripts/` — Perkakas build media & rute latihan (`pictures.cjs`, `audio.cjs`, `route.cjs`, `live.cjs`).
+- `tests/` — Suite otomatis terstruktur + *Architecture & Headless Guard* (`architecture.guard.cjs`, `engine/`, `packs/`, `client/`, `fixtures/`).
+
+### Rangkaian Pengujian Otomatis (21 Suite)
 
 ```sh
-npm run typecheck
-node test-v2-audit-arch3.cjs
-node test-engine-v2.cjs
-node test-v2-catalog-bridge.cjs
-node test-mec108.cjs
-node check.cjs
-node test8.cjs
-node test9.cjs
-node test-scenes.cjs
-node test-bugs.cjs
-node test-3d.cjs
-node test-audio.cjs
-node test-release.cjs
-node test-mec102.cjs
-node test-mec103-106.cjs
-node test-mirkwood5.cjs
-node test-mec107.cjs
-node test-ui.cjs 2
-node test-ui.cjs 3
-node test-ui.cjs 4
-node random.cjs 40
+npm test                       # Menjalankan Architecture Guard + seluruh suite Headless Engine, Packs, & Client
+npm run test:headless          # Khusus pengujian 100% Headless Engine + Ekspansi (tanpa UI)
+npm run test:guard             # Memeriksa batas lapisan client -> cards -> engine -> content & kemurnian headless
+node tests/engine/random.cjs 40
 ```
 
 Proyek pribadi dengan materi kartu dan gambar yang disediakan untuk proyek ini. Lisensi font disimpan di `assets/fonts`.
